@@ -18,20 +18,26 @@ public sealed partial class UpdateViewModel : ObservableObject
     private readonly Action _saveSettings;
     private readonly Action<Uri> _openBrowser;
     private readonly UploadsViewModel? _uploads;
+    private readonly Action _requestShutdown;
 
     /// <param name="uploads">Running uploads stop for the restart; null when YouTube isn't set up.</param>
+    /// <param name="requestShutdown">
+    /// Closes the app the normal way, so uploads stop cleanly and settings are saved before the update installs.
+    /// </param>
     public UpdateViewModel(
         IUpdateService updates,
         AppSettings settings,
         Action saveSettings,
         Action<Uri> openBrowser,
-        UploadsViewModel? uploads)
+        UploadsViewModel? uploads,
+        Action requestShutdown)
     {
         _updates = updates;
         _settings = settings;
         _saveSettings = saveSettings;
         _openBrowser = openBrowser;
         _uploads = uploads;
+        _requestShutdown = requestShutdown;
         if (_uploads is not null)
         {
             _uploads.PropertyChanged += (_, e) =>
@@ -137,7 +143,18 @@ public sealed partial class UpdateViewModel : ObservableObject
             return;
         }
 
-        _updates.ApplyAndRestart(update);
+        try
+        {
+            // The updater waits for this process to exit, then installs and starts the new version.
+            _updates.PrepareRestart(update);
+        }
+        catch (UpdateException e)
+        {
+            StatusText = $"The update couldn't be installed: {e.Message}";
+            return;
+        }
+
+        _requestShutdown();
     }
 
     [RelayCommand]

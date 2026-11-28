@@ -20,7 +20,11 @@ internal sealed class FakeUpdateService(Func<bool> isCheckEnabled) : IUpdateServ
 
     public List<int> ReportedProgress { get; } = [];
 
-    public AvailableUpdate? Applied { get; private set; }
+    /// <summary>The update the updater was started for.</summary>
+    public AvailableUpdate? Prepared { get; private set; }
+
+    /// <summary>Thrown by PrepareRestart, e.g. when the updater can't be started.</summary>
+    public UpdateException? PrepareError { get; set; }
 
     public Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken)
     {
@@ -52,9 +56,14 @@ internal sealed class FakeUpdateService(Func<bool> isCheckEnabled) : IUpdateServ
         return Task.CompletedTask;
     }
 
-    public void ApplyAndRestart(AvailableUpdate update)
+    public void PrepareRestart(AvailableUpdate update)
     {
-        Applied = update;
+        if (PrepareError is { } error)
+        {
+            throw error;
+        }
+
+        Prepared = update;
     }
 
     private void ThrowIfError()

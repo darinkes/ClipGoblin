@@ -14,6 +14,7 @@ public class UpdateViewModelTests
     private readonly FakeUpdateService _updates;
     private readonly List<Uri> _openedPages = [];
     private int _saves;
+    private int _shutdowns;
 
     public UpdateViewModelTests()
     {
@@ -111,7 +112,8 @@ public class UpdateViewModelTests
 
         // Assert
         Assert.Equal([0, 50, 100], _updates.ReportedProgress);
-        Assert.Same(s_newVersion, _updates.Applied);
+        Assert.Same(s_newVersion, _updates.Prepared);
+        Assert.Equal(1, _shutdowns);
     }
 
     [Fact]
@@ -128,8 +130,26 @@ public class UpdateViewModelTests
 
         // Assert
         Assert.Equal("The download failed: Connection lost", viewModel.StatusText);
-        Assert.Null(_updates.Applied);
+        Assert.Null(_updates.Prepared);
+        Assert.Equal(0, _shutdowns);
         Assert.True(viewModel.IsUpdateAvailable);
+    }
+
+    [Fact]
+    public async Task Updater_that_cannot_start_keeps_the_app_open_and_says_why()
+    {
+        // Arrange
+        _updates.NextUpdate = s_newVersion;
+        _updates.PrepareError = new UpdateException("Update.exe is missing");
+        UpdateViewModel viewModel = CreateViewModel();
+        await viewModel.CheckAtStartupAsync();
+
+        // Act
+        await viewModel.DownloadAndRestartCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("The update couldn't be installed: Update.exe is missing", viewModel.StatusText);
+        Assert.Equal(0, _shutdowns);
     }
 
     [Fact]
@@ -183,6 +203,6 @@ public class UpdateViewModelTests
 
     private UpdateViewModel CreateViewModel(UploadsViewModel? uploads = null)
     {
-        return new UpdateViewModel(_updates, _settings, () => _saves++, _openedPages.Add, uploads);
+        return new UpdateViewModel(_updates, _settings, () => _saves++, _openedPages.Add, uploads, () => _shutdowns++);
     }
 }
