@@ -59,3 +59,23 @@ Priority: **P1** fix in this round (blocks or confuses a journey),
 | F16 | P3 | Library | With `--folder` the folder source reads "Chosen by you" | "Only for this session" |
 | F17 | P3 | Player | Upload progress is only visible in the library | — |
 | F18 | P3 | Library | Wide windows leave unused space right of the grid | — |
+
+## Visual pass ("playful goblin")
+
+One purple surface scale, goblin green as the only accent, gold and
+blue only for the highlight and clip badges. Buttons follow one
+hierarchy: filled green for the main action, subtle for secondary ones,
+red for destructive ones and filled red to confirm a delete.
+
+Contrast (WCAG 2.1, AA needs 4.5 for normal text):
+
+| Pair | Ratio |
+|------|-------|
+| Text on window | 16.3 |
+| Muted text on card / hover / selected item | 6.3 / 5.4 / 4.8 |
+| Danger text on panel / on danger hover | 7.1 / 5.5 |
+| Dark text on green / red buttons | 11.8 / 7.4 |
+| Gold / blue / green badge text | 12.8 / 9.6 / 11.3 |
+
+Keyboard focus is visible everywhere it was checked: a white frame on
+list items and buttons, the green border on text boxes.

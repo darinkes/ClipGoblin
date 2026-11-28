@@ -58,6 +58,11 @@
     <Style Selector="Button.subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
     </Style>
+    <!-- Fluent gives disabled buttons a grey fill, which made unavailable subtle buttons look heavier. -->
+    <Style Selector="Button.subtle:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
     <Style Selector="Button.danger">
       <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
     </Style>
