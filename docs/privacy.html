@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy – ClipGoblin</title>
+  <meta name="description" content="How ClipGoblin handles your data and your YouTube account.">
+  <meta name="theme-color" content="#2a1745">
+  <link rel="icon" href="clipgoblin.svg" type="image/svg+xml">
+  <link rel="icon" href="clipgoblin-256.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="./"><img src="clipgoblin.svg" alt="">ClipGoblin</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="./#features">Features</a>
+        <a href="./#youtube">YouTube</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="https://github.com/darinkes/ClipGoblin">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container document">
+    <h1>Privacy policy</h1>
+    <p class="updated">Effective 28 November 2026</p>
+
+    <div class="summary">
+      <strong>In short</strong>
+      <ul>
+        <li>ClipGoblin runs entirely on your PC. There is no ClipGoblin server, no account, no analytics, no ads and no tracking.</li>
+        <li>Your recordings stay on your PC unless you upload a clip to YouTube yourself.</li>
+        <li>For YouTube, ClipGoblin only asks for permission to upload videos. It stores your sign-in encrypted on your PC and talks only to Google.</li>
+      </ul>
+    </div>
+
+    <h2>Who this policy is about</h2>
+    <p>ClipGoblin is a free, open-source desktop application for Windows that manages NVIDIA Instant Replay recordings, cuts clips from them and uploads clips to YouTube. It is developed as an independent open-source project, published at <a href="https://github.com/darinkes/ClipGoblin">github.com/darinkes/ClipGoblin</a>. "We" in this policy means the ClipGoblin maintainers.</p>
+    <p>This policy covers the ClipGoblin application and this website. The website is hosted by GitHub Pages, which may process technical data such as your IP address when you visit it; see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. The website itself sets no cookies and loads nothing from other sites.</p>
+
+    <h2>Data that stays on your PC</h2>
+    <p>ClipGoblin keeps the following data in the folder <code>%LOCALAPPDATA%\ClipGoblin</code> on your PC. None of it is sent to us or to anyone else.</p>
+    <ul>
+      <li><strong>Library cache:</strong> technical facts about your recordings (length, resolution, frame rate, audio tracks) and small thumbnail images, so the library opens quickly.</li>
+      <li><strong>Settings:</strong> for example the location of your replay folder, the player volume and your default upload privacy.</li>
+      <li><strong>Upload list:</strong> for each clip you upload, its file path, the title, description, tags and privacy you entered, the progress, the YouTube video ID once finished, and the address of the unfinished upload so it can resume after a restart.</li>
+      <li><strong>YouTube sign-in:</strong> the access token and refresh token Google issues when you sign in, encrypted with Windows data protection so that only your Windows user account can read them.</li>
+    </ul>
+    <p>ClipGoblin reads your video files to show, play and cut them. Exported clips are written where you choose, by default into a <code>Clips</code> folder next to the recording.</p>
+
+    <h2>YouTube and your Google account</h2>
+    <p>The YouTube features are optional. ClipGoblin uses the <a href="https://developers.google.com/youtube">YouTube API Services</a> only when you sign in and upload.</p>
+
+    <h3>What ClipGoblin accesses</h3>
+    <p>When you sign in, Google asks you to grant ClipGoblin a single permission: <strong>to upload videos to your YouTube channel</strong> (the OAuth scope <code>https://www.googleapis.com/auth/youtube.upload</code>). ClipGoblin does not request access to your email address, your profile, your existing videos, comments, playlists or any other Google data.</p>
+
+    <h3>How ClipGoblin uses it</h3>
+    <ul>
+      <li>It uploads the clips you choose, with the title, description, tags and privacy setting you enter, to your channel.</li>
+      <li>It keeps the video ID that YouTube returns so it can show you a link to the uploaded video.</li>
+      <li>It uses the stored sign-in only to perform uploads you started and to keep you signed in.</li>
+    </ul>
+
+    <h3>Who receives it</h3>
+    <p>Your sign-in and your uploaded clips are sent only to Google (accounts.google.com, oauth2.googleapis.com and www.googleapis.com) over encrypted connections. We, the ClipGoblin maintainers, never receive your Google data, your tokens or your videos. ClipGoblin does not sell, share or transfer Google user data to anyone, and does not use it for advertising.</p>
+    <p>Google's handling of your data is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. By using the YouTube features of ClipGoblin you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
+
+    <h3>Limited Use</h3>
+    <p>ClipGoblin's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+    <h3>Removing access</h3>
+    <ul>
+      <li>Click <strong>Sign out</strong> in ClipGoblin. This deletes the stored sign-in from your PC and revokes ClipGoblin's access at Google.</li>
+      <li>You can also remove ClipGoblin's access at any time on Google's security settings page: <a href="https://security.google.com/settings/security/permissions">security.google.com/settings/security/permissions</a>.</li>
+    </ul>
+
+    <h2>Storage and deletion</h2>
+    <p>All data described above is kept on your PC until you remove it. Signing out deletes the YouTube sign-in. Removing an entry from the upload list deletes it from the list. To delete everything ClipGoblin has stored, uninstall it and delete the folder <code>%LOCALAPPDATA%\ClipGoblin</code>. Your recordings and exported clips are your own files and are never deleted unless you delete them. Videos you uploaded stay on YouTube until you delete them there.</p>
+
+    <h2>Children</h2>
+    <p>ClipGoblin is not directed at children under 13 and does not knowingly process their data. Using the YouTube features requires a YouTube account in line with YouTube's age requirements.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>If ClipGoblin starts handling data differently, for example when an automatic update check is added, this policy will be updated first and the date above changed. The history of this page is public in the <a href="https://github.com/darinkes/ClipGoblin/commits/main/docs/privacy.html">project repository</a>.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about privacy or this policy: please open an issue at <a href="https://github.com/darinkes/ClipGoblin/issues">github.com/darinkes/ClipGoblin/issues</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>ClipGoblin · MIT License</span>
+      <nav aria-label="Footer">
+        <a href="privacy.html">Privacy policy</a>
+        <a href="terms.html">Terms of use</a>
+        <a href="https://github.com/darinkes/ClipGoblin/issues">Contact &amp; support</a>
+        <a href="https://github.com/darinkes/ClipGoblin">GitHub</a>
+      </nav>
+      <p class="disclaimer">ClipGoblin is an independent project and is not affiliated with or endorsed by NVIDIA, Google or YouTube.</p>
+    </div>
+  </footer>
+</body>
+</html>
