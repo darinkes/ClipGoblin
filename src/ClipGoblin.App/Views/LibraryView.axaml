@@ -12,6 +12,27 @@
   </UserControl.KeyBindings>
 
   <UserControl.Styles>
+    <!-- Empty states: centred, short, with one clear next step. -->
+    <Style Selector="StackPanel.emptyState">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="MaxWidth" Value="480" />
+      <Setter Property="Margin" Value="24" />
+      <Setter Property="Spacing" Value="14" />
+    </Style>
+    <Style Selector="TextBlock.emptyTitle">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.emptyText">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="LineHeight" Value="22" />
+    </Style>
+
     <!-- Recording cards: no default list highlight, our own hover and selection look. -->
     <!-- Same border width in every state, so selecting a card doesn't shift the layout. -->
     <Style Selector="ListBox#RecordingList > ListBoxItem">
@@ -136,8 +157,14 @@
           </ComboBox>
           <Button Content="⟳ Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)" />
         </StackPanel>
-        <TextBox Text="{Binding SearchText}" PlaceholderText="Search games, highlights, file names…"
-                 MaxWidth="420" HorizontalAlignment="Left" />
+        <!-- The search box fills the free space up to 420 px; a left-aligned box would shrink to its text. -->
+        <Grid Margin="0,0,12,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="420" />
+            <ColumnDefinition Width="0*" />
+          </Grid.ColumnDefinitions>
+          <TextBox Text="{Binding SearchText}" PlaceholderText="Search games, highlights, file names…" />
+        </Grid>
       </DockPanel>
     </Border>
 
@@ -152,11 +179,12 @@
           <Button Content="Rename…" Command="{Binding RenameCommand}" ToolTip.Tip="F2" />
           <Button Content="🗑 Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Del" />
         </StackPanel>
-        <TextBlock Text="{Binding SelectionSummary}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding SelectionSummary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
 
-    <!-- The recording grid. -->
+    <!-- The recording grid, or an empty state in its place. -->
+    <Panel>
     <ListBox x:Name="RecordingList"
              ItemsSource="{Binding Recordings}"
              SelectedItems="{Binding SelectedRecordings}"
@@ -222,5 +250,27 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
+
+    <!-- Empty states take the grid's place: say why nothing is shown and offer the next step. -->
+    <StackPanel Classes="emptyState" IsVisible="{Binding IsLibraryEmpty}">
+      <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="96" Opacity="0.6" />
+      <TextBlock Classes="emptyTitle" Text="No recordings found yet" />
+      <TextBlock Classes="emptyText" TextWrapping="Wrap">
+        <Run Text="ClipGoblin looks in" />
+        <Run Text="{Binding Folder.Path, FallbackValue=''}" FontWeight="SemiBold" /><Run Text="." />
+        <LineBreak />
+        <Run Text="NVIDIA Instant Replay saves to the folder set in the NVIDIA App under Settings → Recordings. Press Alt+F10 in a game to save a replay." />
+      </TextBlock>
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+        <Button Content="Choose folder…" Classes="accent" Command="{Binding ChangeFolderCommand}" />
+        <Button Content="Scan again" Command="{Binding RefreshCommand}" />
+      </StackPanel>
+    </StackPanel>
+
+    <StackPanel Classes="emptyState" IsVisible="{Binding HasNoMatches}">
+      <TextBlock Classes="emptyTitle" Text="{Binding NoMatchesText}" />
+      <Button Content="Show all recordings" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+    </StackPanel>
+    </Panel>
   </DockPanel>
 </UserControl>

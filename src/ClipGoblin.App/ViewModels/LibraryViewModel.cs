@@ -23,12 +23,17 @@ public sealed record SortOption(string Name, SortOrder Order);
 /// <summary>The library page: game sidebar, searchable/sortable recording grid and file actions.</summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
+    private const string NothingSelectedHint = "Double-click a recording to watch it and cut clips.";
+
     private readonly AppServices _services;
     private readonly MediaLoader _mediaLoader;
     private readonly IDialogService _dialogs;
 
     /// <summary>Every recording found by the last scan, regardless of the current filter.</summary>
     private List<RecordingViewModel> _allRecordings = [];
+
+    /// <summary>False until the first scan finished, so the empty state doesn't flash at startup.</summary>
+    private bool _hasScanned;
 
     public LibraryViewModel(
         AppServices services,
@@ -87,14 +92,40 @@ public sealed partial class LibraryViewModel : ObservableObject
     public partial ReplayFolder? Folder { get; set; }
 
     [ObservableProperty]
-    public partial string SelectionSummary { get; set; } = "";
+    [NotifyPropertyChangedFor(nameof(IsLibraryEmpty))]
+    public partial bool IsScanning { get; set; }
 
-    public string FolderSourceText => Folder?.Source switch
+    /// <summary>What the action bar says: the selection, or how to get started when nothing is selected.</summary>
+    [ObservableProperty]
+    public partial string SelectionSummary { get; set; } = NothingSelectedHint;
+
+    public string FolderSourceText
     {
-        ReplayFolderSource.NvidiaRegistry => "Detected from the NVIDIA App",
-        ReplayFolderSource.UserSetting => "Chosen by you",
-        _ => "Default Videos folder",
-    };
+        get
+        {
+            if (_services.SessionReplayFolder is not null)
+            {
+                return "Only for this session (--folder)";
+            }
+
+            return Folder?.Source switch
+            {
+                ReplayFolderSource.NvidiaRegistry => "Detected from the NVIDIA App",
+                ReplayFolderSource.UserSetting => "Chosen by you",
+                _ => "Default Videos folder",
+            };
+        }
+    }
+
+    /// <summary>The folder was scanned and holds no recordings at all.</summary>
+    public bool IsLibraryEmpty => !IsScanning && _hasScanned && _allRecordings.Count == 0;
+
+    /// <summary>There are recordings, but the search or the chosen game hides all of them.</summary>
+    public bool HasNoMatches => _allRecordings.Count > 0 && Recordings.Count == 0;
+
+    public string NoMatchesText => SearchText.Trim().Length > 0
+        ? $"Nothing matches \"{SearchText.Trim()}\"."
+        : "No recordings for this game.";
 
     [RelayCommand]
     private async Task RefreshAsync()
@@ -103,8 +134,11 @@ public sealed partial class LibraryViewModel : ObservableObject
         Folder = folder;
         OnPropertyChanged(nameof(FolderSourceText));
 
+        IsScanning = true;
         List<Recording> scanned = await Task.Run(() => LibraryScanner.Scan(folder.Path));
         _allRecordings = [.. scanned.Select(recording => new RecordingViewModel(recording))];
+        _hasScanned = true;
+        IsScanning = false;
 
         RebuildGameGroups();
         ApplyFilter();
@@ -268,7 +302,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
         if (SelectedRecordings.Count == 0)
         {
-            SelectionSummary = "";
+            SelectionSummary = NothingSelectedHint;
             return;
         }
 
@@ -320,6 +354,17 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             Recordings.Add(item);
         }
+
+        OnPropertyChanged(nameof(IsLibraryEmpty));
+        OnPropertyChanged(nameof(HasNoMatches));
+        OnPropertyChanged(nameof(NoMatchesText));
+    }
+
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        SearchText = "";
+        SelectedGame = Games.FirstOrDefault();
     }
 
     private static bool MatchesSearch(RecordingViewModel item, string search)
