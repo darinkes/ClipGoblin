@@ -10,13 +10,32 @@ public sealed record YouTubeClientConfig(string ClientId, string ClientSecret)
     public const string ClientSecretVariable = "CLIPGOBLIN_YOUTUBE_CLIENT_SECRET";
 
     /// <summary>
-    /// Reads the client from <see cref="ClientIdVariable"/> and <see cref="ClientSecretVariable"/>,
-    /// or returns null when they are not set, so the app can hide the upload instead of failing.
+    /// Placeholder until ClipGoblin has its own Google Cloud project: fill in the "Desktop app" OAuth
+    /// client from that project here. While empty, YouTube upload is only available through the
+    /// environment variables, e.g. for testing with a personal client.
     /// </summary>
+    private const string BuiltInClientId = "";
+    private const string BuiltInClientSecret = "";
+
+    /// <summary>
+    /// The client to use: <see cref="ClientIdVariable"/> and <see cref="ClientSecretVariable"/> if set,
+    /// otherwise the built-in one. Null when neither exists, so the app can hide the upload.
+    /// </summary>
+    public static YouTubeClientConfig? Load()
+    {
+        return FromEnvironment() ?? Create(BuiltInClientId, BuiltInClientSecret);
+    }
+
+    /// <summary>Reads only the environment variables; null when they are not set.</summary>
     public static YouTubeClientConfig? FromEnvironment()
     {
-        string? clientId = Environment.GetEnvironmentVariable(ClientIdVariable);
-        string? clientSecret = Environment.GetEnvironmentVariable(ClientSecretVariable);
+        return Create(
+            Environment.GetEnvironmentVariable(ClientIdVariable),
+            Environment.GetEnvironmentVariable(ClientSecretVariable));
+    }
+
+    private static YouTubeClientConfig? Create(string? clientId, string? clientSecret)
+    {
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
         {
             return null;
