@@ -4,6 +4,8 @@
         Width="440"
         SizeToContent="Height"
         CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Background="#1d1429">
