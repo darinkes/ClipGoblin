@@ -267,7 +267,8 @@
       </ListBox.ContextMenu>
       <ListBox.ItemsPanel>
         <ItemsPanelTemplate>
-          <WrapPanel />
+          <!-- Centred, so the space left over on wide windows is split evenly instead of a gap on the right. -->
+          <WrapPanel HorizontalAlignment="Center" />
         </ItemsPanelTemplate>
       </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>
