@@ -5,4 +5,20 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ClipGoblin.Tests" />
   </ItemGroup>
+
+  <!--
+    The Google OAuth client for YouTube upload is baked in at build time, never committed: from the
+    git-ignored youtube-client.local.props in the repository root, or from the environment variables
+    CLIPGOBLIN_YOUTUBE_CLIENT_ID / CLIPGOBLIN_YOUTUBE_CLIENT_SECRET (CI: GitHub secrets).
+    Without either, the app builds fine and hides YouTube upload.
+  -->
+  <Import Project="..\..\youtube-client.local.props" Condition="Exists('..\..\youtube-client.local.props')" />
+  <PropertyGroup>
+    <YouTubeClientId Condition="'$(YouTubeClientId)' == ''">$(CLIPGOBLIN_YOUTUBE_CLIENT_ID)</YouTubeClientId>
+    <YouTubeClientSecret Condition="'$(YouTubeClientSecret)' == ''">$(CLIPGOBLIN_YOUTUBE_CLIENT_SECRET)</YouTubeClientSecret>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(YouTubeClientId)' != '' And '$(YouTubeClientSecret)' != ''">
+    <AssemblyMetadata Include="ClipGoblin.YouTubeClientId" Value="$(YouTubeClientId)" />
+    <AssemblyMetadata Include="ClipGoblin.YouTubeClientSecret" Value="$(YouTubeClientSecret)" />
+  </ItemGroup>
 </Project>

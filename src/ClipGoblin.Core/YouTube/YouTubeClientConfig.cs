@@ -1,29 +1,27 @@
+using System.Reflection;
+
 namespace ClipGoblin.Core.YouTube;
 
 /// <summary>
 /// The Google OAuth client of the app ("Desktop app" type). For installed apps Google does not treat
-/// the client secret as confidential; PKCE protects the sign-in instead.
+/// the client secret as confidential; PKCE protects the sign-in instead. It is still kept out of the
+/// repository and baked into the build (see ClipGoblin.Core.csproj).
 /// </summary>
 public sealed record YouTubeClientConfig(string ClientId, string ClientSecret)
 {
     public const string ClientIdVariable = "CLIPGOBLIN_YOUTUBE_CLIENT_ID";
     public const string ClientSecretVariable = "CLIPGOBLIN_YOUTUBE_CLIENT_SECRET";
 
-    /// <summary>
-    /// Placeholder until ClipGoblin has its own Google Cloud project: fill in the "Desktop app" OAuth
-    /// client from that project here. While empty, YouTube upload is only available through the
-    /// environment variables, e.g. for testing with a personal client.
-    /// </summary>
-    private const string BuiltInClientId = "";
-    private const string BuiltInClientSecret = "";
+    private const string ClientIdMetadataKey = "ClipGoblin.YouTubeClientId";
+    private const string ClientSecretMetadataKey = "ClipGoblin.YouTubeClientSecret";
 
     /// <summary>
     /// The client to use: <see cref="ClientIdVariable"/> and <see cref="ClientSecretVariable"/> if set,
-    /// otherwise the built-in one. Null when neither exists, so the app can hide the upload.
+    /// otherwise the one built into the app. Null when neither exists, so the app can hide the upload.
     /// </summary>
     public static YouTubeClientConfig? Load()
     {
-        return FromEnvironment() ?? Create(BuiltInClientId, BuiltInClientSecret);
+        return FromEnvironment() ?? BuiltIn();
     }
 
     /// <summary>Reads only the environment variables; null when they are not set.</summary>
@@ -32,6 +30,27 @@ public sealed record YouTubeClientConfig(string ClientId, string ClientSecret)
         return Create(
             Environment.GetEnvironmentVariable(ClientIdVariable),
             Environment.GetEnvironmentVariable(ClientSecretVariable));
+    }
+
+    /// <summary>The client baked in at build time, or null for builds without one.</summary>
+    public static YouTubeClientConfig? BuiltIn()
+    {
+        Assembly assembly = typeof(YouTubeClientConfig).Assembly;
+        string? clientId = null;
+        string? clientSecret = null;
+        foreach (AssemblyMetadataAttribute metadata in assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
+        {
+            if (metadata.Key == ClientIdMetadataKey)
+            {
+                clientId = metadata.Value;
+            }
+            else if (metadata.Key == ClientSecretMetadataKey)
+            {
+                clientSecret = metadata.Value;
+            }
+        }
+
+        return Create(clientId, clientSecret);
     }
 
     private static YouTubeClientConfig? Create(string? clientId, string? clientSecret)
