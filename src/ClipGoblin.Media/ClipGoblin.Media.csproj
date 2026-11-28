@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ClipGoblin.Core\ClipGoblin.Core.csproj" />
+  </ItemGroup>
+</Project>
