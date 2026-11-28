@@ -62,7 +62,7 @@ public class ExportClipViewModelTests
         // Assert
         PresetOption youTube = dialog.Presets.Single(option => option.Preset == ExportPreset.YouTube1080p60);
         Assert.True(youTube.IsAvailable);
-        Assert.StartsWith("Slow", youTube.Hint);
+        Assert.StartsWith("Uses the Windows encoder (slower)", youTube.Hint);
     }
 
     [Fact]
@@ -122,7 +122,8 @@ public class ExportClipViewModelTests
         ExportClipViewModel dialog = await CreateDialogAsync(new ClipRange(12.6, 20));
 
         // Assert
-        Assert.Equal("Lossless clips start at a keyframe, so this one starts at 0:12.", dialog.KeyframeHint);
+        Assert.StartsWith("Lossless clips cut at keyframes: this one starts at 0:12.0.", dialog.KeyframeHint);
+        Assert.Contains("next keyframe after the out-mark", dialog.KeyframeHint);
     }
 
     [Fact]

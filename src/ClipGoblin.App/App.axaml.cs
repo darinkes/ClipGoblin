@@ -26,11 +26,12 @@ public partial class App : Application
                 SessionReplayFolder = GetFolderArgument(desktop.Args ?? []),
             };
             var window = new MainWindow();
+            var dialogs = new AvaloniaDialogService(window);
             var mediaLoader = new MediaLoader(services, new AvaloniaUiDispatcher());
-            var library = new LibraryViewModel(services, mediaLoader, new AvaloniaDialogService(window));
+            var library = new LibraryViewModel(services, mediaLoader, dialogs);
             var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 
-            window.DataContext = new MainWindowViewModel(library, player);
+            window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs);
             desktop.MainWindow = window;
 
             // Dispose mpv only after the window, and with it the GL render context, is gone.

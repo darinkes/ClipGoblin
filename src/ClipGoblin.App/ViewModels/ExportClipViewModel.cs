@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.Clips;
+using ClipGoblin.Core.Platform;
 using ClipGoblin.Media.Export;
 using ClipGoblin.Media.Mpv;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -86,7 +87,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsDone))]
-    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(RevealCommand))]
     public partial ExportState State { get; set; }
 
     [ObservableProperty]
@@ -96,11 +97,14 @@ public sealed partial class ExportClipViewModel : ObservableObject
     public partial string StatusText { get; set; } = "";
 
     public string RangeText =>
-        $"{Format.Duration(Range.StartSeconds)} – {Format.Duration(Range.EndSeconds)} ({Format.Duration(Range.DurationSeconds)})";
+        $"{Format.Position(Range.StartSeconds)} – {Format.Position(Range.EndSeconds)} ({Format.Position(Range.DurationSeconds)})";
 
     public bool IsBusy => State == ExportState.Exporting;
 
     public bool IsDone => State == ExportState.Done;
+
+    /// <summary>False when there is only one way to handle the audio, so the dialog can hide the choice.</summary>
+    public bool HasAudioChoice => AudioChoices.Count > 1;
 
     /// <summary>Rough size of the result, so the user sees what e.g. "lossless" costs.</summary>
     public string SizeEstimateText
@@ -183,6 +187,12 @@ public sealed partial class ExportClipViewModel : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(IsDone))]
+    private void Reveal()
+    {
+        FileActions.Reveal(OutputPath);
+    }
+
     private bool CanExport()
     {
         return State != ExportState.Exporting && State != ExportState.Done && ValidationError is null;
@@ -237,7 +247,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
 
         if (capabilities.IsSlow(preset))
         {
-            return new PresetOption(preset, IsAvailable: true, "Slow: no NVIDIA encoder was found, so the CPU encodes.");
+            return new PresetOption(preset, IsAvailable: true, "Uses the Windows encoder (slower): no graphics card encoder was found.");
         }
 
         if (preset.Video == ClipVideoMode.Copy)
@@ -283,6 +293,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         }
 
         SelectedAudio = AudioChoices[0];
+        OnPropertyChanged(nameof(HasAudioChoice));
     }
 
     private async Task UpdateKeyframeHintAsync()
@@ -305,13 +316,18 @@ public sealed partial class ExportClipViewModel : ObservableObject
         }
 
         // The user may have picked another preset while the keyframe was looked up.
-        bool isStillCopy = SelectedPreset?.Preset.Video == ClipVideoMode.Copy;
-
-        // Ignore differences below a frame or two; they aren't visible.
-        if (isStillCopy && Range.StartSeconds - actualStart > 0.05)
+        if (SelectedPreset?.Preset.Video != ClipVideoMode.Copy)
         {
-            KeyframeHint = $"Lossless clips start at a keyframe, so this one starts at {Format.Duration(actualStart)}.";
+            return;
         }
+
+        // Copying can only cut at keyframes: the start moves back to one, and the video (not the
+        // audio) runs on to the next keyframe after the out-mark. Differences below a frame or two
+        // aren't visible, so the start is only mentioned when it moves noticeably.
+        const string EndNote = "The video may run on a moment, to the next keyframe after the out-mark.";
+        KeyframeHint = Range.StartSeconds - actualStart > 0.05
+            ? $"Lossless clips cut at keyframes: this one starts at {Format.Position(actualStart)}. {EndNote}"
+            : $"Lossless clips cut at keyframes. {EndNote}";
     }
 
     private long? EstimateSizeBytes()

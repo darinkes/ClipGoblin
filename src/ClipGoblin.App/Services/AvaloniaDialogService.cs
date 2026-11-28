@@ -1,5 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using ClipGoblin.App.ViewModels;
 using ClipGoblin.App.Views;
 
 namespace ClipGoblin.App.Services;
@@ -9,18 +12,23 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
 {
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
-        string? result = await MessageDialog.Confirm(title, message, confirmText).ShowDialog<string?>(owner);
+        string? result = await ShowModalAsync(MessageDialog.Confirm(title, message, confirmText));
         return result is not null;
     }
 
     public Task<string?> PromptAsync(string title, string message, string initialText)
     {
-        return MessageDialog.Prompt(title, message, initialText).ShowDialog<string?>(owner);
+        return ShowModalAsync(MessageDialog.Prompt(title, message, initialText));
     }
 
     public Task ShowErrorAsync(string title, string message)
     {
-        return MessageDialog.Error(title, message).ShowDialog<string?>(owner);
+        return ShowModalAsync(MessageDialog.Error(title, message));
+    }
+
+    public Task ShowExportClipAsync(ExportClipViewModel exportClip)
+    {
+        return ShowModalAsync(new ExportClipWindow { DataContext = exportClip });
     }
 
     public async Task<string?> PickFolderAsync(string title, string? startPath)
@@ -36,5 +44,24 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         };
         IReadOnlyList<IStorageFolder> folders = await storage.OpenFolderPickerAsync(options);
         return folders.Count == 1 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    /// <summary>
+    /// Shows <paramref name="dialog"/> modally and afterwards gives keyboard focus back to whatever had it
+    /// before. Without that the owner window comes back without a focused element, and keyboard shortcuts
+    /// (e.g. the player's) stay dead until the user clicks somewhere.
+    /// </summary>
+    private async Task<string?> ShowModalAsync(Window dialog)
+    {
+        IInputElement? focusedBefore = owner.FocusManager?.GetFocusedElement();
+        try
+        {
+            return await dialog.ShowDialog<string?>(owner);
+        }
+        finally
+        {
+            // Wait until the owner is active again; focusing it while the dialog is still closing is ignored.
+            Dispatcher.UIThread.Post(() => focusedBefore?.Focus(), DispatcherPriority.Input);
+        }
     }
 }

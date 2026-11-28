@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using ClipGoblin.App.Services;
 using ClipGoblin.Core;
+using ClipGoblin.Core.Clips;
 using ClipGoblin.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -45,10 +47,14 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         IsMuted = settings.Muted;
         Speed = 1;
         Marks = new ClipMarksViewModel(() => Position, () => Duration);
+        Marks.PropertyChanged += (_, _) => ExportClipCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Raised when the user wants to go back to the library.</summary>
     public event Action? CloseRequested;
+
+    /// <summary>Raised when the user wants to export the marked clip of <see cref="Current"/>.</summary>
+    public event Action<RecordingViewModel, ClipRange, IReadOnlyList<ClipAudioTrack>>? ExportClipRequested;
 
     public IMediaPlayer Player { get; }
 
@@ -62,6 +68,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     public partial int PlaylistIndex { get; set; } = -1;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportClipCommand))]
     public partial RecordingViewModel? Current { get; set; }
 
     [ObservableProperty]
@@ -102,7 +109,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     public string PlaylistText => _playlist.Count > 1 ? $"{PlaylistIndex + 1} / {_playlist.Count}" : "";
 
-    public string TimeText => $"{FormatTime(Position)} / {FormatTime(Duration)}";
+    public string TimeText => $"{Format.Position(Position)} / {Format.Position(Duration)}";
 
     public string SpeedText => Speed.ToString("0.##", CultureInfo.InvariantCulture) + "×";
 
@@ -270,6 +277,31 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         IsHelpVisible = !IsHelpVisible;
     }
 
+    /// <summary>Pauses and asks for the export dialog for the marked part of the current recording.</summary>
+    [RelayCommand(CanExecute = nameof(CanExportClip))]
+    private void ExportClip()
+    {
+        if (!IsPaused)
+        {
+            Player.TogglePause();
+        }
+
+        // Only single tracks can be exported on their own; the "all tracks mixed" entry is not a track.
+        List<ClipAudioTrack> tracks =
+        [
+            .. AudioTracks
+                .Where(option => !option.IsMix)
+                .Select(option => new ClipAudioTrack(option.TrackIds[0], option.Name)),
+        ];
+        var range = new ClipRange(Marks.Start, Marks.End);
+        ExportClipRequested?.Invoke(Current!, range, tracks);
+    }
+
+    private bool CanExportClip()
+    {
+        return Current is not null && Marks.HasMarks && ClipRange.Validate(Marks.Start, Marks.End) is null;
+    }
+
     private bool HasPrevious()
     {
         return PlaylistIndex > 0;
@@ -406,9 +438,4 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         return string.IsNullOrWhiteSpace(track.Language) ? name : $"{name} ({track.Language})";
     }
 
-    private static string FormatTime(double seconds)
-    {
-        var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
-        return time.ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss\.f");
-    }
 }

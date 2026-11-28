@@ -1,5 +1,6 @@
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core;
+using ClipGoblin.Core.Clips;
 using ClipGoblin.Core.Library;
 using ClipGoblin.Media;
 using ClipGoblin.Tests.Fakes;
@@ -222,6 +223,32 @@ public class PlayerViewModelTests
         Assert.Equal(0, viewModel.Position);
         Assert.Empty(_player.AbsoluteSeeks);
         Assert.Equal(@"C:\clips\b.mp4", _player.LoadedPath);
+    }
+
+    [Fact]
+    public void Export_needs_marks_and_hands_over_range_and_single_tracks()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        viewModel.Open(CreatePlaylist("a.mp4"), 0);
+        _player.RaiseDurationChanged(30);
+        _player.RaiseAudioTracksChanged(new AudioTrack(1, "Game", null, "aac"), new AudioTrack(2, "Mic", null, "aac"));
+        ClipRange? exportedRange = null;
+        IReadOnlyList<ClipAudioTrack>? exportedTracks = null;
+        viewModel.ExportClipRequested += (_, range, tracks) => (exportedRange, exportedTracks) = (range, tracks);
+        bool canExportWithoutMarks = viewModel.ExportClipCommand.CanExecute(null);
+
+        // Act
+        _player.RaisePositionChanged(5);
+        viewModel.Marks.SetInCommand.Execute(null);
+        _player.RaisePositionChanged(12);
+        viewModel.Marks.SetOutCommand.Execute(null);
+        viewModel.ExportClipCommand.Execute(null);
+
+        // Assert
+        Assert.False(canExportWithoutMarks);
+        Assert.Equal(new ClipRange(5, 12), exportedRange);
+        Assert.Equal([new ClipAudioTrack(1, "Game"), new ClipAudioTrack(2, "Mic")], exportedTracks);
     }
 
     [Fact]

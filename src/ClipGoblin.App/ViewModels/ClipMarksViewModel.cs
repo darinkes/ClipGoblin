@@ -1,3 +1,4 @@
+using ClipGoblin.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -36,7 +37,9 @@ public sealed partial class ClipMarksViewModel : ObservableObject
 
     public double Length => Math.Max(0, End - Start);
 
-    public string RangeText => HasMarks ? $"Clip {FormatTime(Start)} – {FormatTime(End)} ({FormatTime(Length)})" : "";
+    public string RangeText => HasMarks
+        ? $"Clip {Format.Position(Start)} – {Format.Position(End)} ({Format.Position(Length)})"
+        : "";
 
     /// <summary>Forgets both marks, e.g. when another recording is opened.</summary>
     public void Reset()
@@ -82,11 +85,5 @@ public sealed partial class ClipMarksViewModel : ObservableObject
     private void Clear()
     {
         Reset();
-    }
-
-    private static string FormatTime(double seconds)
-    {
-        var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
-        return time.ToString(seconds >= 3600 ? @"h\:mm\:ss\.f" : @"m\:ss\.f");
     }
 }

@@ -35,6 +35,17 @@ public static class Format
         return time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
     }
 
+    /// <summary>
+    /// Formats a position in a video with tenths of a second, e.g. "0:03.0" or "1:02:05.5",
+    /// for places where a rounded second would be misleading (playback time, clip marks).
+    /// </summary>
+    public static string Position(double seconds)
+    {
+        // Truncate to tenths instead of rounding, so 5.98 s shows as 0:05.9 like the player does.
+        var time = TimeSpan.FromSeconds(Math.Floor(Math.Max(0, seconds) * 10) / 10);
+        return time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss\.f") : time.ToString(@"m\:ss\.f");
+    }
+
     public static string Date(DateTime localTime)
     {
         return localTime.ToString("g", CultureInfo.CurrentCulture);

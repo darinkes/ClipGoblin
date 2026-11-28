@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ClipGoblin.App.ViewModels"
+        x:Class="ClipGoblin.App.Views.ExportClipWindow"
+        x:DataType="vm:ExportClipViewModel"
+        Title="Export clip"
+        Width="560"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource PanelBrush}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+    <!-- Presets this clip or PC can't use stay visible but can't be chosen; the hint says why. -->
+    <Style Selector="ListBox#PresetList > ListBoxItem" x:DataType="vm:PresetOption">
+      <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="20" Spacing="8">
+    <StackPanel Spacing="2">
+      <TextBlock Text="{Binding Recording.Title}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{Binding RangeText}" Foreground="{StaticResource ClipBlueBrush}" FontFamily="Consolas, monospace" />
+    </StackPanel>
+
+    <TextBlock Classes="label" Text="Preset" />
+    <ListBox x:Name="PresetList" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+             IsEnabled="{Binding !IsBusy}" Background="Transparent">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:PresetOption">
+          <StackPanel Spacing="1">
+            <TextBlock Text="{Binding Name}" />
+            <TextBlock Classes="muted" Text="{Binding Hint}" TextWrapping="Wrap"
+                       IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <TextBlock Text="{Binding KeyframeHint}" TextWrapping="Wrap" Foreground="{StaticResource ClipBlueBrush}"
+               IsVisible="{Binding KeyframeHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <StackPanel Spacing="4" IsVisible="{Binding HasAudioChoice}">
+      <TextBlock Classes="label" Text="Audio" />
+      <ComboBox ItemsSource="{Binding AudioChoices}" SelectedItem="{Binding SelectedAudio}"
+                IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:AudioChoice">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+
+    <TextBlock Classes="label" Text="Save as" />
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Click="OnBrowseClick" IsEnabled="{Binding !IsBusy}" />
+      <TextBox Text="{Binding OutputPath}" IsEnabled="{Binding !IsBusy}" />
+    </DockPanel>
+    <TextBlock Classes="muted" Text="{Binding SizeEstimateText}" />
+
+    <TextBlock Text="{Binding ValidationError}" Foreground="OrangeRed" TextWrapping="Wrap"
+               IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <StackPanel Spacing="4" Margin="0,6,0,0"
+                IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Height="6" />
+      <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+      <Button Content="Show in folder" Command="{Binding RevealCommand}" IsVisible="{Binding IsDone}" />
+      <Button Content="Cancel export" Command="{Binding ExportCancelCommand}" IsVisible="{Binding IsBusy}" />
+      <Button Content="Export" Classes="accent" IsDefault="True" Command="{Binding ExportCommand}"
+              IsVisible="{Binding !IsDone}" />
+      <Button Content="Close" IsCancel="True" Click="OnCloseClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

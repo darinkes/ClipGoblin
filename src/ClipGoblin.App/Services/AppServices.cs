@@ -1,5 +1,6 @@
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
+using ClipGoblin.Media.Export;
 using ClipGoblin.Media.Mpv;
 
 namespace ClipGoblin.App.Services;
@@ -13,12 +14,14 @@ public sealed class AppServices : IDisposable
         Settings = SettingsStore.Load(paths.SettingsPath);
         Database = new LibraryDatabase(paths.DatabasePath);
         MediaTools = new MpvMediaTools();
+        ClipExporter = new MpvClipExporter();
     }
 
     public AppPaths Paths { get; }
     public AppSettings Settings { get; }
     public LibraryDatabase Database { get; }
     public MpvMediaTools MediaTools { get; }
+    public IClipExporter ClipExporter { get; }
 
     /// <summary>
     /// Replay folder from the command line (--folder), used for this session only and never saved.

@@ -1,3 +1,5 @@
+using ClipGoblin.App.ViewModels;
+
 namespace ClipGoblin.App.Services;
 
 /// <summary>Dialogs the view models need, implemented by the view layer so view models stay UI-independent.</summary>
@@ -13,4 +15,7 @@ public interface IDialogService
     Task<string?> PickFolderAsync(string title, string? startPath);
 
     Task ShowErrorAsync(string title, string message);
+
+    /// <summary>Shows the "Export clip" dialog and returns when it is closed.</summary>
+    Task ShowExportClipAsync(ExportClipViewModel exportClip);
 }

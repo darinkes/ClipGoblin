@@ -1,0 +1,58 @@
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using ClipGoblin.App.ViewModels;
+
+namespace ClipGoblin.App.Views;
+
+public partial class ExportClipWindow : Window
+{
+    public ExportClipWindow()
+    {
+        InitializeComponent();
+    }
+
+    /// <summary>Closing the dialog while exporting cancels the export, so no half-written clip stays behind.</summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (DataContext is ExportClipViewModel { IsBusy: true } viewModel)
+        {
+            viewModel.ExportCancelCommand.Execute(null);
+        }
+
+        base.OnClosing(e);
+    }
+
+    private async void OnBrowseClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ExportClipViewModel viewModel)
+        {
+            return;
+        }
+
+        string? folder = Path.GetDirectoryName(viewModel.OutputPath);
+        IStorageFolder? startFolder = folder is not null && Directory.Exists(folder)
+            ? await StorageProvider.TryGetFolderFromPathAsync(folder)
+            : null;
+
+        var options = new FilePickerSaveOptions
+        {
+            Title = "Save clip as",
+            SuggestedFileName = Path.GetFileName(viewModel.OutputPath),
+            SuggestedStartLocation = startFolder,
+            DefaultExtension = "mp4",
+            FileTypeChoices = [new FilePickerFileType("MP4 video") { Patterns = ["*.mp4"] }],
+        };
+        IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
+        string? path = file?.TryGetLocalPath();
+        if (path is not null)
+        {
+            viewModel.OutputPath = path;
+        }
+    }
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+}
