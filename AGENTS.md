@@ -19,8 +19,8 @@ single executable.
 |-------|---------|--------|
 | 0 | Skeleton, AOT build, libmpv video spike | done |
 | 1 | Library: scan, thumbnails, games, search/sort, rename, delete | done |
-| 2 | Player: timeline, volume, audio tracks, shortcuts | next |
-| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | planned |
+| 2 | Player: timeline, volume, audio tracks, shortcuts | done |
+| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | next |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | planned |
 | 5 | Polish and release: installer, SignPath signing, folder watcher | planned |
 
@@ -82,6 +82,8 @@ dotnet format --verify-no-changes
 ```
 
 Debugging playback: set `CLIPGOBLIN_MPV_LOG=<file>` for mpv's verbose log.
+Testing with other files: `ClipGoblin.exe --folder <path>` uses that folder
+for one session without changing the saved settings.
 App data (database, thumbnails, settings) lives in `%LOCALAPPDATA%\ClipGoblin`.
 
 ## Coding Standards
