@@ -135,23 +135,23 @@ public sealed unsafe class MpvPlayer : IMediaPlayer
     public void SeekAbsolute(double seconds, bool exact = true)
     {
         string position = seconds.ToString("0.###", CultureInfo.InvariantCulture);
-        Command("seek", position, exact ? "absolute+exact" : "absolute+keyframes");
+        CommandIgnoringErrors("seek", position, exact ? "absolute+exact" : "absolute+keyframes");
     }
 
     public void SeekRelative(double seconds)
     {
         string offset = seconds.ToString("0.###", CultureInfo.InvariantCulture);
-        Command("seek", offset, "relative+exact");
+        CommandIgnoringErrors("seek", offset, "relative+exact");
     }
 
     public void FrameStep()
     {
-        Command("frame-step");
+        CommandIgnoringErrors("frame-step");
     }
 
     public void FrameBackStep()
     {
-        Command("frame-back-step");
+        CommandIgnoringErrors("frame-back-step");
     }
 
     /// <summary>Creates the OpenGL renderer. Call it with the GL context current, and dispose it before the player.</summary>
@@ -164,6 +164,16 @@ public sealed unsafe class MpvPlayer : IMediaPlayer
     {
         ThrowIfDisposed();
         LibMpv.ThrowOnError(LibMpv.Command(_handle, arguments), $"mpv command '{arguments[0]}'");
+    }
+
+    /// <summary>
+    /// Runs a navigation command whose failure is harmless: mpv rejects seeks and frame steps while
+    /// no file is loaded or a load is still in progress, and that must not crash the app.
+    /// </summary>
+    private void CommandIgnoringErrors(params ReadOnlySpan<string> arguments)
+    {
+        ThrowIfDisposed();
+        LibMpv.Command(_handle, arguments);
     }
 
     public void Dispose()

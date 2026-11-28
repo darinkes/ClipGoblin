@@ -206,6 +206,25 @@ public class PlayerViewModelTests
     }
 
     [Fact]
+    public void Opening_another_recording_resets_the_timeline_without_seeking()
+    {
+        // Arrange: the first recording played for a while, then the user went back to the library.
+        PlayerViewModel viewModel = CreateViewModel();
+        List<RecordingViewModel> playlist = CreatePlaylist("a.mp4", "b.mp4");
+        viewModel.Open(playlist, 0);
+        _player.RaisePositionChanged(8);
+        viewModel.CloseCommand.Execute(null);
+
+        // Act
+        viewModel.Open(playlist, 1);
+
+        // Assert: a seek here would hit a stopped player (this crashed the app).
+        Assert.Equal(0, viewModel.Position);
+        Assert.Empty(_player.AbsoluteSeeks);
+        Assert.Equal(@"C:\clips\b.mp4", _player.LoadedPath);
+    }
+
+    [Fact]
     public void Moving_the_timeline_seeks()
     {
         // Arrange

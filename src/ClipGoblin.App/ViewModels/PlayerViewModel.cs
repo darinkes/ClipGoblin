@@ -286,7 +286,9 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         PlaylistIndex = index;
         Current = _playlist[index];
         ErrorText = null;
-        Position = 0;
+
+        // Only reset the display: a seek here would target the previous (or no) file.
+        SetPositionWithoutSeeking(0);
         Duration = Current.Info?.DurationSeconds ?? 0;
         AudioTracks.Clear();
         SelectedAudioTrack = null;
@@ -347,6 +349,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     }
 
     private void OnPlayerPositionChanged(double position)
+    {
+        SetPositionWithoutSeeking(position);
+    }
+
+    /// <summary>Updates the timeline without sending a seek to the player.</summary>
+    private void SetPositionWithoutSeeking(double position)
     {
         _isPositionFromPlayer = true;
         Position = position;
