@@ -22,7 +22,7 @@ single executable.
 | 2 | Player: timeline, volume, audio tracks, shortcuts | done |
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done |
-| 5 | UI/UX round: review the whole app from the target group's view | in progress |
+| 5 | UI/UX round: review the whole app from the target group's view | done, user tests open |
 | 6 | Polish and release: installer, SignPath signing, folder watcher | planned |
 
 Open points from finished phases:

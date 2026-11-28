@@ -79,3 +79,14 @@ Contrast (WCAG 2.1, AA needs 4.5 for normal text):
 
 Keyboard focus is visible everywhere it was checked: a white frame on
 list items and buttons, the green border on text boxes.
+
+## Status
+
+All findings F1–F18 are fixed. F14 was solved by dropping the key label
+from the Play menu item, because Avalonia names the Enter key "Return"
+and offers no public way to rename it. F18 centres the grid instead of
+stretching the cards.
+
+Still open: watching a few real gamers walk through the journeys while
+thinking aloud. The review above is a heuristic one and can't replace
+that.
