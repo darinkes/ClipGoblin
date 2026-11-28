@@ -1,6 +1,7 @@
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core;
 using ClipGoblin.Core.Updates;
+using ClipGoblin.Core.YouTube;
 using ClipGoblin.Tests.Fakes;
 
 namespace ClipGoblin.Tests;
@@ -163,8 +164,25 @@ public class UpdateViewModelTests
         Assert.Equal([new Uri("https://github.com/darinkes/ClipGoblin/releases")], _openedPages);
     }
 
-    private UpdateViewModel CreateViewModel()
+    [Fact]
+    public void Running_upload_is_mentioned_before_restarting()
     {
-        return new UpdateViewModel(_updates, _settings, () => _saves++, _openedPages.Add);
+        // Arrange
+        var queue = new FakeUploadQueue();
+        var uploads = new UploadsViewModel(queue, new InlineUiDispatcher(), _openedPages.Add);
+        UpdateViewModel viewModel = CreateViewModel(uploads);
+        string? idleHint = viewModel.RestartHint;
+
+        // Act
+        uploads.Enqueue(@"C:\clips\clip.mp4", new VideoMetadata("Clutch", "", [], VideoPrivacy.Private));
+
+        // Assert
+        Assert.Null(idleHint);
+        Assert.Equal("An upload is running. It will continue after the restart.", viewModel.RestartHint);
+    }
+
+    private UpdateViewModel CreateViewModel(UploadsViewModel? uploads = null)
+    {
+        return new UpdateViewModel(_updates, _settings, () => _saves++, _openedPages.Add, uploads);
     }
 }

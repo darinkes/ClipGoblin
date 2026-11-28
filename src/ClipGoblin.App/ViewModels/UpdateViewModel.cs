@@ -17,14 +17,37 @@ public sealed partial class UpdateViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly Action _saveSettings;
     private readonly Action<Uri> _openBrowser;
+    private readonly UploadsViewModel? _uploads;
 
-    public UpdateViewModel(IUpdateService updates, AppSettings settings, Action saveSettings, Action<Uri> openBrowser)
+    /// <param name="uploads">Running uploads stop for the restart; null when YouTube isn't set up.</param>
+    public UpdateViewModel(
+        IUpdateService updates,
+        AppSettings settings,
+        Action saveSettings,
+        Action<Uri> openBrowser,
+        UploadsViewModel? uploads)
     {
         _updates = updates;
         _settings = settings;
         _saveSettings = saveSettings;
         _openBrowser = openBrowser;
+        _uploads = uploads;
+        if (_uploads is not null)
+        {
+            _uploads.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(UploadsViewModel.IsUploading))
+                {
+                    OnPropertyChanged(nameof(RestartHint));
+                }
+            };
+        }
     }
+
+    /// <summary>Warns before restarting that a running upload pauses; null when there is nothing to warn about.</summary>
+    public string? RestartHint => _uploads?.IsUploading == true
+        ? "An upload is running. It will continue after the restart."
+        : null;
 
     /// <summary>False for the portable zip and development builds; they get a link to the releases page instead.</summary>
     public bool CanUpdate => _updates.CanUpdate;

@@ -208,6 +208,8 @@
                        IsVisible="{Binding DownloadAndRestartCommand.IsRunning}" />
           <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource DangerBrush}"
                      IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="muted" Text="{Binding RestartHint}"
+                     IsVisible="{Binding RestartHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
       </DockPanel>
     </Border>

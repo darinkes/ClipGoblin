@@ -44,7 +44,7 @@ public partial class App : Application
 
             // The service reads the setting before every automatic check, so turning it off takes effect at once.
             var updateService = new VelopackUpdateService(() => services.Settings.CheckForUpdates);
-            var updates = new UpdateViewModel(updateService, services.Settings, services.SaveSettings, dialogs.OpenInBrowser);
+            var updates = new UpdateViewModel(updateService, services.Settings, services.SaveSettings, dialogs.OpenInBrowser, uploads);
 
             var library = new LibraryViewModel(services, mediaLoader, dialogs, uiDispatcher, youTube, uploads)
             {
