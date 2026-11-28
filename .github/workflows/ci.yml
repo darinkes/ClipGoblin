@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Cache native deps
+        uses: actions/cache@v4
+        with:
+          path: deps
+          key: deps-win-x64-${{ hashFiles('tools/fetch-deps.ps1') }}
+
+      - name: Fetch ffmpeg + libmpv
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./tools/fetch-deps.ps1
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      - name: Publish (Native AOT)
+        shell: pwsh
+        run: ./tools/publish.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipGoblin-win-x64
+          path: publish/win-x64/
+          retention-days: 14
