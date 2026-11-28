@@ -17,7 +17,7 @@ public static class ClipNaming
     public static string DefaultFileName(Recording recording, ClipRange range)
     {
         string span = $"{FormatTime(range.StartSeconds)}-{FormatTime(range.EndSeconds)}";
-        if (recording.Game == LibraryScanner.UnsortedGame)
+        if (recording.Game == LibraryScanner.UnknownGame)
         {
             return $"{Path.GetFileNameWithoutExtension(recording.Path)} Clip {span}";
         }

@@ -16,8 +16,11 @@ public sealed record Recording(
 /// <summary>Walks the replay folder and turns video files into <see cref="Recording"/>s.</summary>
 public static class LibraryScanner
 {
-    /// <summary>Group for files whose game can't be determined.</summary>
-    public const string UnsortedGame = "Unsorted";
+    /// <summary>
+    /// Group for files whose game can't be determined, such as OBS recordings.
+    /// Shown as is in the sidebar, so it says what is in it rather than "Unsorted".
+    /// </summary>
+    public const string UnknownGame = "Other recordings";
 
     public static readonly IReadOnlySet<string> VideoExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -65,7 +68,7 @@ public static class LibraryScanner
     {
         string nameWithoutExtension = Path.GetFileNameWithoutExtension(file.Name);
         ParsedRecordingName parsed = RecordingNameParser.Parse(nameWithoutExtension);
-        string game = parsed.Game ?? GameFromFolder(root, file.DirectoryName) ?? UnsortedGame;
+        string game = parsed.Game ?? GameFromFolder(root, file.DirectoryName) ?? UnknownGame;
         RecordingKind kind = IsInClipsFolder(file) ? RecordingKind.Clip : parsed.Kind;
 
         return new Recording(

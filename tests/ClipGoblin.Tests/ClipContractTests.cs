@@ -189,9 +189,9 @@ public class ClipNamingTests
     }
 
     [Fact]
-    public void Unsorted_recordings_keep_their_file_name()
+    public void Recordings_without_a_game_keep_their_file_name()
     {
-        Recording recording = CreateRecording(@"C:\Videos\2020-04-03 15-41-48.flv", LibraryScanner.UnsortedGame);
+        Recording recording = CreateRecording(@"C:\Videos\2020-04-03 15-41-48.flv", LibraryScanner.UnknownGame);
 
         string name = ClipNaming.DefaultFileName(recording, s_range);
 

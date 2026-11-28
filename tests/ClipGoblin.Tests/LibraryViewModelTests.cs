@@ -132,6 +132,21 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.False(library.IsLoadingMedia);
     }
 
+    [Fact]
+    public async Task Recordings_without_a_game_are_listed_last()
+    {
+        // Arrange: the OBS recording is the biggest, which alone would put it first.
+        CreateVideo(@"Fortnite\Fortnite 2023.04.05 - 17.17.39.02.DVR.mp4");
+        CreateVideo("2020-04-03 15-41-48.mkv", sizeBytes: 4096);
+        LibraryViewModel library = CreateLibrary();
+
+        // Act
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal(["All recordings", "Fortnite", "Other recordings"], library.Games.Select(game => game.Name));
+    }
+
     private LibraryViewModel CreateLibrary()
     {
         var mediaLoader = new MediaLoader(_services, new InlineUiDispatcher());
@@ -139,11 +154,11 @@ public sealed class LibraryViewModelTests : IDisposable
         return new LibraryViewModel(_services, mediaLoader, new NoDialogs(), youTube, uploads: null);
     }
 
-    private void CreateVideo(string relativePath)
+    private void CreateVideo(string relativePath, int sizeBytes = 16)
     {
         string path = Path.Combine(_services.SessionReplayFolder!, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, new byte[16]);
+        File.WriteAllBytes(path, new byte[sizeBytes]);
     }
 
     /// <summary>Dialogs aren't part of these tests; any call would be a mistake.</summary>

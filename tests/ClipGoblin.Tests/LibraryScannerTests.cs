@@ -46,8 +46,8 @@ public sealed class LibraryScannerTests : IDisposable
         CreateFile(@"Captures\clip1.mp4");
         CreateFile("2020-04-03 15-41-48.mkv");
 
-        Assert.Equal(LibraryScanner.UnsortedGame, ScanSingle("clip1.mp4").Game);
-        Assert.Equal(LibraryScanner.UnsortedGame, ScanSingle("2020-04-03 15-41-48.mkv").Game);
+        Assert.Equal(LibraryScanner.UnknownGame, ScanSingle("clip1.mp4").Game);
+        Assert.Equal(LibraryScanner.UnknownGame, ScanSingle("2020-04-03 15-41-48.mkv").Game);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class LibraryScannerTests : IDisposable
         Assert.Equal(RecordingKind.Clip, clipInGameFolder.Kind);
         Assert.Equal("Battlefield V", clipInGameFolder.Game);
         Assert.Equal(RecordingKind.Clip, clipAtRoot.Kind);
-        Assert.Equal(LibraryScanner.UnsortedGame, clipAtRoot.Game);
+        Assert.Equal(LibraryScanner.UnknownGame, clipAtRoot.Game);
         Assert.Equal(RecordingKind.InstantReplay, replay.Kind);
     }
 

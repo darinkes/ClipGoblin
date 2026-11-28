@@ -19,7 +19,7 @@ public sealed partial class UploadDialogViewModel : ObservableObject
     {
         FilePath = recording.Path;
         Title = SuggestTitle(recording);
-        TagsText = recording.Game == LibraryScanner.UnsortedGame ? "" : recording.Game;
+        TagsText = recording.Game == LibraryScanner.UnknownGame ? "" : recording.Game;
         SelectedPrivacy = PrivacyOptions.First(option => option.Privacy == lastPrivacy);
 
         // Uploading needs a signed-in account; the dialog offers signing in instead of failing later.
@@ -86,7 +86,7 @@ public sealed partial class UploadDialogViewModel : ObservableObject
     public static string SuggestTitle(Recording recording)
     {
         string title;
-        if (recording.Game == LibraryScanner.UnsortedGame)
+        if (recording.Game == LibraryScanner.UnknownGame)
         {
             title = Path.GetFileNameWithoutExtension(recording.Path);
         }

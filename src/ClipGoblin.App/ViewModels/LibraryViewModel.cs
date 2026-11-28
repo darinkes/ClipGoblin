@@ -348,7 +348,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         IEnumerable<GameGroupViewModel> groups = _allRecordings
             .GroupBy(item => item.Model.Game, StringComparer.OrdinalIgnoreCase)
             .Select(group => new GameGroupViewModel(group.Key, group.Count(), group.Sum(item => item.Model.SizeBytes)))
-            .OrderByDescending(group => group.SizeBytes);
+            // Real games first by size; the catch-all group goes last, wherever its size would put it.
+            .OrderBy(group => group.Name == LibraryScanner.UnknownGame)
+            .ThenByDescending(group => group.SizeBytes);
         foreach (GameGroupViewModel group in groups)
         {
             Games.Add(group);

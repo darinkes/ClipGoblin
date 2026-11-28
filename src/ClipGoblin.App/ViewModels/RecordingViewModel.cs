@@ -33,7 +33,7 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
                 return Model.Label!;
             }
 
-            if (Model.Game == LibraryScanner.UnsortedGame)
+            if (Model.Game == LibraryScanner.UnknownGame)
             {
                 return Path.GetFileNameWithoutExtension(Model.Path);
             }

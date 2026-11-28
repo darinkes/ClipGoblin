@@ -38,10 +38,10 @@ public class UploadDialogViewModelTests
     }
 
     [Fact]
-    public void Unsorted_recordings_keep_their_file_name()
+    public void Recordings_without_a_game_keep_their_file_name()
     {
         // Arrange
-        Recording obs = CreateRecording(LibraryScanner.UnsortedGame, RecordingKind.Recording, null);
+        Recording obs = CreateRecording(LibraryScanner.UnknownGame, RecordingKind.Recording, null);
 
         // Act
         string title = UploadDialogViewModel.SuggestTitle(obs);
