@@ -122,8 +122,36 @@ public class ExportClipViewModelTests
         ExportClipViewModel dialog = await CreateDialogAsync(new ClipRange(12.6, 20));
 
         // Assert
-        Assert.StartsWith("Lossless clips cut at keyframes: this one starts at 0:12.0.", dialog.KeyframeHint);
-        Assert.Contains("next keyframe after the out-mark", dialog.KeyframeHint);
+        Assert.Equal("Lossless clips start at a keyframe: this one starts at 0:12.0.", dialog.KeyframeHint);
+    }
+
+    [Fact]
+    public async Task File_name_can_be_edited_on_its_own_and_is_checked()
+    {
+        // Arrange
+        ExportClipViewModel dialog = await CreateDialogAsync(new ClipRange(10, 20));
+        string folder = dialog.OutputFolder;
+
+        // Act
+        dialog.OutputFileName = "Best clutch ever.mp4";
+        string renamed = dialog.OutputPath;
+        dialog.OutputFileName = "what?.mp4";
+
+        // Assert
+        Assert.Equal(Path.Combine(folder, "Best clutch ever.mp4"), renamed);
+        Assert.Equal("The file name contains characters that aren't allowed.", dialog.ValidationError);
+    }
+
+    [Fact]
+    public async Task Lossless_needs_no_hint_when_the_in_mark_is_on_a_keyframe()
+    {
+        // Arrange: the fake keeps the start exactly where it is.
+
+        // Act
+        ExportClipViewModel dialog = await CreateDialogAsync(new ClipRange(12, 20));
+
+        // Assert
+        Assert.Null(dialog.KeyframeHint);
     }
 
     [Fact]

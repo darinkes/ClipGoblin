@@ -88,9 +88,21 @@ public sealed partial class ExportClipViewModel : ObservableObject
     public partial AudioChoice? SelectedAudio { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ValidationError))]
+    [NotifyPropertyChangedFor(nameof(ValidationError), nameof(OutputFileName), nameof(OutputFolder))]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     public partial string OutputPath { get; set; }
+
+    /// <summary>
+    /// The file name part of <see cref="OutputPath"/>, editable on its own: the full path is long and
+    /// would hide the name, which is what users actually want to change.
+    /// </summary>
+    public string OutputFileName
+    {
+        get => Path.GetFileName(OutputPath);
+        set => OutputPath = Path.Combine(OutputFolder, value);
+    }
+
+    public string OutputFolder => Path.GetDirectoryName(OutputPath) ?? "";
 
     /// <summary>For lossless clips: where the clip really starts, if that differs noticeably from the in-mark.</summary>
     [ObservableProperty]
@@ -142,9 +154,14 @@ public sealed partial class ExportClipViewModel : ObservableObject
                 return SelectedPreset.Hint;
             }
 
-            if (string.IsNullOrWhiteSpace(OutputPath))
+            if (string.IsNullOrWhiteSpace(OutputFileName))
             {
-                return "Choose where to save the clip.";
+                return "Enter a file name for the clip.";
+            }
+
+            if (OutputFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                return "The file name contains characters that aren't allowed.";
             }
 
             if (_fileExists(OutputPath))
@@ -340,13 +357,12 @@ public sealed partial class ExportClipViewModel : ObservableObject
             return;
         }
 
-        // Copying can only cut at keyframes: the start moves back to one, and the video (not the
-        // audio) runs on to the next keyframe after the out-mark. Differences below a frame or two
-        // aren't visible, so the start is only mentioned when it moves noticeably.
-        const string EndNote = "The video may run on a moment, to the next keyframe after the out-mark.";
-        KeyframeHint = Range.StartSeconds - actualStart > 0.05
-            ? $"Lossless clips cut at keyframes: this one starts at {Format.Position(actualStart)}. {EndNote}"
-            : $"Lossless clips cut at keyframes. {EndNote}";
+        // Copying can only start at a keyframe, so the start moves back to one; the end is exact.
+        // Differences below a frame or two aren't visible, so the hint only appears when the start moves noticeably.
+        if (Range.StartSeconds - actualStart > 0.05)
+        {
+            KeyframeHint = $"Lossless clips start at a keyframe: this one starts at {Format.Position(actualStart)}.";
+        }
     }
 
     private long? EstimateSizeBytes()

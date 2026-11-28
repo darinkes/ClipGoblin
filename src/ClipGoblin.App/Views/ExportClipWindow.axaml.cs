@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using ClipGoblin.App.ViewModels;
@@ -10,6 +11,18 @@ public partial class ExportClipWindow : Window
     public ExportClipWindow()
     {
         InitializeComponent();
+
+        // Tunnel, so Enter exports even when the preset list has focus; the list would swallow it otherwise.
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && DataContext is ExportClipViewModel viewModel && viewModel.ExportCommand.CanExecute(null))
+        {
+            viewModel.ExportCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)

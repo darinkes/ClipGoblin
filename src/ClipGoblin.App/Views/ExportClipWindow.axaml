@@ -58,10 +58,13 @@
       </ComboBox>
     </StackPanel>
 
-    <TextBlock Classes="label" Text="Save as" />
+    <!-- The file name is what people change; the long folder path would hide it in a single field. -->
+    <TextBlock Classes="label" Text="File name" />
+    <TextBox Text="{Binding OutputFileName}" IsEnabled="{Binding !IsBusy}" />
     <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Click="OnBrowseClick" IsEnabled="{Binding !IsBusy}" />
-      <TextBox Text="{Binding OutputPath}" IsEnabled="{Binding !IsBusy}" />
+      <Button DockPanel.Dock="Right" Content="Change folder…" Margin="6,0,0,0" Click="OnBrowseClick" IsEnabled="{Binding !IsBusy}" />
+      <TextBlock Classes="muted" VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis"
+                 Text="{Binding OutputFolder, StringFormat='in {0}'}" ToolTip.Tip="{Binding OutputFolder}" />
     </DockPanel>
     <TextBlock Classes="muted" Text="{Binding SizeEstimateText}" />
 
