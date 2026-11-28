@@ -61,10 +61,21 @@ public class YouTubeAccountViewModelTests
         };
         viewModel.SignOutCommand.CanExecuteChanged += (_, _) => shownCanSignOut = viewModel.SignOutCommand.CanExecute(null);
 
+        // The command clears IsRunning in its own continuation, which may run after the awaited
+        // execution task; so wait for that change instead, it is what the fix reacts to.
+        var stoppedRunning = new TaskCompletionSource();
+        viewModel.SignInCommand.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(viewModel.SignInCommand.IsRunning) && !viewModel.SignInCommand.IsRunning)
+            {
+                stoppedRunning.TrySetResult();
+            }
+        };
+
         // Act
-        Task signIn = viewModel.SignInCommand.ExecuteAsync(null);
+        _ = viewModel.SignInCommand.ExecuteAsync(null);
         _account.CompleteSignIn();
-        await signIn;
+        await stoppedRunning.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Assert: the last announced state is the final one, not "waiting for the browser".
         Assert.Equal("Signed in to YouTube", shownStatus);
