@@ -5,11 +5,19 @@ using System.Text.Json;
 
 namespace ClipGoblin.Core.YouTube;
 
+/// <summary>Uploads one video file; implemented by <see cref="YouTubeUploader"/>, faked in tests.</summary>
+public interface IVideoUploader
+{
+    Task<Uri> StartSessionAsync(VideoMetadata metadata, long fileLength, CancellationToken cancellationToken);
+
+    Task<UploadedVideo> UploadAsync(Uri sessionUri, string filePath, IProgress<UploadProgress>? progress, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Uploads videos with YouTube's resumable upload protocol: the file goes up in chunks, and after a
 /// network error the upload continues where the server says it stopped instead of starting over.
 /// </summary>
-public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToken, Task<string>> getAccessToken, TimeProvider timeProvider)
+public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToken, Task<string>> getAccessToken, TimeProvider timeProvider) : IVideoUploader
 {
     /// <summary>Chunks must be multiples of 256 KiB; 8 MiB keeps progress smooth without many requests.</summary>
     public const int DefaultChunkSize = 32 * 256 * 1024;
