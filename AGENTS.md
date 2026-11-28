@@ -22,7 +22,14 @@ single executable.
 | 2 | Player: timeline, volume, audio tracks, shortcuts | next |
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | planned |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | planned |
-| 5 | Polish and release: Velopack, SignPath signing, folder watcher | planned |
+| 5 | Polish and release: installer, SignPath signing, folder watcher | planned |
+
+Release details for phase 5:
+
+- **Installer:** Velopack `Setup.exe` (per-user install, Start menu entry,
+  uninstaller) with auto-update from GitHub Releases, plus a portable zip
+- Code signing via the SignPath Foundation (free for open source)
+- Optionally Microsoft Store (MSIX) and winget
 
 ## Tech Stack
 
