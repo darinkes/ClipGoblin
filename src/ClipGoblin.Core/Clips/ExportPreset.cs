@@ -40,10 +40,13 @@ public sealed record ExportPreset(
         "youtube-1080p60", "YouTube 1080p60", ClipVideoMode.Encode,
         MaxHeight: 1080, MaxFramesPerSecond: 60, VideoBitrateKbps: 12_000, TargetSizeBytes: null, AudioBitrateKbps: 192);
 
-    /// <summary>Discord's upload limit without Nitro is 10 MB; decimal megabytes keep a little headroom.</summary>
+    /// <summary>
+    /// Discord's upload limit without Nitro is 10 MB; decimal megabytes keep a little headroom. Short clips
+    /// stay at the 720p30 quality bitrate instead of filling the limit.
+    /// </summary>
     public static ExportPreset Discord10MB { get; } = new(
         "discord-10mb", "Discord (under 10 MB)", ClipVideoMode.Encode,
-        MaxHeight: 720, MaxFramesPerSecond: 30, VideoBitrateKbps: null, TargetSizeBytes: 10_000_000, AudioBitrateKbps: 96);
+        MaxHeight: 720, MaxFramesPerSecond: 30, VideoBitrateKbps: 4_000, TargetSizeBytes: 10_000_000, AudioBitrateKbps: 96);
 
     public static IReadOnlyList<ExportPreset> All { get; } = [Lossless, YouTube1080p60, Discord10MB];
 

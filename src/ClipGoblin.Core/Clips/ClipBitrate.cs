@@ -12,6 +12,12 @@ public static class ClipBitrate
     /// </summary>
     private const double SizeHeadroom = 0.12;
 
+    /// <summary>Share of the file taken by the MP4 container itself, for size estimates.</summary>
+    private const double ContainerOverhead = 0.03;
+
+    /// <summary>Used by encoding presets that set neither a bitrate nor a size.</summary>
+    private const int DefaultVideoKbps = 8_000;
+
     /// <summary>
     /// Video bitrate in kbit/s so that video, audio and container reliably fit into <paramref name="targetBytes"/>,
     /// or null if the clip is too long for that size at <see cref="MinimumVideoKbps"/>.
@@ -25,6 +31,35 @@ public static class ClipBitrate
         double totalKbps = usableBits / durationSeconds / 1000;
         int videoKbps = (int)Math.Floor(totalKbps - audioKbps);
         return videoKbps >= MinimumVideoKbps ? videoKbps : null;
+    }
+
+    /// <summary>
+    /// The video bitrate an encoding preset uses for a clip of <paramref name="durationSeconds"/>: its quality
+    /// bitrate, lowered when a size limit needs that. Null if the clip is too long for the size limit.
+    /// Exporter and dialog both use this, so the size estimate matches the file.
+    /// </summary>
+    public static int? EffectiveVideoKbps(ExportPreset preset, double durationSeconds)
+    {
+        int qualityKbps = preset.VideoBitrateKbps ?? DefaultVideoKbps;
+        if (preset.TargetSizeBytes is not long targetBytes)
+        {
+            return qualityKbps;
+        }
+
+        int? sizeKbps = VideoKbpsForTargetSize(targetBytes, durationSeconds, preset.AudioBitrateKbps);
+        return sizeKbps is null ? null : Math.Min(qualityKbps, sizeKbps.Value);
+    }
+
+    /// <summary>Expected file size of an encoded clip, or null for lossless clips and clips too long for the preset.</summary>
+    public static long? EstimatedSizeBytes(ExportPreset preset, double durationSeconds)
+    {
+        if (preset.Video == ClipVideoMode.Copy || EffectiveVideoKbps(preset, durationSeconds) is not int videoKbps)
+        {
+            return null;
+        }
+
+        double totalBits = (videoKbps + preset.AudioBitrateKbps) * 1000.0 * durationSeconds;
+        return (long)(totalBits / 8 * (1 + ContainerOverhead));
     }
 
     /// <summary>The longest clip, in seconds, that still fits <paramref name="targetBytes"/>.</summary>

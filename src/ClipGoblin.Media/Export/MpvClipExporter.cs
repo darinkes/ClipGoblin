@@ -83,7 +83,7 @@ public sealed class MpvClipExporter : IClipExporter
             throw new ArgumentException($"The recording has no audio track {request.AudioTrackId}.", nameof(request));
         }
 
-        if (request.Preset.Video == ClipVideoMode.Encode && GetVideoKbps(request.Preset, request.Range) is null)
+        if (request.Preset.Video == ClipVideoMode.Encode && ClipBitrate.EffectiveVideoKbps(request.Preset, request.Range.DurationSeconds) is null)
         {
             throw new ArgumentException($"The clip is too long for \"{request.Preset.Name}\".", nameof(request));
         }
@@ -251,7 +251,7 @@ public sealed class MpvClipExporter : IClipExporter
 
     private static string BuildVideoEncoderOptions(string encoder, ExportPreset preset, ClipRange range)
     {
-        int videoKbps = GetVideoKbps(preset, range)
+        int videoKbps = ClipBitrate.EffectiveVideoKbps(preset, range.DurationSeconds)
             ?? throw new ArgumentException($"The clip is too long for \"{preset.Name}\".");
 
         // A size limit needs a constant bitrate: in VBR mode NVENC overshoots by a quarter or more.
@@ -268,16 +268,6 @@ public sealed class MpvClipExporter : IClipExporter
             MediaFoundationEncoder => sizeLimited ? $"b={videoKbps}k,rate_control=pc_vbr" : $"b={videoKbps}k",
             _ => bitrate,
         };
-    }
-
-    private static int? GetVideoKbps(ExportPreset preset, ClipRange range)
-    {
-        if (preset.TargetSizeBytes is long targetBytes)
-        {
-            return ClipBitrate.VideoKbpsForTargetSize(targetBytes, range.DurationSeconds, preset.AudioBitrateKbps);
-        }
-
-        return preset.VideoBitrateKbps ?? 8_000;
     }
 
     /// <summary>The demuxer cache must hold the whole clip, but no more than that: replays can be gigabytes.</summary>

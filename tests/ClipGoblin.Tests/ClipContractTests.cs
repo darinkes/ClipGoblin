@@ -121,6 +121,46 @@ public class ClipBitrateTests
         Assert.NotNull(ClipBitrate.VideoKbpsForTargetSize(10_000_000, maxSeconds - 1, 96));
         Assert.Null(ClipBitrate.VideoKbpsForTargetSize(10_000_000, maxSeconds + 1, 96));
     }
+
+    [Fact]
+    public void Short_size_limited_clip_keeps_the_quality_bitrate()
+    {
+        int? videoKbps = ClipBitrate.EffectiveVideoKbps(ExportPreset.Discord10MB, 3.3);
+
+        Assert.Equal(ExportPreset.Discord10MB.VideoBitrateKbps, videoKbps);
+    }
+
+    [Fact]
+    public void Long_size_limited_clip_drops_below_the_quality_bitrate()
+    {
+        int? videoKbps = ClipBitrate.EffectiveVideoKbps(ExportPreset.Discord10MB, 60);
+
+        Assert.Equal(ClipBitrate.VideoKbpsForTargetSize(10_000_000, 60, 96), videoKbps);
+        Assert.True(videoKbps < ExportPreset.Discord10MB.VideoBitrateKbps);
+    }
+
+    [Fact]
+    public void Preset_without_a_size_limit_uses_its_bitrate()
+    {
+        Assert.Equal(12_000, ClipBitrate.EffectiveVideoKbps(ExportPreset.YouTube1080p60, 600));
+    }
+
+    [Fact]
+    public void Size_estimate_follows_the_effective_bitrate()
+    {
+        // (4000 + 96) kbit/s * 10 s / 8 * 1.03 = 5,273,600 bytes.
+        Assert.Equal(5_273_600, ClipBitrate.EstimatedSizeBytes(ExportPreset.Discord10MB, 10));
+        Assert.Null(ClipBitrate.EstimatedSizeBytes(ExportPreset.Lossless, 10));
+        Assert.Null(ClipBitrate.EstimatedSizeBytes(ExportPreset.Discord10MB, 3600));
+    }
+
+    [Fact]
+    public void Size_limited_estimate_stays_under_the_limit()
+    {
+        long? estimate = ClipBitrate.EstimatedSizeBytes(ExportPreset.Discord10MB, 120);
+
+        Assert.InRange(estimate!.Value, 1, ExportPreset.Discord10MB.TargetSizeBytes!.Value);
+    }
 }
 
 public class ClipNamingTests
