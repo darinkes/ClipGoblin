@@ -20,6 +20,16 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
     {
         _account = account;
         _openBrowser = openBrowser;
+
+        // IsRunning only turns false after SignInAsync's task has completed, i.e. after its finally block.
+        // Refreshing on that change is the only point where the final state ("Signed in") is visible.
+        SignInCommand.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SignInCommand.IsRunning))
+            {
+                RaiseStateChanged();
+            }
+        };
     }
 
     public bool IsAvailable => _account is not null;

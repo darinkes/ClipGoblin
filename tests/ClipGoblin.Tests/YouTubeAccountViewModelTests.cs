@@ -41,6 +41,38 @@ public class YouTubeAccountViewModelTests
     }
 
     [Fact]
+    public async Task Ui_is_notified_of_the_final_state_after_sign_in()
+    {
+        // Arrange: record what a binding would see, i.e. values read when a change is announced.
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+        string? shownStatus = null;
+        bool? shownSigningIn = null;
+        bool shownCanSignOut = false;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(YouTubeAccountViewModel.StatusText))
+            {
+                shownStatus = viewModel.StatusText;
+            }
+            else if (e.PropertyName == nameof(YouTubeAccountViewModel.IsSigningIn))
+            {
+                shownSigningIn = viewModel.IsSigningIn;
+            }
+        };
+        viewModel.SignOutCommand.CanExecuteChanged += (_, _) => shownCanSignOut = viewModel.SignOutCommand.CanExecute(null);
+
+        // Act
+        Task signIn = viewModel.SignInCommand.ExecuteAsync(null);
+        _account.CompleteSignIn();
+        await signIn;
+
+        // Assert: the last announced state is the final one, not "waiting for the browser".
+        Assert.Equal("Signed in to YouTube", shownStatus);
+        Assert.False(shownSigningIn);
+        Assert.True(shownCanSignOut);
+    }
+
+    [Fact]
     public async Task Cancelling_sign_in_returns_quietly_to_not_signed_in()
     {
         // Arrange
