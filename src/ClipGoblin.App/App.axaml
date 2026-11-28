@@ -2,7 +2,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="ClipGoblin.App.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Goblin palette: deep purple backgrounds, goblin-green accent, treasure-gold highlights. -->
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#16101f" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#1d1429" />
+    <SolidColorBrush x:Key="CardBrush" Color="#271c36" />
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#33254a" />
+    <SolidColorBrush x:Key="GoblinGreenBrush" Color="#9be15d" />
+    <SolidColorBrush x:Key="TreasureGoldBrush" Color="#ffd84a" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#a99cbc" />
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
   </Application.Styles>
 </Application>

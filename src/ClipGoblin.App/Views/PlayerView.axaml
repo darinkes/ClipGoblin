@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ClipGoblin.App.ViewModels"
+             xmlns:controls="using:ClipGoblin.App.Controls"
+             x:Class="ClipGoblin.App.Views.PlayerView"
+             x:DataType="vm:PlayerViewModel"
+             Focusable="True">
+
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    <KeyBinding Gesture="Space" Command="{Binding TogglePauseCommand}" />
+    <KeyBinding Gesture="Left" Command="{Binding SeekByCommand}" CommandParameter="-5" />
+    <KeyBinding Gesture="Right" Command="{Binding SeekByCommand}" CommandParameter="5" />
+    <KeyBinding Gesture="OemComma" Command="{Binding FrameBackStepCommand}" />
+    <KeyBinding Gesture="OemPeriod" Command="{Binding FrameStepCommand}" />
+  </UserControl.KeyBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="12,8" Background="{StaticResource PanelBrush}">
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Content="← Library" Command="{Binding CloseCommand}"
+                ToolTip.Tip="Back to the library (Esc)" Margin="0,0,12,0" />
+        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="12,8" Background="{StaticResource PanelBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
+          <Button Content="⏮" ToolTip.Tip="Previous frame (,)" Command="{Binding FrameBackStepCommand}" />
+          <Button Content="⏯" ToolTip.Tip="Play/Pause (Space)" Command="{Binding TogglePauseCommand}" Width="48" />
+          <Button Content="⏭" ToolTip.Tip="Next frame (.)" Command="{Binding FrameStepCommand}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" VerticalAlignment="Center"
+                   FontFamily="Consolas, monospace" Margin="12,0,0,0" />
+        <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <Panel>
+      <controls:MpvVideoView Player="{Binding Player}" />
+      <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="OrangeRed" />
+    </Panel>
+  </DockPanel>
+</UserControl>

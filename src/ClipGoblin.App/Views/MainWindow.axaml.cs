@@ -1,7 +1,5 @@
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
-using ClipGoblin.App.ViewModels;
 
 namespace ClipGoblin.App.Views;
 
@@ -10,29 +8,15 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PlayerPanel.PropertyChanged += OnPlayerPanelPropertyChanged;
     }
 
-    private async void OnOpenClick(object? sender, RoutedEventArgs e)
+    /// <summary>Gives the player keyboard focus when it opens, so its shortcuts work right away.</summary>
+    private void OnPlayerPanelPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel viewModel)
+        if (e.Property == IsVisibleProperty && PlayerPanel.IsVisible)
         {
-            return;
-        }
-
-        IStorageFolder? startFolder = await StorageProvider.TryGetFolderFromPathAsync(viewModel.Folder.Path);
-        var options = new FilePickerOpenOptions
-        {
-            Title = "Open a replay",
-            AllowMultiple = false,
-            SuggestedStartLocation = startFolder,
-            FileTypeFilter = [new FilePickerFileType("Videos") { Patterns = ["*.mp4", "*.mkv", "*.mov"] }],
-        };
-        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(options);
-
-        string? path = files.Count == 1 ? files[0].TryGetLocalPath() : null;
-        if (path is not null)
-        {
-            viewModel.Load(path);
+            PlayerPage.Focus();
         }
     }
 }

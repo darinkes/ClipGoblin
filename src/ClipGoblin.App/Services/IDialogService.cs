@@ -1,0 +1,16 @@
+namespace ClipGoblin.App.Services;
+
+/// <summary>Dialogs the view models need, implemented by the view layer so view models stay UI-independent.</summary>
+public interface IDialogService
+{
+    /// <returns>True if the user confirmed.</returns>
+    Task<bool> ConfirmAsync(string title, string message, string confirmText);
+
+    /// <returns>The entered text, or null if the user cancelled.</returns>
+    Task<string?> PromptAsync(string title, string message, string initialText);
+
+    /// <returns>The chosen folder's path, or null if the user cancelled.</returns>
+    Task<string?> PickFolderAsync(string title, string? startPath);
+
+    Task ShowErrorAsync(string title, string message);
+}
