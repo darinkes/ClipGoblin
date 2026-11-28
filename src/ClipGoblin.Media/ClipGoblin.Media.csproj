@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="ClipGoblin.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ClipGoblin.Core\ClipGoblin.Core.csproj" />
   </ItemGroup>
 </Project>
