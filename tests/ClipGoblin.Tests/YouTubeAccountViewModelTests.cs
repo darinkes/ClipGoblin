@@ -1,0 +1,93 @@
+using ClipGoblin.App.ViewModels;
+using ClipGoblin.Tests.Fakes;
+
+namespace ClipGoblin.Tests;
+
+public class YouTubeAccountViewModelTests
+{
+    private readonly FakeYouTubeAccount _account = new();
+    private readonly List<Uri> _openedPages = [];
+
+    [Fact]
+    public void Without_a_configured_client_YouTube_is_hidden()
+    {
+        // Arrange and act
+        var viewModel = new YouTubeAccountViewModel(account: null, _openedPages.Add);
+
+        // Assert
+        Assert.False(viewModel.IsAvailable);
+        Assert.False(viewModel.SignInCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Sign_in_opens_the_browser_waits_and_then_shows_signed_in()
+    {
+        // Arrange
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+
+        // Act
+        Task signIn = viewModel.SignInCommand.ExecuteAsync(null);
+        string whileWaiting = viewModel.StatusText;
+        _account.CompleteSignIn();
+        await signIn;
+
+        // Assert
+        Assert.Equal("Finish signing in in your browser…", whileWaiting);
+        Assert.Equal([_account.OpenedUri!], _openedPages);
+        Assert.True(viewModel.IsSignedIn);
+        Assert.Equal("Signed in to YouTube", viewModel.StatusText);
+        Assert.True(viewModel.SignOutCommand.CanExecute(null));
+        Assert.False(viewModel.SignInCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Cancelling_sign_in_returns_quietly_to_not_signed_in()
+    {
+        // Arrange
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+        Task signIn = viewModel.SignInCommand.ExecuteAsync(null);
+
+        // Act
+        viewModel.SignInCancelCommand.Execute(null);
+        await signIn;
+
+        // Assert
+        Assert.False(viewModel.IsSignedIn);
+        Assert.False(viewModel.IsSigningIn);
+        Assert.Null(viewModel.ErrorText);
+        Assert.True(viewModel.SignInCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Failed_sign_in_shows_the_reason()
+    {
+        // Arrange
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+        Task signIn = viewModel.SignInCommand.ExecuteAsync(null);
+
+        // Act
+        _account.FailSignIn("YouTube sign-in was not completed: access_denied");
+        await signIn;
+
+        // Assert
+        Assert.False(viewModel.IsSignedIn);
+        Assert.Equal("YouTube sign-in was not completed: access_denied", viewModel.ErrorText);
+    }
+
+    [Fact]
+    public async Task Sign_out_returns_to_not_signed_in()
+    {
+        // Arrange
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+        Task signIn = viewModel.SignInCommand.ExecuteAsync(null);
+        _account.CompleteSignIn();
+        await signIn;
+
+        // Act
+        await viewModel.SignOutCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.False(viewModel.IsSignedIn);
+        Assert.Equal("Not signed in", viewModel.StatusText);
+    }
+}
