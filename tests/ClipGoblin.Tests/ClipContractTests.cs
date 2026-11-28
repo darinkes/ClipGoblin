@@ -210,6 +210,16 @@ public class ClipNamingTests
         Assert.Equal(@"C:\Videos\Fortnite\Clips\Fortnite 2023.04.05 - 17.17.39.00.Clip 0m10s-2m05s (3).mp4", path);
     }
 
+    [Fact]
+    public void A_clip_cut_from_a_clip_stays_in_the_same_clips_folder()
+    {
+        Recording clip = CreateRecording(@"C:\Videos\Fortnite\Clips\Fortnite 2023.04.05 - 17.17.39.00.Clip 0m10s-2m05s.mp4", "Fortnite");
+
+        string path = ClipNaming.DefaultOutputPath(clip, s_range, _ => false);
+
+        Assert.Equal(@"C:\Videos\Fortnite\Clips", Path.GetDirectoryName(path));
+    }
+
     private static Recording CreateRecording(string path, string game)
     {
         ParsedRecordingName parsed = RecordingNameParser.Parse(Path.GetFileNameWithoutExtension(path));

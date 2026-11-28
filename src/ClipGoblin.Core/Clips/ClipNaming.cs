@@ -28,10 +28,13 @@ public static class ClipNaming
 
     /// <summary>
     /// "&lt;recording folder&gt;\Clips\&lt;default name&gt;.mp4", numbered " (2)", " (3)" and so on if that file exists.
+    /// A clip cut from a clip stays in the same Clips folder instead of creating "Clips\Clips".
     /// </summary>
     public static string DefaultOutputPath(Recording recording, ClipRange range, Func<string, bool> fileExists)
     {
-        string folder = Path.Combine(Path.GetDirectoryName(recording.Path) ?? "", ClipFolderName);
+        string recordingFolder = Path.GetDirectoryName(recording.Path) ?? "";
+        bool isAlreadyInClipsFolder = string.Equals(Path.GetFileName(recordingFolder), ClipFolderName, StringComparison.OrdinalIgnoreCase);
+        string folder = isAlreadyInClipsFolder ? recordingFolder : Path.Combine(recordingFolder, ClipFolderName);
         string baseName = DefaultFileName(recording, range);
 
         string candidate = Path.Combine(folder, baseName + ".mp4");
