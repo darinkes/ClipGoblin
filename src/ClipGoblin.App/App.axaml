@@ -3,22 +3,46 @@
              x:Class="ClipGoblin.App.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
-    <!-- Goblin palette: deep purple backgrounds, goblin-green accent, treasure-gold highlights. -->
-    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#16101f" />
-    <SolidColorBrush x:Key="PanelBrush" Color="#1d1429" />
-    <SolidColorBrush x:Key="CardBrush" Color="#271c36" />
-    <SolidColorBrush x:Key="CardHoverBrush" Color="#33254a" />
-    <SolidColorBrush x:Key="GoblinGreenBrush" Color="#9be15d" />
-    <SolidColorBrush x:Key="TreasureGoldBrush" Color="#ffd84a" />
-    <SolidColorBrush x:Key="ClipBlueBrush" Color="#6ec8ff" />
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#a99cbc" />
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ClipGoblin/Styles/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Overrides of Fluent theme resources. -->
+      <!-- Dark text on goblin-green buttons: white on light green fails contrast. -->
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#16101f" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#16101f" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#16101f" />
+      <!-- Selected list items get a raised purple instead of half-transparent green, which looked
+           olive and made secondary text hard to read; green stays reserved for strong signals. -->
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#3d2d57" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#463463" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#4f3b6e" />
+    </ResourceDictionary>
   </Application.Resources>
 
   <Application.Styles>
-    <FluentTheme />
+    <!-- Fluent's dark palette, retinted: goblin green replaces Windows blue as the one accent
+         (selection, sliders, primary buttons), and regions use the app's purple. -->
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark"
+                               Accent="#9be15d"
+                               RegionColor="#16101f"
+                               AltHigh="#16101f"
+                               ChromeMediumLow="#1d1429"
+                               ChromeMedium="#271c36"
+                               ChromeHigh="#3d2d57"
+                               ChromeAltLow="#f3eefa"
+                               BaseHigh="#f3eefa"
+                               ListLow="#271c36"
+                               ListMedium="#33254a" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
     </Style>
   </Application.Styles>
 </Application>
