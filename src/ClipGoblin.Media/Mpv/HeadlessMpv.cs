@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace ClipGoblin.Media.Mpv;
 
 /// <summary>
@@ -68,25 +70,29 @@ internal sealed unsafe class HeadlessMpv : IDisposable
 
     private void WaitFor(MpvEventId expected, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        DateTime deadline = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < deadline)
+        // A stopwatch, unlike the wall clock, is not affected by system time changes.
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.Elapsed < timeout)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             // A short wait keeps cancellation responsive without busy-looping.
             MpvEvent* mpvEvent = LibMpv.WaitEvent(_handle, 0.1);
+            if (mpvEvent->EventId == expected)
+            {
+                return;
+            }
+
             if (mpvEvent->EventId == MpvEventId.EndFile)
             {
+                // The file ended before the expected event, so waiting longer cannot help.
                 MpvEventEndFile endFile = *(MpvEventEndFile*)mpvEvent->Data;
                 if (endFile.Reason == MpvEndFileReason.Error)
                 {
                     throw new MpvException($"mpv could not open the file: {LibMpv.ErrorString(endFile.Error)}", endFile.Error);
                 }
-            }
 
-            if (mpvEvent->EventId == expected)
-            {
-                return;
+                throw new MpvException($"mpv ended the file ({endFile.Reason}) before {expected}", 0);
             }
 
             if (mpvEvent->EventId == MpvEventId.Shutdown)
