@@ -20,8 +20,12 @@ single executable.
 | 0 | Skeleton, AOT build, libmpv video spike | done |
 | 1 | Library: scan, thumbnails, games, search/sort, rename, delete | done |
 | 2 | Player: timeline, volume, audio tracks, shortcuts | done |
-| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | in progress |
-| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | planned |
+| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
+| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | in progress |
+
+Known follow-up from phase 3: lossless clips cut at keyframes, so the video
+may run on to the next keyframe after the out-mark (the dialog says so). An
+exact end needs an MP4 edit list or our own trim pass.
 | 5 | UI/UX round: review the whole app from the target group's view | planned |
 | 6 | Polish and release: installer, SignPath signing, folder watcher | planned |
 
