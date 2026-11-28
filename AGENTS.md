@@ -1,0 +1,138 @@
+# ClipGoblin — Agent Guide
+
+Guidance for coding agents (and humans) working on this repository.
+
+## Project Context
+
+ClipGoblin is a small, fast desktop app to manage NVIDIA Instant Replays:
+browse and clean up recordings, cut clips from them and upload clips to
+YouTube. It is a .NET 10 Avalonia app using MVVM, published as a Native AOT
+single executable.
+
+- **Platforms:** Windows first (NVIDIA Instant Replay is Windows-only);
+  keep code cross-platform-capable via Avalonia and `OperatingSystem` guards.
+- **Goal:** ship ready to use for end users (installer, auto-update, signed).
+
+### Roadmap
+
+| Phase | Content | Status |
+|-------|---------|--------|
+| 0 | Skeleton, AOT build, libmpv video spike | done |
+| 1 | Library: scan, thumbnails, games, search/sort, rename, delete | done |
+| 2 | Player: timeline, volume, audio tracks, shortcuts | next |
+| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | planned |
+| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | planned |
+| 5 | Polish and release: Velopack, SignPath signing, folder watcher | planned |
+
+## Tech Stack
+
+- **.NET 10** / C# 14, central package management (`Directory.Packages.props`)
+- **Avalonia 12** with compiled bindings (`x:DataType` everywhere)
+- **CommunityToolkit.Mvvm 8.4** — `[ObservableProperty]` partial properties,
+  `[RelayCommand]`
+- **libmpv** (LGPL build) for playback, rendered into an `OpenGlControlBase`
+  through the mpv render API (ANGLE / D3D11 on Windows)
+- **ffmpeg / ffprobe** (LGPL builds) as external processes for probing,
+  thumbnails and, later, clip export
+- **SQLite** (`Microsoft.Data.Sqlite`) for the media-info cache, later tags
+  and favorites; settings as JSON via a source-generated serializer
+- **xUnit v3** on the Microsoft Testing Platform (see `global.json`)
+- **Native AOT** publish; every shipped project is `IsAotCompatible`
+
+## Layout
+
+```
+src/
+  ClipGoblin.App/        Avalonia UI
+    Controls/            MpvVideoView (mpv → OpenGL framebuffer)
+    Services/            AppServices (composition), MediaLoader, dialogs,
+                         IUiDispatcher, Format
+    ViewModels/          MainWindow, Library, Player, Recording, GameGroup
+    Views/               MainWindow, LibraryView, PlayerView, MessageDialog
+    App.axaml(.cs)       Composition root: services and view models wired by hand
+  ClipGoblin.Core/       No UI. Replay folder detection, file name parser,
+                         library scanner, SQLite database, settings,
+                         platform file actions (Recycle Bin, reveal, rename)
+  ClipGoblin.Media/      No UI. libmpv interop + MpvPlayer/MpvGlRenderer,
+                         ffmpeg/ffprobe wrapper
+tests/ClipGoblin.Tests/  xUnit v3 tests for Core and Media
+tools/                   fetch-deps.ps1 (ffmpeg + libmpv), publish.ps1 (AOT)
+assets/icon/             App icon (SVG master, PNG, ICO)
+```
+
+Dependencies point inwards: App → Media → Core. Core and Media never
+reference Avalonia.
+
+## Commands
+
+```powershell
+./tools/fetch-deps.ps1                     # once: ffmpeg + libmpv into deps/ (git-ignored)
+dotnet build                               # must stay at 0 warnings
+dotnet test
+dotnet run --project src/ClipGoblin.App
+dotnet format --verify-no-changes
+./tools/publish.ps1                        # Native AOT build into publish/win-x64/
+```
+
+Debugging playback: set `CLIPGOBLIN_MPV_LOG=<file>` for mpv's verbose log.
+App data (database, thumbnails, settings) lives in `%LOCALAPPDATA%\ClipGoblin`.
+
+## Coding Standards
+
+Follow the Microsoft C# coding conventions and identifier naming rules.
+`.editorconfig` encodes the checkable parts and `EnforceCodeStyleInBuild`
+turns violations into build warnings. **Readable code beats clever code.**
+
+- `var` only when the type is apparent from the right side (`new Foo()`);
+  never for `foreach` loop variables
+- Always braces; one statement and one declaration per line
+- Comments on their own line, as full sentences (capital letter, period);
+  explain *why*, not *what*
+- Naming: `_camelCase` private fields, `s_camelCase` private static fields,
+  PascalCase constants; descriptive names, no abbreviations like `p`, `r`, `m`
+- Catch specific exceptions (`catch (Exception e) when (e is ...)`), never bare
+- Prefer small named methods over dense one-liners and stacked ternaries
+- File-scoped namespaces, `sealed` classes where possible
+
+### MVVM rules
+
+- View models are UI-agnostic: no `Window`, `Dispatcher` or dialogs; use
+  `IDialogService` and `IUiDispatcher`. (Exception: `RecordingViewModel`
+  holds an Avalonia `Bitmap` thumbnail.)
+- Code-behind only for view concerns (`InitializeComponent`, focus, gestures)
+- `[ObservableProperty]` on partial properties; async commands return `Task`
+- Mutate bound collections on the UI thread only
+
+### Native AOT rules
+
+- No reflection: `LibraryImport` for P/Invoke, source-generated JSON and regex,
+  compiled bindings only (no `{ReflectionBinding}`)
+- After UI changes, smoke-test the AOT build (`./tools/publish.ps1`), not
+  just `dotnet run`
+
+## Commit Messages
+
+Match the maintainer's style:
+
+- Subject: imperative, no `feat:`-style prefix, no trailing period, short
+- Blank line, then a body **hard-wrapped at 72 characters** — prose that
+  explains why and the context, not a list of edited files
+- Trivial changes: subject only
+- Small, reviewable commits; each one should build on its own
+
+## Gotchas
+
+- **mpv video track dropped:** with `vo=libmpv`, loading a file before a
+  render context exists makes mpv disable video. `MpvPlayer` queues `Load()`
+  until a renderer is attached — keep it that way.
+- **Render context lifetime:** `MpvGlRenderer` must be disposed (with the GL
+  context current) before `MpvPlayer`.
+- **AOT link fails with "vswhere.exe not found":** the ILCompiler needs
+  `vswhere` on PATH; `tools/publish.ps1` handles it.
+- **Tests:** the Recycle Bin test is opt-in (`CLIPGOBLIN_TEST_RECYCLE=1`)
+  because it really fills the user's bin.
+- **NVIDIA replay folder:** read from
+  `HKCU\Software\NVIDIA Corporation\Global\ShadowPlay\NVSPCAPS\DefaultPathW`
+  (REG_BINARY, UTF-16, null-terminated); undocumented, so the user setting wins.
+- **Avalonia 12:** `TextBox.PlaceholderText` (not `Watermark`),
+  `TopLevel.GetTopLevel(control)` for platform services.
