@@ -57,11 +57,19 @@ internal sealed class FakeUploadQueue : IUploadQueue
     }
 }
 
-/// <summary>Runs posted actions right away, so tests don't need a UI thread.</summary>
+/// <summary>
+/// Runs posted actions right away, so tests don't need a UI thread. Like the real UI thread it runs
+/// one action at a time, even when background workers post concurrently.
+/// </summary>
 internal sealed class InlineUiDispatcher : IUiDispatcher
 {
+    private readonly Lock _lock = new();
+
     public void Post(Action action)
     {
-        action();
+        lock (_lock)
+        {
+            action();
+        }
     }
 }

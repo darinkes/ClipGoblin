@@ -68,9 +68,16 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
         {
             await Parallel.ForEachAsync(items, options, async (item, token) =>
             {
-                await LoadAsync(item, token);
-                Interlocked.Increment(ref loaded.Value);
-                ReportProgress(loaded, items.Length, token);
+                try
+                {
+                    await LoadAsync(item, token);
+                }
+                finally
+                {
+                    // Counted even if loading threw something unexpected, so the bar can't hang below the total.
+                    Interlocked.Increment(ref loaded.Value);
+                    ReportProgress(loaded, items.Length, token);
+                }
             });
         }
         catch (OperationCanceledException)
