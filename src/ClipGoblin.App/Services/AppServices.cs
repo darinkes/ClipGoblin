@@ -1,6 +1,6 @@
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
-using ClipGoblin.Media.Ffmpeg;
+using ClipGoblin.Media.Mpv;
 
 namespace ClipGoblin.App.Services;
 
@@ -12,13 +12,13 @@ public sealed class AppServices : IDisposable
         Paths = paths;
         Settings = SettingsStore.Load(paths.SettingsPath);
         Database = new LibraryDatabase(paths.DatabasePath);
-        Ffmpeg = FfmpegTools.Locate();
+        MediaTools = new MpvMediaTools();
     }
 
     public AppPaths Paths { get; }
     public AppSettings Settings { get; }
     public LibraryDatabase Database { get; }
-    public FfmpegTools Ffmpeg { get; }
+    public MpvMediaTools MediaTools { get; }
 
     /// <summary>
     /// Replay folder from the command line (--folder), used for this session only and never saved.

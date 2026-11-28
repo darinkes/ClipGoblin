@@ -4,13 +4,13 @@ using System.Text;
 using Avalonia.Media.Imaging;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core.Library;
-using ClipGoblin.Media.Ffmpeg;
+using ClipGoblin.Media.Mpv;
 
 namespace ClipGoblin.App.Services;
 
 /// <summary>
 /// Fills in <see cref="RecordingViewModel.Info"/> and <see cref="RecordingViewModel.Thumbnail"/> in the background.
-/// ffprobe results come from the database while the file is unchanged; thumbnails are cached as JPEG files.
+/// Probe results come from the database while the file is unchanged; thumbnails are cached as JPEG files.
 /// </summary>
 public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher)
 {
@@ -78,13 +78,13 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
             {
                 // Replays tend to end on the action, so take a frame from the middle rather than the start.
                 double position = info.DurationSeconds * 0.5;
-                await services.Ffmpeg.CreateThumbnailAsync(recording.Path, thumbnailPath, position, ThumbnailWidth, cancellationToken);
+                await services.MediaTools.CreateThumbnailAsync(recording.Path, thumbnailPath, position, ThumbnailWidth, cancellationToken);
             }
 
             Bitmap thumbnail = DecodeThumbnail(thumbnailPath);
             uiDispatcher.Post(() => ApplyThumbnail(item, recording, thumbnail));
         }
-        catch (Exception e) when (e is FfmpegException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception e) when (e is MpvException or TimeoutException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             // A broken or locked file must not stop the rest of the library from loading.
             Trace.WriteLine($"ClipGoblin: loading {recording.Path} failed: {e.Message}");
@@ -99,7 +99,7 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
             return cached;
         }
 
-        MediaInfo info = await services.Ffmpeg.ProbeAsync(recording.Path, cancellationToken);
+        MediaInfo info = await services.MediaTools.ProbeAsync(recording.Path, cancellationToken);
         services.Database.SaveMediaInfo(recording, info);
         return info;
     }
