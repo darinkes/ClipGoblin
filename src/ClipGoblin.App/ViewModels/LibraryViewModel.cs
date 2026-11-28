@@ -239,7 +239,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             ? $"Move {what} ({size}) to the Recycle Bin?"
             : $"Permanently delete {what} ({size})? This can't be undone.";
 
-        bool confirmed = await _dialogs.ConfirmAsync("Delete recordings", message, "Delete");
+        bool confirmed = await _dialogs.ConfirmAsync("Delete recordings", message, "Delete", isDestructive: true);
         if (!confirmed)
         {
             return;

@@ -112,7 +112,7 @@ public sealed class LibraryViewModelTests : IDisposable
     /// <summary>Dialogs aren't part of these tests; any call would be a mistake.</summary>
     private sealed class NoDialogs : IDialogService
     {
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText) => throw new NotSupportedException();
+        public Task<bool> ConfirmAsync(string title, string message, string confirmText, bool isDestructive) => throw new NotSupportedException();
 
         public Task<string?> PromptAsync(string title, string message, string initialText) => throw new NotSupportedException();
 

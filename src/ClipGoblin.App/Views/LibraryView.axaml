@@ -179,7 +179,7 @@
     <Border DockPanel.Dock="Bottom" Padding="16,8" Background="{StaticResource PanelBrush}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <Button Command="{Binding PlayCommand}" ToolTip.Tip="Watch it and cut clips (Enter)">
+          <Button Classes="accent" Command="{Binding PlayCommand}" ToolTip.Tip="Watch it and cut clips (Enter)">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
               <TextBlock Text="Play" />
@@ -191,19 +191,19 @@
               <TextBlock Text="Upload to YouTube…" />
             </StackPanel>
           </Button>
-          <Button Command="{Binding RevealCommand}">
+          <Button Classes="subtle" Command="{Binding RevealCommand}">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="FolderOpen" />
               <TextBlock Text="Show in folder" />
             </StackPanel>
           </Button>
-          <Button Command="{Binding RenameCommand}" ToolTip.Tip="F2">
+          <Button Classes="subtle" Command="{Binding RenameCommand}" ToolTip.Tip="F2">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="Rename" />
               <TextBlock Text="Rename…" />
             </StackPanel>
           </Button>
-          <Button Command="{Binding DeleteCommand}" ToolTip.Tip="Move to the Recycle Bin (Del)">
+          <Button Classes="subtle danger" Command="{Binding DeleteCommand}" ToolTip.Tip="Move to the Recycle Bin (Del)">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="Delete" />
               <TextBlock Text="Delete" />

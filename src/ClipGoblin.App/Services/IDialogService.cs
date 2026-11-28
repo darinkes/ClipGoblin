@@ -5,8 +5,9 @@ namespace ClipGoblin.App.Services;
 /// <summary>Dialogs the view models need, implemented by the view layer so view models stay UI-independent.</summary>
 public interface IDialogService
 {
+    /// <param name="isDestructive">Shows the confirm button as dangerous (red), e.g. for deleting.</param>
     /// <returns>True if the user confirmed.</returns>
-    Task<bool> ConfirmAsync(string title, string message, string confirmText);
+    Task<bool> ConfirmAsync(string title, string message, string confirmText, bool isDestructive = false);
 
     /// <returns>The entered text, or null if the user cancelled.</returns>
     Task<string?> PromptAsync(string title, string message, string initialText);

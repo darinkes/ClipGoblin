@@ -14,9 +14,17 @@ public partial class MessageDialog : Window
         InitializeComponent();
     }
 
-    public static MessageDialog Confirm(string title, string message, string confirmText)
+    /// <param name="isDestructive">Shows the confirm button in red so it never looks like an ordinary OK.</param>
+    public static MessageDialog Confirm(string title, string message, string confirmText, bool isDestructive)
     {
-        return Create(title, message, confirmText, showCancel: true, initialText: null);
+        MessageDialog dialog = Create(title, message, confirmText, showCancel: true, initialText: null);
+        if (isDestructive)
+        {
+            dialog.ConfirmButton.Classes.Remove("accent");
+            dialog.ConfirmButton.Classes.Add("dangerFilled");
+        }
+
+        return dialog;
     }
 
     public static MessageDialog Prompt(string title, string message, string initialText)

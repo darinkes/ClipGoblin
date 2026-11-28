@@ -10,9 +10,9 @@ namespace ClipGoblin.App.Services;
 /// <summary>Shows <see cref="IDialogService"/> dialogs as modal windows over <paramref name="owner"/>.</summary>
 public sealed class AvaloniaDialogService(Window owner) : IDialogService
 {
-    public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmText, bool isDestructive = false)
     {
-        string? result = await ShowModalAsync(MessageDialog.Confirm(title, message, confirmText));
+        string? result = await ShowModalAsync(MessageDialog.Confirm(title, message, confirmText, isDestructive));
         return result is not null;
     }
 
