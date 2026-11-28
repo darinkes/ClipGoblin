@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ClipGoblin.App.ViewModels"
         xmlns:views="using:ClipGoblin.App.Views"
+        xmlns:ic="using:FluentIcons.Avalonia"
         x:Class="ClipGoblin.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="ClipGoblin"
@@ -15,6 +16,19 @@
     </Panel>
     <Panel x:Name="PlayerPanel" IsVisible="{Binding IsPlayerOpen}">
       <views:PlayerView x:Name="PlayerPage" DataContext="{Binding Player}" />
+
+      <!-- Uploads keep running while watching; without this their progress was only visible in the library.
+           Uploads is null without YouTube, so the fallback keeps the pill hidden then. -->
+      <Border DataContext="{Binding Library.Uploads}" x:DataType="vm:UploadsViewModel"
+              IsVisible="{Binding IsUploading, FallbackValue=False}"
+              HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0"
+              Padding="12,4" CornerRadius="12" Background="{StaticResource CardBrush}"
+              ToolTip.Tip="Uploads continue in the background. The list is in the library.">
+        <StackPanel Classes="iconText">
+          <ic:SymbolIcon Symbol="ArrowUpload" Foreground="{StaticResource GoblinGreenBrush}" />
+          <TextBlock Text="{Binding ProgressText}" FontSize="{StaticResource CaptionFontSize}" />
+        </StackPanel>
+      </Border>
     </Panel>
   </Panel>
 </Window>

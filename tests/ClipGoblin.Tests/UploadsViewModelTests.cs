@@ -45,6 +45,30 @@ public class UploadsViewModelTests
         Assert.Equal($"Uploading… {0.42:P0}, 3:10 left", item.StatusText);
     }
 
+    [Fact]
+    public void Progress_line_names_the_clip_or_counts_them()
+    {
+        // Arrange
+        UploadsViewModel uploads = CreateViewModel();
+        string? idle = uploads.ProgressText;
+        uploads.Enqueue(@"C:\clips\clip.mp4", s_metadata);
+        string? waiting = uploads.ProgressText;
+        UploadJob job = _queue.Jobs[0];
+
+        // Act
+        _queue.Update(job with { State = UploadState.Uploading, Progress = 0.42 });
+        string? single = uploads.ProgressText;
+        uploads.Enqueue(@"C:\clips\other.mp4", s_metadata with { Title = "Other" });
+        string? several = uploads.ProgressText;
+
+        // Assert
+        Assert.Null(idle);
+        Assert.Equal("1 upload waiting", waiting);
+        Assert.Equal($"Uploading \"Clutch 1v4\" · {0.42:P0}", single);
+        Assert.Equal($"Uploading 2 clips · {0.42:P0}", several);
+        Assert.True(uploads.IsUploading);
+    }
+
     [Theory]
     [InlineData("notSignedIn", "Sign in to YouTube, then retry.")]
     [InlineData("quotaExceeded", "YouTube's daily upload quota for ClipGoblin is used up. Try again tomorrow.")]

@@ -93,6 +93,30 @@ public sealed partial class UploadsViewModel : ObservableObject
 
     public string HeaderText => ActiveCount > 0 ? $"Uploads ({ActiveCount} running)" : "Uploads";
 
+    public bool IsUploading => ActiveCount > 0;
+
+    /// <summary>One line for places outside the upload list, e.g. the player; null when nothing is running.</summary>
+    public string? ProgressText
+    {
+        get
+        {
+            int active = ActiveCount;
+            if (active == 0)
+            {
+                return null;
+            }
+
+            UploadJobViewModel? current = Jobs.FirstOrDefault(job => job.Job.State == UploadState.Uploading);
+            if (current is null)
+            {
+                return active == 1 ? "1 upload waiting" : $"{active} uploads waiting";
+            }
+
+            string what = active == 1 ? $"\"{current.Title}\"" : $"{active} clips";
+            return $"Uploading {what} · {current.Progress:P0}";
+        }
+    }
+
     /// <summary>Queues an upload; the metadata must be valid (the upload dialog checks it).</summary>
     public void Enqueue(string filePath, VideoMetadata metadata)
     {
@@ -149,5 +173,7 @@ public sealed partial class UploadsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasJobs));
         OnPropertyChanged(nameof(ActiveCount));
         OnPropertyChanged(nameof(HeaderText));
+        OnPropertyChanged(nameof(IsUploading));
+        OnPropertyChanged(nameof(ProgressText));
     }
 }
