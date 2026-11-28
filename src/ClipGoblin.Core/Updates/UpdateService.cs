@@ -40,8 +40,13 @@ public interface IUpdateService
     /// <exception cref="UpdateException">The download failed.</exception>
     Task DownloadAsync(AvailableUpdate update, IProgress<int>? progress, CancellationToken cancellationToken);
 
-    /// <summary>Closes ClipGoblin, installs the downloaded update and starts the new version.</summary>
-    void ApplyAndRestart(AvailableUpdate update);
+    /// <summary>
+    /// Starts Velopack's updater for a downloaded update. It waits for ClipGoblin to exit, installs the
+    /// update and starts the new version. <b>The caller must then shut the app down normally within
+    /// 60 seconds</b>; after that the updater gives up and the update is applied on the next start.
+    /// </summary>
+    /// <exception cref="UpdateException">The updater cannot be started.</exception>
+    void PrepareRestart(AvailableUpdate update);
 }
 
 public sealed class UpdateException(string message, Exception? innerException = null) : Exception(message, innerException);
@@ -132,10 +137,20 @@ public sealed class VelopackUpdateService : IUpdateService
         }
     }
 
-    public void ApplyAndRestart(AvailableUpdate update)
+    public void PrepareRestart(AvailableUpdate update)
     {
         UpdateInfo info = update.Info ?? throw new ArgumentException("The update did not come from this service.", nameof(update));
         UpdateManager manager = _manager ?? throw new InvalidOperationException("This copy of ClipGoblin cannot update itself.");
-        manager.ApplyUpdatesAndRestart(info);
+
+        // Unlike ApplyUpdatesAndRestart, this does not kill the process: the app's normal shutdown
+        // (stopping uploads, saving settings) still runs before the update is installed.
+        try
+        {
+            manager.WaitExitThenApplyUpdates(info.TargetFullRelease, silent: false, restart: true);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            throw new UpdateException($"The update cannot be installed: {exception.Message}", exception);
+        }
     }
 }
