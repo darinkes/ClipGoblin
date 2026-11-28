@@ -17,6 +17,12 @@ public sealed class AppSettings
 
     /// <summary>Visibility of the last YouTube upload, offered again for the next one.</summary>
     public VideoPrivacy UploadPrivacy { get; set; } = VideoPrivacy.Unlisted;
+
+    /// <summary>
+    /// Whether ClipGoblin asks GitHub for a newer version at startup. The privacy policy promises
+    /// that this can be turned off, so the update check must respect it.
+    /// </summary>
+    public bool CheckForUpdates { get; set; } = true;
 }
 
 public static class SettingsStore
