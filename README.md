@@ -4,7 +4,8 @@
 
 A small, fast desktop app that hoards your NVIDIA Instant Replays: browse and clean up recordings, cut clips, upload to YouTube.
 
-> Status: **phase 0**. Skeleton + video playback spike. Not usable yet.
+> Status: **early development**. The library works (browse, play, rename,
+> delete); clip editing and YouTube upload are planned.
 
 ## Build
 
@@ -33,6 +34,9 @@ Run: `dotnet run --project src/ClipGoblin.App`
 
 Set `CLIPGOBLIN_MPV_LOG=C:\path\mpv.log` to get mpv's verbose log.
 
-## Third-party
+## License
 
-ffmpeg and libmpv are bundled as LGPL builds; see `deps/win-x64/LICENSE.ffmpeg.txt`.
+ClipGoblin is licensed under the [MIT License](LICENSE).
+
+ffmpeg and libmpv are bundled as separate LGPL builds; see
+`deps/win-x64/LICENSE.ffmpeg.txt`.
