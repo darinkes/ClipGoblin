@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Enforce .editorconfig code style (IDExxxx) at build time, not only in the editor. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Authors>Stefan Rinkes</Authors>
     <Product>ClipGoblin</Product>
     <Version>0.1.0</Version>
