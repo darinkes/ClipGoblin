@@ -5,6 +5,7 @@ using ClipGoblin.App.Services;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.App.Views;
 using ClipGoblin.Core;
+using ClipGoblin.Media.Mpv;
 
 namespace ClipGoblin.App;
 
@@ -27,7 +28,7 @@ public partial class App : Application
             var window = new MainWindow();
             var mediaLoader = new MediaLoader(services, new AvaloniaUiDispatcher());
             var library = new LibraryViewModel(services, mediaLoader, new AvaloniaDialogService(window));
-            var player = new PlayerViewModel();
+            var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 
             window.DataContext = new MainWindowViewModel(library, player);
             desktop.MainWindow = window;
@@ -37,6 +38,7 @@ public partial class App : Application
             {
                 mediaLoader.Stop();
                 player.Dispose();
+                services.SaveSettings();
                 services.Dispose();
             };
 

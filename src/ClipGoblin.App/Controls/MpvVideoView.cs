@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
 using Avalonia.Threading;
+using ClipGoblin.Media;
 using ClipGoblin.Media.Mpv;
 
 namespace ClipGoblin.App.Controls;
@@ -13,13 +14,14 @@ namespace ClipGoblin.App.Controls;
 /// </summary>
 public sealed class MpvVideoView : OpenGlControlBase
 {
-    public static readonly StyledProperty<MpvPlayer?> PlayerProperty =
-        AvaloniaProperty.Register<MpvVideoView, MpvPlayer?>(nameof(Player));
+    public static readonly StyledProperty<IMediaPlayer?> PlayerProperty =
+        AvaloniaProperty.Register<MpvVideoView, IMediaPlayer?>(nameof(Player));
 
     private MpvGlRenderer? _renderer;
     private MpvPlayer? _rendererPlayer;
 
-    public MpvPlayer? Player
+    /// <summary>The player to show. Only <see cref="MpvPlayer"/> can render video; others leave the view black.</summary>
+    public IMediaPlayer? Player
     {
         get => GetValue(PlayerProperty);
         set => SetValue(PlayerProperty, value);
@@ -59,7 +61,7 @@ public sealed class MpvVideoView : OpenGlControlBase
 
     private void EnsureRenderer(GlInterface gl)
     {
-        MpvPlayer? player = Player;
+        var player = Player as MpvPlayer;
         if (ReferenceEquals(player, _rendererPlayer))
         {
             return;

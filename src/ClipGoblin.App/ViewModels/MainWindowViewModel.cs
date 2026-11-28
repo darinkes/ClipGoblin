@@ -20,9 +20,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsPlayerOpen { get; set; }
 
+    /// <summary>Opens the player on the recordings currently shown, so Previous/Next follow the library's order.</summary>
     private void OpenPlayer(RecordingViewModel recording)
     {
-        Player.Open(recording);
+        List<RecordingViewModel> playlist = [.. Library.Recordings];
+        Player.Open(playlist, playlist.IndexOf(recording));
         IsPlayerOpen = true;
     }
 }

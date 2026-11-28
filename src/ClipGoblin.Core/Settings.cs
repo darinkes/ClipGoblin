@@ -8,6 +8,11 @@ public sealed class AppSettings
 {
     /// <summary>Overrides the auto-detected replay folder. Null means auto-detect.</summary>
     public string? ReplayFolder { get; set; }
+
+    /// <summary>Player volume in percent (0 to 100), remembered between sessions.</summary>
+    public double Volume { get; set; } = 100;
+
+    public bool Muted { get; set; }
 }
 
 public static class SettingsStore

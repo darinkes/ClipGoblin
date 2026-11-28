@@ -15,5 +15,6 @@
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\ClipGoblin.Core\ClipGoblin.Core.csproj" />
     <ProjectReference Include="..\..\src\ClipGoblin.Media\ClipGoblin.Media.csproj" />
+    <ProjectReference Include="..\..\src\ClipGoblin.App\ClipGoblin.App.csproj" />
   </ItemGroup>
 </Project>

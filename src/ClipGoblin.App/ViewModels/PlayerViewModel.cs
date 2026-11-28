@@ -1,32 +1,64 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
-using ClipGoblin.Media.Mpv;
+using ClipGoblin.Core;
+using ClipGoblin.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ClipGoblin.App.ViewModels;
 
-/// <summary>The player page: plays one recording with basic transport controls.</summary>
+/// <summary>One entry in the audio track picker: a single track, or all tracks mixed.</summary>
+public sealed record AudioTrackOption(string Name, IReadOnlyList<int> TrackIds)
+{
+    public bool IsMix => TrackIds.Count > 1;
+}
+
+/// <summary>
+/// The player page: plays a recording, steps through the recordings it was opened from,
+/// and controls volume, speed, audio tracks and full screen.
+/// </summary>
 public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 {
-    private bool _isPositionFromPlayer;
+    private const double VolumeStep = 5;
+    private const double SeekStepSeconds = 5;
+    private const double LongSeekStepSeconds = 10;
 
-    public PlayerViewModel()
+    private static readonly double[] s_speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+
+    private readonly AppSettings _settings;
+    private IReadOnlyList<RecordingViewModel> _playlist = [];
+    private bool _isPositionFromPlayer;
+    private bool _isApplyingTrackList;
+
+    public PlayerViewModel(IMediaPlayer player, AppSettings settings)
     {
-        // Created on the UI thread, so the player's events arrive on the UI thread.
-        Player = new MpvPlayer();
+        Player = player;
+        _settings = settings;
+
         Player.PositionChanged += OnPlayerPositionChanged;
         Player.DurationChanged += duration => Duration = duration;
         Player.PausedChanged += paused => IsPaused = paused;
+        Player.AudioTracksChanged += OnAudioTracksChanged;
         Player.PlaybackEnded += OnPlaybackEnded;
+
+        Volume = Math.Clamp(settings.Volume, 0, 100);
+        IsMuted = settings.Muted;
+        Speed = 1;
     }
 
     /// <summary>Raised when the user wants to go back to the library.</summary>
     public event Action? CloseRequested;
 
-    public MpvPlayer Player { get; }
+    public IMediaPlayer Player { get; }
+
+    public ObservableCollection<AudioTrackOption> AudioTracks { get; } = [];
 
     [ObservableProperty]
-    public partial string Title { get; set; } = "";
+    [NotifyCanExecuteChangedFor(nameof(PreviousCommand), nameof(NextCommand))]
+    public partial int PlaylistIndex { get; set; } = -1;
+
+    [ObservableProperty]
+    public partial RecordingViewModel? Current { get; set; }
 
     [ObservableProperty]
     public partial string? ErrorText { get; set; }
@@ -42,15 +74,41 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsPaused { get; set; }
 
+    /// <summary>Volume in percent, 0 to 100.</summary>
+    [ObservableProperty]
+    public partial double Volume { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsMuted { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpeedText))]
+    public partial double Speed { get; set; }
+
+    [ObservableProperty]
+    public partial AudioTrackOption? SelectedAudioTrack { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsFullScreen { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsHelpVisible { get; set; }
+
+    public string Title => Current?.Title ?? "";
+
+    public string PlaylistText => _playlist.Count > 1 ? $"{PlaylistIndex + 1} / {_playlist.Count}" : "";
+
     public string TimeText => $"{FormatTime(Position)} / {FormatTime(Duration)}";
 
-    public void Open(RecordingViewModel recording)
+    public string SpeedText => Speed.ToString("0.##", CultureInfo.InvariantCulture) + "×";
+
+    public bool HasMultipleAudioTracks => AudioTracks.Count > 1;
+
+    /// <summary>Plays <paramref name="playlist"/>[<paramref name="index"/>]; Previous/Next walk the list.</summary>
+    public void Open(IReadOnlyList<RecordingViewModel> playlist, int index)
     {
-        Title = recording.Title;
-        ErrorText = null;
-        Position = 0;
-        Duration = recording.Info?.DurationSeconds ?? 0;
-        Player.Load(recording.Model.Path);
+        _playlist = playlist;
+        PlayIndex(index);
     }
 
     public void Dispose()
@@ -61,8 +119,40 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Close()
     {
+        IsFullScreen = false;
+        IsHelpVisible = false;
         Player.Stop();
         CloseRequested?.Invoke();
+    }
+
+    /// <summary>Escape leaves full screen or the help first, and only then the player.</summary>
+    [RelayCommand]
+    private void Escape()
+    {
+        if (IsHelpVisible)
+        {
+            IsHelpVisible = false;
+        }
+        else if (IsFullScreen)
+        {
+            IsFullScreen = false;
+        }
+        else
+        {
+            Close();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasPrevious))]
+    private void Previous()
+    {
+        PlayIndex(PlaylistIndex - 1);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasNext))]
+    private void Next()
+    {
+        PlayIndex(PlaylistIndex + 1);
     }
 
     [RelayCommand]
@@ -72,9 +162,33 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void SeekBy(string seconds)
+    private void SeekForward()
     {
-        Player.SeekRelative(double.Parse(seconds, CultureInfo.InvariantCulture));
+        Player.SeekRelative(SeekStepSeconds);
+    }
+
+    [RelayCommand]
+    private void SeekBackward()
+    {
+        Player.SeekRelative(-SeekStepSeconds);
+    }
+
+    [RelayCommand]
+    private void LongSeekForward()
+    {
+        Player.SeekRelative(LongSeekStepSeconds);
+    }
+
+    [RelayCommand]
+    private void LongSeekBackward()
+    {
+        Player.SeekRelative(-LongSeekStepSeconds);
+    }
+
+    [RelayCommand]
+    private void GoToStart()
+    {
+        Player.SeekAbsolute(0);
     }
 
     [RelayCommand]
@@ -89,12 +203,146 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Player.FrameBackStep();
     }
 
-    /// <summary>A slider drag changes <see cref="Position"/>; seek unless the change came from mpv itself.</summary>
+    [RelayCommand]
+    private void VolumeUp()
+    {
+        Volume = Math.Min(100, Volume + VolumeStep);
+    }
+
+    [RelayCommand]
+    private void VolumeDown()
+    {
+        Volume = Math.Max(0, Volume - VolumeStep);
+    }
+
+    [RelayCommand]
+    private void ToggleMute()
+    {
+        IsMuted = !IsMuted;
+    }
+
+    [RelayCommand]
+    private void Faster()
+    {
+        foreach (double speed in s_speeds)
+        {
+            if (speed > Speed)
+            {
+                Speed = speed;
+                return;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void Slower()
+    {
+        // Enumerable.Reverse explicitly: on arrays, C# 14 would bind .Reverse() to the in-place span overload.
+        foreach (double speed in Enumerable.Reverse(s_speeds))
+        {
+            if (speed < Speed)
+            {
+                Speed = speed;
+                return;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ResetSpeed()
+    {
+        Speed = 1;
+    }
+
+    [RelayCommand]
+    private void ToggleFullScreen()
+    {
+        IsFullScreen = !IsFullScreen;
+    }
+
+    [RelayCommand]
+    private void ToggleHelp()
+    {
+        IsHelpVisible = !IsHelpVisible;
+    }
+
+    private bool HasPrevious()
+    {
+        return PlaylistIndex > 0;
+    }
+
+    private bool HasNext()
+    {
+        return PlaylistIndex >= 0 && PlaylistIndex < _playlist.Count - 1;
+    }
+
+    private void PlayIndex(int index)
+    {
+        if (index < 0 || index >= _playlist.Count)
+        {
+            return;
+        }
+
+        PlaylistIndex = index;
+        Current = _playlist[index];
+        ErrorText = null;
+        Position = 0;
+        Duration = Current.Info?.DurationSeconds ?? 0;
+        AudioTracks.Clear();
+        SelectedAudioTrack = null;
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(PlaylistText));
+        OnPropertyChanged(nameof(HasMultipleAudioTracks));
+
+        Player.Load(Current.Model.Path);
+    }
+
+    /// <summary>A slider drag changes <see cref="Position"/>; seek unless the change came from the player itself.</summary>
     partial void OnPositionChanged(double value)
     {
         if (!_isPositionFromPlayer)
         {
             Player.SeekAbsolute(value);
+        }
+    }
+
+    partial void OnVolumeChanged(double value)
+    {
+        Player.Volume = value;
+        _settings.Volume = value;
+
+        // Changing the volume while muted is a clear sign the user wants to hear something.
+        if (IsMuted && value > 0)
+        {
+            IsMuted = false;
+        }
+    }
+
+    partial void OnIsMutedChanged(bool value)
+    {
+        Player.Muted = value;
+        _settings.Muted = value;
+    }
+
+    partial void OnSpeedChanged(double value)
+    {
+        Player.Speed = value;
+    }
+
+    partial void OnSelectedAudioTrackChanged(AudioTrackOption? value)
+    {
+        if (value is null || _isApplyingTrackList)
+        {
+            return;
+        }
+
+        if (value.IsMix)
+        {
+            Player.MixAudioTracks(value.TrackIds);
+        }
+        else
+        {
+            Player.SelectAudioTrack(value.TrackIds[0]);
         }
     }
 
@@ -105,12 +353,39 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _isPositionFromPlayer = false;
     }
 
+    private void OnAudioTracksChanged(IReadOnlyList<AudioTrack> tracks)
+    {
+        AudioTracks.Clear();
+        foreach (AudioTrack track in tracks)
+        {
+            AudioTracks.Add(new AudioTrackOption(DescribeTrack(track, AudioTracks.Count + 1), [track.Id]));
+        }
+
+        if (tracks.Count > 1)
+        {
+            AudioTracks.Add(new AudioTrackOption("All tracks mixed", [.. tracks.Select(track => track.Id)]));
+        }
+
+        OnPropertyChanged(nameof(HasMultipleAudioTracks));
+
+        // Show the track mpv starts with (the first one) without re-applying it.
+        _isApplyingTrackList = true;
+        SelectedAudioTrack = AudioTracks.FirstOrDefault();
+        _isApplyingTrackList = false;
+    }
+
     private void OnPlaybackEnded(string? error)
     {
         if (error is not null)
         {
             ErrorText = $"Playback error: {error}";
         }
+    }
+
+    private static string DescribeTrack(AudioTrack track, int number)
+    {
+        string name = !string.IsNullOrWhiteSpace(track.Title) ? track.Title : $"Track {number}";
+        return string.IsNullOrWhiteSpace(track.Language) ? name : $"{name} ({track.Language})";
     }
 
     private static string FormatTime(double seconds)

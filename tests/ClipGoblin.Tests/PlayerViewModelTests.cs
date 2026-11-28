@@ -1,0 +1,255 @@
+using ClipGoblin.App.ViewModels;
+using ClipGoblin.Core;
+using ClipGoblin.Core.Library;
+using ClipGoblin.Media;
+using ClipGoblin.Tests.Fakes;
+
+namespace ClipGoblin.Tests;
+
+public class PlayerViewModelTests
+{
+    private readonly FakeMediaPlayer _player = new();
+    private readonly AppSettings _settings = new();
+
+    [Fact]
+    public void Open_loads_the_chosen_recording()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        List<RecordingViewModel> playlist = CreatePlaylist("a.mp4", "b.mp4", "c.mp4");
+
+        // Act
+        viewModel.Open(playlist, 1);
+
+        // Assert
+        Assert.Equal(@"C:\clips\b.mp4", _player.LoadedPath);
+        Assert.Equal("2 / 3", viewModel.PlaylistText);
+    }
+
+    [Fact]
+    public void Next_and_previous_walk_the_playlist_and_stop_at_its_ends()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        viewModel.Open(CreatePlaylist("a.mp4", "b.mp4"), 0);
+
+        // Act
+        bool canGoBackAtStart = viewModel.PreviousCommand.CanExecute(null);
+        viewModel.NextCommand.Execute(null);
+        bool canGoOnAtEnd = viewModel.NextCommand.CanExecute(null);
+
+        // Assert
+        Assert.False(canGoBackAtStart);
+        Assert.False(canGoOnAtEnd);
+        Assert.Equal(@"C:\clips\b.mp4", _player.LoadedPath);
+        Assert.True(viewModel.PreviousCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Volume_is_restored_from_settings_and_saved_back()
+    {
+        // Arrange
+        _settings.Volume = 40;
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        viewModel.VolumeUpCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(45, viewModel.Volume);
+        Assert.Equal(45, _player.Volume);
+        Assert.Equal(45, _settings.Volume);
+    }
+
+    [Fact]
+    public void Volume_stays_between_0_and_100()
+    {
+        // Arrange
+        _settings.Volume = 98;
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        viewModel.VolumeUpCommand.Execute(null);
+        double afterUp = viewModel.Volume;
+        viewModel.Volume = 3;
+        viewModel.VolumeDownCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(100, afterUp);
+        Assert.Equal(0, viewModel.Volume);
+    }
+
+    [Fact]
+    public void Changing_the_volume_unmutes()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        viewModel.ToggleMuteCommand.Execute(null);
+
+        // Act
+        viewModel.VolumeDownCommand.Execute(null);
+
+        // Assert
+        Assert.False(viewModel.IsMuted);
+        Assert.False(_player.Muted);
+    }
+
+    [Fact]
+    public void Speed_steps_through_presets_and_stops_at_the_limits()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        viewModel.FasterCommand.Execute(null);
+        double oneStepFaster = viewModel.Speed;
+        for (int i = 0; i < 10; i++)
+        {
+            viewModel.FasterCommand.Execute(null);
+        }
+
+        double fastest = viewModel.Speed;
+        viewModel.ResetSpeedCommand.Execute(null);
+        viewModel.SlowerCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(1.25, oneStepFaster);
+        Assert.Equal(2, fastest);
+        Assert.Equal(0.75, viewModel.Speed);
+        Assert.Equal(0.75, _player.Speed);
+    }
+
+    [Fact]
+    public void Single_audio_track_shows_no_track_picker()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        _player.RaiseAudioTracksChanged(new AudioTrack(1, null, null, "aac"));
+
+        // Assert
+        Assert.False(viewModel.HasMultipleAudioTracks);
+    }
+
+    [Fact]
+    public void Two_audio_tracks_offer_each_track_and_a_mix()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        _player.RaiseAudioTracksChanged(new AudioTrack(1, "Game", null, "aac"), new AudioTrack(2, "Mic", "ger", "aac"));
+
+        // Assert
+        Assert.True(viewModel.HasMultipleAudioTracks);
+        Assert.Equal(["Game", "Mic (ger)", "All tracks mixed"], viewModel.AudioTracks.Select(option => option.Name));
+        Assert.Equal("Game", viewModel.SelectedAudioTrack?.Name);
+
+        // Showing the initial track must not re-apply it to the player.
+        Assert.Null(_player.SelectedAudioTrack);
+    }
+
+    [Fact]
+    public void Choosing_the_mix_mixes_all_tracks_and_choosing_a_track_selects_it()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        _player.RaiseAudioTracksChanged(new AudioTrack(1, null, null, "aac"), new AudioTrack(2, null, null, "aac"));
+
+        // Act
+        viewModel.SelectedAudioTrack = viewModel.AudioTracks[^1];
+        IReadOnlyList<int>? mixed = _player.MixedAudioTracks;
+        viewModel.SelectedAudioTrack = viewModel.AudioTracks[1];
+
+        // Assert
+        Assert.Equal([1, 2], mixed);
+        Assert.Equal(2, _player.SelectedAudioTrack);
+    }
+
+    [Fact]
+    public void Escape_closes_help_then_full_screen_then_the_player()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        bool closed = false;
+        viewModel.CloseRequested += () => closed = true;
+        viewModel.ToggleFullScreenCommand.Execute(null);
+        viewModel.ToggleHelpCommand.Execute(null);
+
+        // Act and assert, one Escape at a time.
+        viewModel.EscapeCommand.Execute(null);
+        Assert.False(viewModel.IsHelpVisible);
+        Assert.True(viewModel.IsFullScreen);
+
+        viewModel.EscapeCommand.Execute(null);
+        Assert.False(viewModel.IsFullScreen);
+        Assert.False(closed);
+
+        viewModel.EscapeCommand.Execute(null);
+        Assert.True(closed);
+        Assert.True(_player.IsStopped);
+    }
+
+    [Fact]
+    public void Position_updates_from_the_player_do_not_seek_back()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        _player.RaisePositionChanged(12.5);
+
+        // Assert
+        Assert.Equal(12.5, viewModel.Position);
+        Assert.Empty(_player.AbsoluteSeeks);
+    }
+
+    [Fact]
+    public void Moving_the_timeline_seeks()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        viewModel.Position = 7;
+
+        // Assert
+        Assert.Equal([7.0], _player.AbsoluteSeeks);
+    }
+
+    [Fact]
+    public void Playback_errors_are_shown()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+
+        // Act
+        _player.RaisePlaybackEnded("unrecognized file format");
+
+        // Assert
+        Assert.Equal("Playback error: unrecognized file format", viewModel.ErrorText);
+    }
+
+    private PlayerViewModel CreateViewModel()
+    {
+        return new PlayerViewModel(_player, _settings);
+    }
+
+    private static List<RecordingViewModel> CreatePlaylist(params string[] fileNames)
+    {
+        return [.. fileNames.Select(name => new RecordingViewModel(CreateRecording(name)))];
+    }
+
+    private static Recording CreateRecording(string fileName)
+    {
+        return new Recording(
+            Path: Path.Combine(@"C:\clips", fileName),
+            Game: "Game",
+            RecordedAt: new DateTime(2025, 1, 1, 12, 0, 0, DateTimeKind.Local),
+            SizeBytes: 100,
+            ModifiedUtc: new DateTime(2025, 1, 1, 11, 0, 0, DateTimeKind.Utc),
+            Kind: RecordingKind.InstantReplay,
+            Label: null);
+    }
+}
