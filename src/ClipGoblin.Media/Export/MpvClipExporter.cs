@@ -131,6 +131,9 @@ public sealed class MpvClipExporter : IClipExporter
         mpv.SetOption("pause", "yes");
         mpv.SetOption("cache", "yes");
         mpv.SetOption("start", Format(range.StartSeconds));
+
+        // A keyframe seek leaves the position on the keyframe the clip will start with.
+        mpv.SetOption("hr-seek", "no");
         mpv.SetOption("demuxer-readahead-secs", Format(range.DurationSeconds + 5));
         // Even paused, the decoder consumes the first packets after the seek. Without a back buffer
         // the cache drops them and the clip loses its first keyframe interval.
@@ -142,6 +145,7 @@ public sealed class MpvClipExporter : IClipExporter
 
         mpv.Command("loadfile", request.SourcePath);
         mpv.WaitForPlaybackRestart(s_openTimeout, cancellationToken);
+        double keyframe = ParseDouble(mpv.GetString("time-pos"));
 
         // dump-cache can only write what the demuxer has already read, so wait for the clip's end.
         var stopwatch = Stopwatch.StartNew();
@@ -161,6 +165,10 @@ public sealed class MpvClipExporter : IClipExporter
         }
 
         mpv.Command("dump-cache", Format(range.StartSeconds), Format(range.EndSeconds), partialPath);
+
+        // dump-cache keeps video up to the next keyframe after the out-mark; the edit list makes
+        // players stop at the out-mark. If the file has an unexpected layout it simply stays longer.
+        Mp4EditList.TrimVideo(partialPath, range.EndSeconds - keyframe);
     }
 
     private static void EncodeClip(

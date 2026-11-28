@@ -178,6 +178,21 @@ public sealed class MpvClipExporterTests : IDisposable
     }
 
     [Fact]
+    public async Task Lossless_clip_ends_at_the_out_mark_between_keyframes()
+    {
+        string source = RequireSource();
+        string output = OutputPath("exact-end.mp4");
+        var range = new ClipRange(4.2, 7.5);
+        double keyframe = await _exporter.GetLosslessStartAsync(source, range.StartSeconds);
+
+        await _exporter.ExportAsync(new ExportRequest(source, range, output, ExportPreset.Lossless, ClipAudio.AllTracks, null), null);
+
+        // Without trimming, the video would run on to the keyframe after 7.5 s.
+        MediaInfo clip = await _mediaTools.ProbeAsync(output);
+        Assert.Equal(range.EndSeconds - keyframe, clip.DurationSeconds, tolerance: 0.1);
+    }
+
+    [Fact]
     public async Task Invalid_request_is_rejected_before_any_work()
     {
         string source = RequireSource();
