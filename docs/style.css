@@ -186,6 +186,26 @@ a:hover {
   font-size: 14px;
 }
 
+.screenshot {
+  margin: 0 0 24px;
+}
+
+.screenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.screenshot figcaption {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
 /* Sections */
 
 section {
