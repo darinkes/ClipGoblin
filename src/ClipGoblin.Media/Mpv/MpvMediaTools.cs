@@ -31,7 +31,7 @@ public sealed class MpvMediaTools
         return Task.Run(() => CreateThumbnail(videoPath, outputJpegPath, atSeconds, width, cancellationToken), cancellationToken);
     }
 
-    private static MediaInfo Probe(string videoPath, CancellationToken cancellationToken)
+    internal static MediaInfo Probe(string videoPath, CancellationToken cancellationToken)
     {
         using var mpv = new HeadlessMpv();
 

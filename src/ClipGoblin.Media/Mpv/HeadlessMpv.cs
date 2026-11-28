@@ -47,16 +47,30 @@ internal sealed unsafe class HeadlessMpv : IDisposable
         return LibMpv.GetPropertyString(_handle, property);
     }
 
+    public void SetProperty(string name, string value)
+    {
+        LibMpv.ThrowOnError(LibMpv.SetPropertyString(_handle, name, value), $"Setting mpv property '{name}'");
+    }
+
     /// <summary>Waits until the loaded file is open and its properties can be read.</summary>
     public void WaitForFileLoaded(TimeSpan timeout, CancellationToken cancellationToken)
     {
         WaitFor(MpvEventId.FileLoaded, timeout, cancellationToken);
     }
 
-    /// <summary>Waits until mpv has finished playing (or failed to play) the loaded file.</summary>
-    public void WaitForEndFile(TimeSpan timeout, CancellationToken cancellationToken)
+    /// <summary>Waits until playback has resumed after loading or seeking, so the position is settled.</summary>
+    public void WaitForPlaybackRestart(TimeSpan timeout, CancellationToken cancellationToken)
     {
-        WaitFor(MpvEventId.EndFile, timeout, cancellationToken);
+        WaitFor(MpvEventId.PlaybackRestart, timeout, cancellationToken);
+    }
+
+    /// <summary>
+    /// Waits until mpv has finished playing the loaded file. <paramref name="onTick"/> runs about ten
+    /// times a second, e.g. to report progress. A playback error throws <see cref="MpvException"/>.
+    /// </summary>
+    public void WaitForEndFile(TimeSpan timeout, CancellationToken cancellationToken, Action? onTick = null)
+    {
+        WaitFor(MpvEventId.EndFile, timeout, cancellationToken, onTick);
     }
 
     public void Dispose()
@@ -68,7 +82,7 @@ internal sealed unsafe class HeadlessMpv : IDisposable
         }
     }
 
-    private void WaitFor(MpvEventId expected, TimeSpan timeout, CancellationToken cancellationToken)
+    private void WaitFor(MpvEventId expected, TimeSpan timeout, CancellationToken cancellationToken, Action? onTick = null)
     {
         // A stopwatch, unlike the wall clock, is not affected by system time changes.
         var stopwatch = Stopwatch.StartNew();
@@ -78,21 +92,26 @@ internal sealed unsafe class HeadlessMpv : IDisposable
 
             // A short wait keeps cancellation responsive without busy-looping.
             MpvEvent* mpvEvent = LibMpv.WaitEvent(_handle, 0.1);
-            if (mpvEvent->EventId == expected)
-            {
-                return;
-            }
+            onTick?.Invoke();
 
             if (mpvEvent->EventId == MpvEventId.EndFile)
             {
-                // The file ended before the expected event, so waiting longer cannot help.
                 MpvEventEndFile endFile = *(MpvEventEndFile*)mpvEvent->Data;
                 if (endFile.Reason == MpvEndFileReason.Error)
                 {
-                    throw new MpvException($"mpv could not open the file: {LibMpv.ErrorString(endFile.Error)}", endFile.Error);
+                    throw new MpvException($"mpv could not play the file: {LibMpv.ErrorString(endFile.Error)}", endFile.Error);
                 }
 
-                throw new MpvException($"mpv ended the file ({endFile.Reason}) before {expected}", 0);
+                if (expected != MpvEventId.EndFile)
+                {
+                    // The file ended before the expected event, so waiting longer cannot help.
+                    throw new MpvException($"mpv ended the file ({endFile.Reason}) before {expected}", 0);
+                }
+            }
+
+            if (mpvEvent->EventId == expected)
+            {
+                return;
             }
 
             if (mpvEvent->EventId == MpvEventId.Shutdown)
