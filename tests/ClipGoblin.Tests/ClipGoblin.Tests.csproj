@@ -17,4 +17,10 @@
     <ProjectReference Include="..\..\src\ClipGoblin.Media\ClipGoblin.Media.csproj" />
     <ProjectReference Include="..\..\src\ClipGoblin.App\ClipGoblin.App.csproj" />
   </ItemGroup>
+
+  <!-- Native deps for the opt-in comparison test; absent on machines without tools/fetch-deps.ps1. -->
+  <ItemGroup Condition="Exists('..\..\deps\win-x64\libmpv-2.dll')">
+    <None Include="..\..\deps\win-x64\*" Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
 </Project>
