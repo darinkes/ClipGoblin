@@ -99,10 +99,10 @@ public class ClipBitrateTests
     [Fact]
     public void Thirty_seconds_fit_into_ten_megabytes()
     {
-        // 10 MB * 8 * 0.97 / 30 s = 2586.7 kbit/s in total, minus 96 kbit/s audio.
+        // 10 MB * 8 * 0.88 / 30 s = 2346.7 kbit/s in total, minus 96 kbit/s audio.
         int? videoKbps = ClipBitrate.VideoKbpsForTargetSize(10_000_000, 30, 96);
 
-        Assert.Equal(2490, videoKbps);
+        Assert.Equal(2250, videoKbps);
     }
 
     [Fact]
