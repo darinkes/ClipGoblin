@@ -56,6 +56,31 @@
     <Style Selector="ListBox#RecordingList > ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
     </Style>
+
+    <!-- Thumbnails fade in instead of popping in one by one while they are generated. -->
+    <Style Selector="Image.thumbnail">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Image.thumbnail.loaded">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Border.playOverlay">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox#RecordingList > ListBoxItem:pointerover Border.playOverlay">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
   </UserControl.Styles>
 
   <DockPanel>
@@ -242,36 +267,48 @@
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:RecordingViewModel">
           <StackPanel Width="256">
-            <Panel Height="144" ClipToBounds="True">
-              <!-- Placeholder goblin until the thumbnail is ready. -->
-              <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="64" Opacity="0.25"
-                     IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
-              <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-
-              <!-- Badge colour comes only from styles: a local Foreground would override them. -->
-              <Border IsVisible="{Binding HasKind}" Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
-                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
-                      Padding="6,2" CornerRadius="4" Background="#cc1d1429">
-                <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold" />
-                <Border.Styles>
-                  <Style Selector="Border > TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
-                  </Style>
-                  <Style Selector="Border.highlight > TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource TreasureGoldBrush}" />
-                  </Style>
-                  <Style Selector="Border.clip > TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource ClipBlueBrush}" />
-                  </Style>
-                </Border.Styles>
-              </Border>
-
-              <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
-                      Padding="5,1" CornerRadius="4" Background="#cc000000"
-                      IsVisible="{Binding DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <TextBlock Text="{Binding DurationText}" FontSize="11" />
-              </Border>
-            </Panel>
+            <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
+            <Border Height="144" CornerRadius="8,8,0,0" ClipToBounds="True">
+              <Panel>
+                <!-- Placeholder goblin until the thumbnail is ready. -->
+                <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="64" Opacity="0.25"
+                       IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                <Image Classes="thumbnail" Source="{Binding Thumbnail}" Stretch="UniformToFill"
+                       Classes.loaded="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  
+                <!-- Shown on hover so the card reads as something that plays. -->
+                <Border Classes="playOverlay" IsHitTestVisible="False"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Width="48" Height="48" CornerRadius="24" Background="#cc16101f">
+                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24"
+                                 Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+  
+                <!-- Badge colour comes only from styles: a local Foreground would override them. -->
+                <Border IsVisible="{Binding HasKind}" Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
+                        Padding="6,2" CornerRadius="4" Background="#cc1d1429">
+                  <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold" />
+                  <Border.Styles>
+                    <Style Selector="Border > TextBlock">
+                      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+                    </Style>
+                    <Style Selector="Border.highlight > TextBlock">
+                      <Setter Property="Foreground" Value="{StaticResource TreasureGoldBrush}" />
+                    </Style>
+                    <Style Selector="Border.clip > TextBlock">
+                      <Setter Property="Foreground" Value="{StaticResource ClipBlueBrush}" />
+                    </Style>
+                  </Border.Styles>
+                </Border>
+  
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
+                        Padding="5,1" CornerRadius="4" Background="#cc000000"
+                        IsVisible="{Binding DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding DurationText}" FontSize="11" />
+                </Border>
+              </Panel>
+            </Border>
             <StackPanel Margin="10,8,10,10" Spacing="2">
               <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                          ToolTip.Tip="{Binding FileName}" />
