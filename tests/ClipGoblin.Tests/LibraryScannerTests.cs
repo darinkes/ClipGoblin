@@ -51,6 +51,24 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public void Clips_folder_marks_clips_and_keeps_the_game_of_the_folder_above()
+    {
+        CreateFile(@"Battlefield V\Clips\my clip.mp4");
+        CreateFile(@"Clips\root clip.mp4");
+        CreateFile(@"Battlefield V\Battlefield V 2025.03.16 - 12.01.44.05.DVR.mp4");
+
+        Recording clipInGameFolder = ScanSingle("my clip.mp4");
+        Recording clipAtRoot = ScanSingle("root clip.mp4");
+        Recording replay = ScanSingle("Battlefield V 2025.03.16 - 12.01.44.05.DVR.mp4");
+
+        Assert.Equal(RecordingKind.Clip, clipInGameFolder.Kind);
+        Assert.Equal("Battlefield V", clipInGameFolder.Game);
+        Assert.Equal(RecordingKind.Clip, clipAtRoot.Kind);
+        Assert.Equal(LibraryScanner.UnsortedGame, clipAtRoot.Game);
+        Assert.Equal(RecordingKind.InstantReplay, replay.Kind);
+    }
+
+    [Fact]
     public void Date_falls_back_to_file_time()
     {
         string path = CreateFile("elite.mp4");

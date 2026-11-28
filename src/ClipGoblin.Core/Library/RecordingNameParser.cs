@@ -13,6 +13,9 @@ public enum RecordingKind
 
     /// <summary>Anything else: manual recordings, OBS, Game Bar, unknown files.</summary>
     Recording,
+
+    /// <summary>A clip exported by ClipGoblin (saved in a "Clips" folder).</summary>
+    Clip,
 }
 
 /// <summary>What can be read from a recording's file name (without extension).</summary>

@@ -61,10 +61,13 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
     {
         RecordingKind.InstantReplay => "Replay",
         RecordingKind.Highlight => "Highlight",
+        RecordingKind.Clip => "Clip",
         _ => "",
     };
 
     public bool HasKind => KindText.Length > 0;
 
     public bool IsHighlight => Model.Kind == RecordingKind.Highlight;
+
+    public bool IsClip => Model.Kind == RecordingKind.Clip;
 }

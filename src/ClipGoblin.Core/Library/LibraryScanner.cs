@@ -24,10 +24,14 @@ public static class LibraryScanner
         ".mp4", ".mkv", ".mov", ".flv", ".webm", ".avi", ".m4v",
     };
 
-    /// <summary>Folders that don't name a game. Xbox Game Bar saves to "Captures".</summary>
+    /// <summary>Folder ClipGoblin exports clips to, next to the source recording.</summary>
+    public const string ClipsFolderName = "Clips";
+
+    /// <summary>Folders that don't name a game. Xbox Game Bar saves to "Captures", ClipGoblin to "Clips".</summary>
     private static readonly HashSet<string> s_genericFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         "Captures",
+        ClipsFolderName,
     };
 
     public static List<Recording> Scan(string root, CancellationToken cancellationToken = default)
@@ -62,6 +66,7 @@ public static class LibraryScanner
         string nameWithoutExtension = Path.GetFileNameWithoutExtension(file.Name);
         ParsedRecordingName parsed = RecordingNameParser.Parse(nameWithoutExtension);
         string game = parsed.Game ?? GameFromFolder(root, file.DirectoryName) ?? UnsortedGame;
+        RecordingKind kind = IsInClipsFolder(file) ? RecordingKind.Clip : parsed.Kind;
 
         return new Recording(
             Path: file.FullName,
@@ -69,8 +74,13 @@ public static class LibraryScanner
             RecordedAt: parsed.RecordedAt ?? file.LastWriteTime,
             SizeBytes: file.Length,
             ModifiedUtc: file.LastWriteTimeUtc,
-            Kind: parsed.Kind,
+            Kind: kind,
             Label: parsed.Label);
+    }
+
+    private static bool IsInClipsFolder(FileInfo file)
+    {
+        return string.Equals(file.Directory?.Name, ClipsFolderName, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>NVIDIA saves into "&lt;root&gt;\&lt;Game&gt;\", so the first folder below the root names the game.</summary>

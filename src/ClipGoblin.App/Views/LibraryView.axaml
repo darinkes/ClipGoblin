@@ -134,14 +134,20 @@
                      IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
               <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
 
-              <Border IsVisible="{Binding HasKind}" Classes.highlight="{Binding IsHighlight}"
+              <!-- Badge colour comes only from styles: a local Foreground would override them. -->
+              <Border IsVisible="{Binding HasKind}" Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
                       Padding="6,2" CornerRadius="4" Background="#cc1d1429">
-                <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold"
-                           Foreground="{StaticResource GoblinGreenBrush}" />
+                <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold" />
                 <Border.Styles>
+                  <Style Selector="Border > TextBlock">
+                    <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+                  </Style>
                   <Style Selector="Border.highlight > TextBlock">
                     <Setter Property="Foreground" Value="{StaticResource TreasureGoldBrush}" />
+                  </Style>
+                  <Style Selector="Border.clip > TextBlock">
+                    <Setter Property="Foreground" Value="{StaticResource ClipBlueBrush}" />
                   </Style>
                 </Border.Styles>
               </Border>

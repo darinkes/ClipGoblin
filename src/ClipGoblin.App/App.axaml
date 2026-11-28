@@ -10,6 +10,7 @@
     <SolidColorBrush x:Key="CardHoverBrush" Color="#33254a" />
     <SolidColorBrush x:Key="GoblinGreenBrush" Color="#9be15d" />
     <SolidColorBrush x:Key="TreasureGoldBrush" Color="#ffd84a" />
+    <SolidColorBrush x:Key="ClipBlueBrush" Color="#6ec8ff" />
     <SolidColorBrush x:Key="MutedTextBrush" Color="#a99cbc" />
   </Application.Resources>
 
