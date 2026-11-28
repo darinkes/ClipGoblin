@@ -197,8 +197,10 @@ public class ExportClipViewModelTests
         dialog.SelectedPreset = dialog.Presets.Single(option => option.Preset == ExportPreset.Discord10MB);
         string discord = dialog.SizeEstimateText;
 
-        // Assert
-        Assert.Equal($"about {App.Services.Format.Size(10_000_000)}", discord);
+        // Assert: a short Discord clip uses the preset's quality bitrate, not the whole 10 MB.
+        long expectedDiscord = ClipBitrate.EstimatedSizeBytes(ExportPreset.Discord10MB, 10)!.Value;
+        Assert.True(expectedDiscord < 10_000_000);
+        Assert.Equal($"about {App.Services.Format.Size(expectedDiscord)}", discord);
         Assert.Equal($"about {App.Services.Format.Size(10_000_000)}", lossless);
     }
 

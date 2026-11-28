@@ -339,14 +339,10 @@ public sealed partial class ExportClipViewModel : ObservableObject
 
         ExportPreset preset = SelectedPreset.Preset;
         double seconds = Range.DurationSeconds;
-        if (preset.TargetSizeBytes is { } targetBytes)
+        if (preset.Video == ClipVideoMode.Encode)
         {
-            return targetBytes;
-        }
-
-        if (preset.VideoBitrateKbps is { } videoKbps)
-        {
-            return (long)((videoKbps + preset.AudioBitrateKbps) * 1000 / 8.0 * seconds);
+            // The same calculation the exporter uses, so the estimate matches the file.
+            return ClipBitrate.EstimatedSizeBytes(preset, seconds);
         }
 
         // Copying keeps the original bitrate, so the clip is the same share of the file as of the duration.
