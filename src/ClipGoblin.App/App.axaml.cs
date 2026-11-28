@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using ClipGoblin.App.Services;
@@ -14,6 +15,9 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+
+        // Every window, dialogs included, gets the app-coloured title bar as soon as it opens.
+        Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => WindowCaption.ApplyBrandColors(window));
     }
 
     /// <summary>Composition root: creates the services and view models and wires them together.</summary>

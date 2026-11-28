@@ -41,6 +41,11 @@
       </FluentTheme.Palettes>
     </FluentTheme>
 
+    <!-- Selected text sits on the green accent, so it needs dark text like green buttons. -->
+    <Style Selector="TextBox">
+      <Setter Property="SelectionForegroundBrush" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+
     <!-- Icon plus label inside a button: same size and spacing everywhere. -->
     <Style Selector="StackPanel.iconText">
       <Setter Property="Orientation" Value="Horizontal" />
