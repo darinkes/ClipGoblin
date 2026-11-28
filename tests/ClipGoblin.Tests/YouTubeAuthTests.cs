@@ -205,6 +205,30 @@ public class YouTubeAuthenticatorTests
 
         public void Delete() => Tokens = null;
     }
+
+    [Fact]
+    public async Task Cancelled_sign_in_stops_listening()
+    {
+        var clock = new ManualTimeProvider();
+        var authenticator = new YouTubeAuthenticator(new GoogleOAuthClient(new HttpClient(), s_client, clock), new MemoryTokenStore(null), clock);
+        using var cancellation = new CancellationTokenSource();
+        Uri? redirect = null;
+
+        Task signIn = authenticator.SignInAsync(
+            authorizationUri =>
+            {
+                redirect = new Uri(ParseQuery(authorizationUri)["redirect_uri"]);
+                cancellation.Cancel();
+            },
+            cancellation.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => signIn);
+        Assert.False(authenticator.IsSignedIn);
+
+        // The port is closed again, so a late browser redirect goes nowhere.
+        using var browser = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        await Assert.ThrowsAnyAsync<Exception>(() => browser.GetAsync(redirect, TestContext.Current.CancellationToken));
+    }
 }
 
 public sealed class ProtectedTokenStoreTests : IDisposable
@@ -227,6 +251,18 @@ public sealed class ProtectedTokenStoreTests : IDisposable
 
         Assert.Equal(tokens, loaded);
         Assert.DoesNotContain("refresh-secret", Encoding.UTF8.GetString(File.ReadAllBytes(_path)));
+    }
+
+    [Fact]
+    public void Unwritable_location_is_a_youtube_error()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "DPAPI is Windows-only.");
+        string missingFolder = Path.Combine(Path.GetTempPath(), $"clipgoblin-missing-{Guid.NewGuid():N}", "tokens.bin");
+        var tokens = new OAuthTokens("access", DateTimeOffset.UnixEpoch, "refresh");
+
+        YouTubeException exception = Assert.Throws<YouTubeException>(() => new ProtectedTokenStore(missingFolder).Save(tokens));
+
+        Assert.Equal("tokenStorage", exception.Reason);
     }
 
     [Fact]

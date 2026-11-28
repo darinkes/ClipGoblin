@@ -21,6 +21,7 @@ public interface ITokenStore
 public sealed partial class ProtectedTokenStore(string path) : ITokenStore
 {
     private const int CryptProtectUiForbidden = 0x1;
+    private const string TokenStorageReason = "tokenStorage";
 
     public OAuthTokens? Load()
     {
@@ -34,29 +35,46 @@ public sealed partial class ProtectedTokenStore(string path) : ITokenStore
             byte[] json = Unprotect(File.ReadAllBytes(path));
             return JsonSerializer.Deserialize(json, YouTubeJsonContext.Default.OAuthTokens);
         }
-        catch (Exception exception) when (exception is IOException or JsonException or CryptographicFailureException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or CryptographicFailureException)
         {
-            // An unreadable token file only means signing in again.
+            // A corrupt file or one from another Windows account (DPAPI cannot decrypt it) only means
+            // signing in again.
             return null;
         }
     }
 
+    /// <exception cref="YouTubeException">The tokens cannot be stored (reason "tokenStorage").</exception>
     public void Save(OAuthTokens tokens)
     {
         if (!OperatingSystem.IsWindows())
         {
-            throw new PlatformNotSupportedException("Storing YouTube tokens is only supported on Windows.");
+            throw new YouTubeException("Storing the YouTube sign-in is only supported on Windows.", TokenStorageReason);
         }
 
-        byte[] json = JsonSerializer.SerializeToUtf8Bytes(tokens, YouTubeJsonContext.Default.OAuthTokens);
-        string temporaryPath = path + ".tmp";
-        File.WriteAllBytes(temporaryPath, Protect(json));
-        File.Move(temporaryPath, path, overwrite: true);
+        try
+        {
+            byte[] json = JsonSerializer.SerializeToUtf8Bytes(tokens, YouTubeJsonContext.Default.OAuthTokens);
+            string temporaryPath = path + ".tmp";
+            File.WriteAllBytes(temporaryPath, Protect(json));
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicFailureException)
+        {
+            throw new YouTubeException($"The YouTube sign-in cannot be saved: {exception.Message}", TokenStorageReason, exception);
+        }
     }
 
+    /// <exception cref="YouTubeException">The token file cannot be deleted (reason "tokenStorage").</exception>
     public void Delete()
     {
-        File.Delete(path);
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new YouTubeException($"The YouTube sign-in cannot be removed: {exception.Message}", TokenStorageReason, exception);
+        }
     }
 
     [SupportedOSPlatform("windows")]

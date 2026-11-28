@@ -18,12 +18,21 @@ public sealed class LoopbackRedirectListener : IDisposable
 
     private readonly HttpListener _listener = new();
 
+    /// <exception cref="YouTubeException">No local port can be opened (reason "loopback"), e.g. blocked by security software.</exception>
     public LoopbackRedirectListener()
     {
-        int port = FindFreePort();
-        RedirectUri = new Uri($"http://127.0.0.1:{port}/");
-        _listener.Prefixes.Add(RedirectUri.ToString());
-        _listener.Start();
+        try
+        {
+            int port = FindFreePort();
+            RedirectUri = new Uri($"http://127.0.0.1:{port}/");
+            _listener.Prefixes.Add(RedirectUri.ToString());
+            _listener.Start();
+        }
+        catch (Exception exception) when (exception is HttpListenerException or SocketException)
+        {
+            _listener.Close();
+            throw new YouTubeException($"ClipGoblin cannot receive the sign-in from the browser: {exception.Message}", "loopback", exception);
+        }
     }
 
     public Uri RedirectUri { get; }
