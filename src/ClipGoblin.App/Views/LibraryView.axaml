@@ -175,6 +175,11 @@
     <Border DockPanel.Dock="Top" Padding="16,10" Background="{StaticResource PanelBrush}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <!-- A first scan of a big library takes a while; show that something is happening and how far. -->
+          <StackPanel IsVisible="{Binding IsLoadingMedia}" VerticalAlignment="Center" Spacing="3" Margin="0,0,8,0">
+            <TextBlock Classes="muted" Text="{Binding LoadingText}" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding LoadingFraction}" MinWidth="0" Height="3" />
+          </StackPanel>
           <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="150">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SortOption">

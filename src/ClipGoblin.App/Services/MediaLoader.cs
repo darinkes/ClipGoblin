@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Media.Imaging;
@@ -24,6 +25,12 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
 
     private CancellationTokenSource? _cancellation;
 
+    /// <summary>
+    /// Raised on the UI thread with (loaded, total) when a run starts and after each recording,
+    /// including ones that failed to load, so a run always ends with loaded == total.
+    /// </summary>
+    public event Action<int, int>? ProgressChanged;
+
     /// <summary>Loads everything for <paramref name="items"/> in order, cancelling the previous run.</summary>
     public void Start(IReadOnlyList<RecordingViewModel> items)
     {
@@ -32,7 +39,9 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
         _cancellation = cancellation;
 
         RecordingViewModel[] snapshot = [.. items];
-        _ = Task.Run(() => LoadAllAsync(snapshot, cancellation.Token));
+        var loaded = new StrongBox<int>(0);
+        ReportProgress(loaded, snapshot.Length, cancellation.Token);
+        _ = Task.Run(() => LoadAllAsync(snapshot, loaded, cancellation.Token));
     }
 
     public void Stop()
@@ -47,7 +56,7 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
         return Task.Run(() => LoadAsync(item, CancellationToken.None));
     }
 
-    private async Task LoadAllAsync(RecordingViewModel[] items, CancellationToken cancellationToken)
+    private async Task LoadAllAsync(RecordingViewModel[] items, StrongBox<int> loaded, CancellationToken cancellationToken)
     {
         var options = new ParallelOptions
         {
@@ -57,12 +66,33 @@ public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher
 
         try
         {
-            await Parallel.ForEachAsync(items, options, async (item, token) => await LoadAsync(item, token));
+            await Parallel.ForEachAsync(items, options, async (item, token) =>
+            {
+                await LoadAsync(item, token);
+                Interlocked.Increment(ref loaded.Value);
+                ReportProgress(loaded, items.Length, token);
+            });
         }
         catch (OperationCanceledException)
         {
             // A newer scan replaced this run.
         }
+    }
+
+    /// <summary>
+    /// Posts a progress report that reads the counter when it runs, not when it was posted:
+    /// parallel loads post out of order, and a stale count arriving last would undo "finished".
+    /// </summary>
+    private void ReportProgress(StrongBox<int> loaded, int total, CancellationToken cancellationToken)
+    {
+        uiDispatcher.Post(() =>
+        {
+            // Progress from a replaced run would make the bar jump back and forth.
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                ProgressChanged?.Invoke(Volatile.Read(ref loaded.Value), total);
+            }
+        });
     }
 
     private async Task LoadAsync(RecordingViewModel item, CancellationToken cancellationToken)

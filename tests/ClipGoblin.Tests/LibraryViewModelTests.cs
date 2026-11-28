@@ -95,6 +95,43 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Equal("Only for this session (--folder)", library.FolderSourceText);
     }
 
+    [Fact]
+    public async Task Loading_progress_counts_up_and_disappears_when_done()
+    {
+        // Arrange: the files aren't real videos, so loading fails; failed files must still count.
+        CreateVideo("one.mp4");
+        CreateVideo("two.mp4");
+        LibraryViewModel library = CreateLibrary();
+        List<string?> shownTexts = [];
+        var finished = new TaskCompletionSource();
+        library.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LibraryViewModel.LoadingText))
+            {
+                return;
+            }
+
+            lock (shownTexts)
+            {
+                shownTexts.Add(library.LoadingText);
+            }
+
+            if (library.LoadingText is null)
+            {
+                finished.TrySetResult();
+            }
+        };
+
+        // Act
+        await library.RefreshCommand.ExecuteAsync(null);
+        await finished.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Loading thumbnails 0 / 2", shownTexts[0]);
+        Assert.Null(shownTexts[^1]);
+        Assert.False(library.IsLoadingMedia);
+    }
+
     private LibraryViewModel CreateLibrary()
     {
         var mediaLoader = new MediaLoader(_services, new InlineUiDispatcher());

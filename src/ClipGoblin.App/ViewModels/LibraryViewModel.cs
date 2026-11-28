@@ -49,6 +49,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         Uploads = uploads;
         SelectedSort = SortOptions[0];
         SelectedRecordings.CollectionChanged += OnSelectionChanged;
+        _mediaLoader.ProgressChanged += OnMediaProgressChanged;
     }
 
     /// <summary>Raised when the user wants to watch a recording.</summary>
@@ -94,6 +95,17 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibraryEmpty))]
     public partial bool IsScanning { get; set; }
+
+    /// <summary>"Loading thumbnails 42 / 300" while a scan's thumbnails are prepared, otherwise null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoadingMedia))]
+    public partial string? LoadingText { get; set; }
+
+    /// <summary>Share of recordings loaded, from 0 to 1.</summary>
+    [ObservableProperty]
+    public partial double LoadingFraction { get; set; }
+
+    public bool IsLoadingMedia => LoadingText is not null;
 
     /// <summary>What the action bar says: the selection, or how to get started when nothing is selected.</summary>
     [ObservableProperty]
@@ -146,6 +158,19 @@ public sealed partial class LibraryViewModel : ObservableObject
         // Load newest first, which is the default sort order and usually what's on screen.
         List<RecordingViewModel> loadOrder = [.. _allRecordings.OrderByDescending(item => item.Model.RecordedAt)];
         _mediaLoader.Start(loadOrder);
+    }
+
+    private void OnMediaProgressChanged(int loaded, int total)
+    {
+        if (loaded >= total)
+        {
+            LoadingText = null;
+            LoadingFraction = 0;
+            return;
+        }
+
+        LoadingText = $"Loading thumbnails {loaded} / {total}";
+        LoadingFraction = (double)loaded / total;
     }
 
     [RelayCommand]
