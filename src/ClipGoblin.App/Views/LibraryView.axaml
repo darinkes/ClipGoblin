@@ -255,7 +255,8 @@
              DoubleTapped="OnRecordingDoubleTapped">
       <ListBox.ContextMenu>
         <ContextMenu>
-          <MenuItem Header="Play" Command="{Binding PlayCommand}" InputGesture="Enter" />
+          <!-- No InputGesture: Avalonia names the Enter key "Return", which reads wrong on Windows. -->
+          <MenuItem Header="Play" Command="{Binding PlayCommand}" />
           <MenuItem Header="Upload to YouTube…" Command="{Binding UploadToYouTubeCommand}"
                     IsVisible="{Binding YouTube.IsAvailable}" />
           <MenuItem Header="Show in folder" Command="{Binding RevealCommand}" />
