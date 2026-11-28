@@ -124,7 +124,7 @@
         <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,0" Spacing="6" IsVisible="{Binding YouTube.IsAvailable}">
           <TextBlock Classes="muted" Text="YouTube" />
           <TextBlock Text="{Binding YouTube.StatusText}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="OrangeRed" TextWrapping="Wrap" FontSize="12"
+          <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" FontSize="12"
                      IsVisible="{Binding YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="Sign in" Command="{Binding YouTube.SignInCommand}"

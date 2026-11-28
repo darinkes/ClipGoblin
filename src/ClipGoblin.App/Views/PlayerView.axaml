@@ -183,7 +183,7 @@
       <controls:MpvVideoView Player="{Binding Player}" DoubleTapped="OnVideoDoubleTapped" />
 
       <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="OrangeRed" />
+                 HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource DangerBrush}" />
 
       <!-- Keyboard shortcut help. -->
       <Border IsVisible="{Binding IsHelpVisible}" Background="#ee1d1429" CornerRadius="12" Padding="24,18"

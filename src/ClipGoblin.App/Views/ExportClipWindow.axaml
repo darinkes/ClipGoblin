@@ -70,7 +70,7 @@
     </DockPanel>
     <TextBlock Classes="muted" Text="{Binding SizeEstimateText}" />
 
-    <TextBlock Text="{Binding ValidationError}" Foreground="OrangeRed" TextWrapping="Wrap"
+    <TextBlock Text="{Binding ValidationError}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
                IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
     <StackPanel Spacing="4" Margin="0,6,0,0"
