@@ -22,17 +22,18 @@ single executable.
 | 2 | Player: timeline, volume, audio tracks, shortcuts | done |
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done, real test pending |
-
-Phase 4 has no real end-to-end test yet: YouTube stays hidden until a Google
-OAuth client is configured (`CLIPGOBLIN_YOUTUBE_CLIENT_ID`/`_SECRET`, or the
-built-in constants in `YouTubeClientConfig`). Until then it is tested with
-fakes only.
-
-Known follow-up from phase 3: lossless clips cut at keyframes, so the video
-may run on to the next keyframe after the out-mark (the dialog says so). An
-exact end needs an MP4 edit list or our own trim pass.
 | 5 | UI/UX round: review the whole app from the target group's view | planned |
 | 6 | Polish and release: installer, SignPath signing, folder watcher | planned |
+
+Open points from finished phases:
+
+- **Phase 3:** lossless clips cut at keyframes, so the video may run on to
+  the next keyframe after the out-mark (the dialog says so). An exact end
+  needs an MP4 edit list or our own trim pass.
+- **Phase 4:** no real end-to-end test yet. YouTube stays hidden until a
+  Google OAuth client is configured (`CLIPGOBLIN_YOUTUBE_CLIENT_ID`/`_SECRET`,
+  or the built-in constants in `YouTubeClientConfig`); until then it is
+  tested with fakes only.
 
 UI/UX round (phase 5), once all main features exist:
 
