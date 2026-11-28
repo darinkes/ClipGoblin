@@ -21,7 +21,12 @@ single executable.
 | 1 | Library: scan, thumbnails, games, search/sort, rename, delete | done |
 | 2 | Player: timeline, volume, audio tracks, shortcuts | done |
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
-| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | in progress |
+| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done, real test pending |
+
+Phase 4 has no real end-to-end test yet: YouTube stays hidden until a Google
+OAuth client is configured (`CLIPGOBLIN_YOUTUBE_CLIENT_ID`/`_SECRET`, or the
+built-in constants in `YouTubeClientConfig`). Until then it is tested with
+fakes only.
 
 Known follow-up from phase 3: lossless clips cut at keyframes, so the video
 may run on to the next keyframe after the out-mark (the dialog says so). An
