@@ -1,0 +1,16 @@
+# build output
+bin/
+obj/
+artifacts/
+publish/
+*.user
+.vs/
+.idea/
+TestResults/
+
+# native deps (fetched by tools/fetch-deps.ps1)
+deps/
+
+# secrets / local settings
+*.local.json
+client_secret*.json
