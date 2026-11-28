@@ -27,7 +27,8 @@ public sealed class LibraryViewModelTests : IDisposable
         // deleting the folder under them fails, so wait until every library is done.
         foreach (LibraryViewModel library in _libraries)
         {
-            SpinWait.SpinUntil(() => !library.IsLoadingMedia, TimeSpan.FromSeconds(30));
+            library.Dispose();
+            SpinWait.SpinUntil(() => !library.RefreshCommand.IsRunning && !library.IsLoadingMedia, TimeSpan.FromSeconds(30));
         }
 
         _services.Dispose();
@@ -155,11 +156,33 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Equal(["All recordings", "Fortnite", "Other recordings"], library.Games.Select(game => game.Name));
     }
 
+    [Fact]
+    public async Task New_recordings_appear_without_refreshing_and_keep_the_selection()
+    {
+        // Arrange
+        CreateVideo(@"Fortnite\Fortnite 2023.04.05 - 17.17.39.02.DVR.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        RecordingViewModel selected = library.Recordings[0];
+        library.SelectedRecordings.Add(selected);
+
+        // Act: a new replay lands in the folder, as when NVIDIA saves one.
+        CreateVideo(@"Fortnite\Fortnite 2023.04.06 - 20.00.00.02.DVR.mp4");
+        bool appeared = SpinWait.SpinUntil(
+            () => library.Recordings.Count == 2 && !library.RefreshCommand.IsRunning, TimeSpan.FromSeconds(15));
+
+        // Assert: the existing card is the same object, so it stays selected and keeps its thumbnail.
+        Assert.True(appeared);
+        Assert.Contains(selected, library.Recordings);
+        Assert.Equal([selected], library.SelectedRecordings);
+    }
+
     private LibraryViewModel CreateLibrary()
     {
         var mediaLoader = new MediaLoader(_services, new InlineUiDispatcher());
         var youTube = new YouTubeAccountViewModel(account: null, _ => { });
-        var library = new LibraryViewModel(_services, mediaLoader, new NoDialogs(), youTube, uploads: null);
+        var library = new LibraryViewModel(
+            _services, mediaLoader, new NoDialogs(), new InlineUiDispatcher(), youTube, uploads: null, TimeSpan.FromMilliseconds(200));
         _libraries.Add(library);
         return library;
     }

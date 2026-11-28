@@ -41,7 +41,7 @@ public partial class App : Application
                 ? new UploadsViewModel(queue, uiDispatcher, dialogs.OpenInBrowser)
                 : null;
 
-            var library = new LibraryViewModel(services, mediaLoader, dialogs, youTube, uploads);
+            var library = new LibraryViewModel(services, mediaLoader, dialogs, uiDispatcher, youTube, uploads);
             var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 
             window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs, services.Settings);
@@ -50,6 +50,7 @@ public partial class App : Application
             // Dispose mpv only after the window, and with it the GL render context, is gone.
             desktop.Exit += (_, _) =>
             {
+                library.Dispose();
                 mediaLoader.Stop();
                 player.Dispose();
 

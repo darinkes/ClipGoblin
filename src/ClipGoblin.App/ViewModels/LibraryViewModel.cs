@@ -20,14 +20,19 @@ public enum SortOrder
 
 public sealed record SortOption(string Name, SortOrder Order);
 
-/// <summary>The library page: game sidebar, searchable/sortable recording grid and file actions.</summary>
-public sealed partial class LibraryViewModel : ObservableObject
+/// <summary>
+/// The library page: game sidebar, searchable/sortable recording grid and file actions.
+/// Watches the replay folder and rescans by itself when recordings appear, change or disappear.
+/// </summary>
+public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 {
     private const string NothingSelectedHint = "Double-click a recording to watch it and cut clips.";
 
     private readonly AppServices _services;
     private readonly MediaLoader _mediaLoader;
     private readonly IDialogService _dialogs;
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly TimeSpan? _watchQuietPeriod;
 
     /// <summary>Every recording found by the last scan, regardless of the current filter.</summary>
     private List<RecordingViewModel> _allRecordings = [];
@@ -35,16 +40,27 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>False until the first scan finished, so the empty state doesn't flash at startup.</summary>
     private bool _hasScanned;
 
+    private ReplayFolderWatcher? _watcher;
+    private string? _watchedPath;
+
+    /// <summary>The folder changed while a scan was running; scan once more when it's done.</summary>
+    private bool _rescanRequested;
+
+    /// <param name="watchQuietPeriod">How long the folder must be quiet before rescanning; tests shorten it.</param>
     public LibraryViewModel(
         AppServices services,
         MediaLoader mediaLoader,
         IDialogService dialogs,
+        IUiDispatcher uiDispatcher,
         YouTubeAccountViewModel youTube,
-        UploadsViewModel? uploads)
+        UploadsViewModel? uploads,
+        TimeSpan? watchQuietPeriod = null)
     {
         _services = services;
         _mediaLoader = mediaLoader;
         _dialogs = dialogs;
+        _uiDispatcher = uiDispatcher;
+        _watchQuietPeriod = watchQuietPeriod;
         YouTube = youTube;
         Uploads = uploads;
         SelectedSort = SortOptions[0];
@@ -146,18 +162,87 @@ public sealed partial class LibraryViewModel : ObservableObject
         Folder = folder;
         OnPropertyChanged(nameof(FolderSourceText));
 
+        WatchFolder(folder.Path);
+
         IsScanning = true;
-        List<Recording> scanned = await Task.Run(() => LibraryScanner.Scan(folder.Path));
-        _allRecordings = [.. scanned.Select(recording => new RecordingViewModel(recording))];
+        do
+        {
+            _rescanRequested = false;
+            List<Recording> scanned = await Task.Run(() => LibraryScanner.Scan(folder.Path));
+            _allRecordings = ReuseUnchanged(scanned);
+        }
+        while (_rescanRequested);
+
         _hasScanned = true;
         IsScanning = false;
 
         RebuildGameGroups();
         ApplyFilter();
 
-        // Load newest first, which is the default sort order and usually what's on screen.
-        List<RecordingViewModel> loadOrder = [.. _allRecordings.OrderByDescending(item => item.Model.RecordedAt)];
+        // Only recordings without a thumbnail need loading: new ones, and any a previous run didn't finish.
+        // Newest first, which is the default sort order and usually what's on screen.
+        List<RecordingViewModel> loadOrder =
+        [
+            .. _allRecordings
+                .Where(item => item.Thumbnail is null)
+                .OrderByDescending(item => item.Model.RecordedAt),
+        ];
         _mediaLoader.Start(loadOrder);
+    }
+
+    /// <summary>
+    /// Keeps the existing item for every file that didn't change, so a rescan keeps its thumbnail,
+    /// the selection and the scroll position instead of rebuilding the whole grid.
+    /// </summary>
+    private List<RecordingViewModel> ReuseUnchanged(List<Recording> scanned)
+    {
+        // Recording is a record: an unchanged file is scanned into an equal value.
+        Dictionary<Recording, RecordingViewModel> existing = [];
+        foreach (RecordingViewModel item in _allRecordings)
+        {
+            existing.TryAdd(item.Model, item);
+        }
+
+        List<RecordingViewModel> result = [];
+        foreach (Recording recording in scanned)
+        {
+            RecordingViewModel item = existing.GetValueOrDefault(recording) ?? new RecordingViewModel(recording);
+            result.Add(item);
+        }
+
+        return result;
+    }
+
+    /// <summary>Starts watching <paramref name="path"/>, replacing the watcher of a previous folder.</summary>
+    private void WatchFolder(string path)
+    {
+        if (string.Equals(path, _watchedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _watcher?.Dispose();
+        _watcher = new ReplayFolderWatcher(path, TimeProvider.System, _watchQuietPeriod);
+        _watcher.RecordingsChanged += (_, _) => _uiDispatcher.Post(OnRecordingsChanged);
+        _watchedPath = path;
+    }
+
+    private void OnRecordingsChanged()
+    {
+        if (RefreshCommand.IsRunning)
+        {
+            // The running scan may have missed the change; it scans again before finishing.
+            _rescanRequested = true;
+            return;
+        }
+
+        _ = RefreshCommand.ExecuteAsync(null);
+    }
+
+    public void Dispose()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
     }
 
     private void OnMediaProgressChanged(int loaded, int total)
@@ -375,16 +460,46 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
 
         visible = Sort(visible, SelectedSort.Order);
-
-        Recordings.Clear();
-        foreach (RecordingViewModel item in visible)
-        {
-            Recordings.Add(item);
-        }
+        SyncRecordings([.. visible]);
 
         OnPropertyChanged(nameof(IsLibraryEmpty));
         OnPropertyChanged(nameof(HasNoMatches));
         OnPropertyChanged(nameof(NoMatchesText));
+    }
+
+    /// <summary>
+    /// Changes <see cref="Recordings"/> into <paramref name="target"/> with as few edits as possible.
+    /// Clearing and refilling would drop the selection and reset the scroll position on every rescan.
+    /// </summary>
+    private void SyncRecordings(List<RecordingViewModel> target)
+    {
+        HashSet<RecordingViewModel> wanted = [.. target];
+        for (int index = Recordings.Count - 1; index >= 0; index--)
+        {
+            if (!wanted.Contains(Recordings[index]))
+            {
+                Recordings.RemoveAt(index);
+            }
+        }
+
+        for (int index = 0; index < target.Count; index++)
+        {
+            RecordingViewModel item = target[index];
+            if (index < Recordings.Count && ReferenceEquals(Recordings[index], item))
+            {
+                continue;
+            }
+
+            int currentIndex = Recordings.IndexOf(item);
+            if (currentIndex >= 0)
+            {
+                Recordings.Move(currentIndex, index);
+            }
+            else
+            {
+                Recordings.Insert(index, item);
+            }
+        }
     }
 
     [RelayCommand]
