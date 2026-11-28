@@ -32,7 +32,8 @@
       <ul>
         <li>ClipGoblin runs entirely on your PC. There is no ClipGoblin server, no account, no analytics, no ads and no tracking.</li>
         <li>Your recordings stay on your PC unless you upload a clip to YouTube yourself.</li>
-        <li>For YouTube, ClipGoblin only asks for permission to upload videos. It stores your sign-in encrypted on your PC and talks only to Google.</li>
+        <li>For YouTube, ClipGoblin only asks for permission to upload videos. It stores your sign-in encrypted on your PC and sends it only to Google.</li>
+        <li>An installed ClipGoblin asks GitHub whether a newer version exists. You can turn that off.</li>
       </ul>
     </div>
 
@@ -76,6 +77,10 @@
       <li>You can also remove ClipGoblin's access at any time on Google's security settings page: <a href="https://security.google.com/settings/security/permissions">security.google.com/settings/security/permissions</a>.</li>
     </ul>
 
+    <h2>Update check</h2>
+    <p>When ClipGoblin was installed with its setup program, it asks GitHub at startup whether a newer version has been released, by downloading the list of releases from <a href="https://github.com/darinkes/ClipGoblin/releases">github.com/darinkes/ClipGoblin/releases</a>. GitHub receives the technical data any download involves, such as your IP address; see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. ClipGoblin sends nothing about you, your PC or your recordings, and it uses no identifier that would recognise you across checks.</p>
+    <p>If an update is available, ClipGoblin downloads it from GitHub only after you agree. You can turn the update check off in ClipGoblin's settings; then it contacts GitHub only when you ask it to look for updates. The portable version never checks for updates.</p>
+
     <h2>Storage and deletion</h2>
     <p>All data described above is kept on your PC until you remove it. Signing out deletes the YouTube sign-in. Removing an entry from the upload list deletes it from the list. To delete everything ClipGoblin has stored, uninstall it and delete the folder <code>%LOCALAPPDATA%\ClipGoblin</code>. Your recordings and exported clips are your own files and are never deleted unless you delete them. Videos you uploaded stay on YouTube until you delete them there.</p>
 
@@ -83,7 +88,7 @@
     <p>ClipGoblin is not directed at children under 13 and does not knowingly process their data. Using the YouTube features requires a YouTube account in line with YouTube's age requirements.</p>
 
     <h2>Changes to this policy</h2>
-    <p>If ClipGoblin starts handling data differently, for example when an automatic update check is added, this policy will be updated first and the date above changed. The history of this page is public in the <a href="https://github.com/darinkes/ClipGoblin/commits/main/docs/privacy.html">project repository</a>.</p>
+    <p>If ClipGoblin starts handling data differently, this policy will be updated first and the date above changed. The history of this page is public in the <a href="https://github.com/darinkes/ClipGoblin/commits/main/docs/privacy.html">project repository</a>.</p>
 
     <h2>Contact</h2>
     <p>Questions about privacy or this policy: please open an issue at <a href="https://github.com/darinkes/ClipGoblin/issues">github.com/darinkes/ClipGoblin/issues</a>.</p>
