@@ -21,19 +21,19 @@ single executable.
 | 1 | Library: scan, thumbnails, games, search/sort, rename, delete | done |
 | 2 | Player: timeline, volume, audio tracks, shortcuts | done |
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
-| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done, real test pending |
-| 5 | UI/UX round: review the whole app from the target group's view | planned |
+| 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done |
+| 5 | UI/UX round: review the whole app from the target group's view | in progress |
 | 6 | Polish and release: installer, SignPath signing, folder watcher | planned |
 
 Open points from finished phases:
 
-- **Phase 3:** lossless clips cut at keyframes, so the video may run on to
-  the next keyframe after the out-mark (the dialog says so). An exact end
-  needs an MP4 edit list or our own trim pass.
-- **Phase 4:** no real end-to-end test yet. YouTube stays hidden until a
-  Google OAuth client is configured (`CLIPGOBLIN_YOUTUBE_CLIENT_ID`/`_SECRET`,
-  or the built-in constants in `YouTubeClientConfig`); until then it is
-  tested with fakes only.
+- **Phase 4:** YouTube stays hidden unless the build has a Google OAuth
+  client (git-ignored `youtube-client.local.props` or
+  `CLIPGOBLIN_YOUTUBE_CLIENT_ID`/`_SECRET`). The real end-to-end upload
+  works. Until Google's API audit has passed, YouTube forces every
+  upload from this project to private, whatever the user chose, and
+  sign-ins in test mode expire after 7 days. Both need the audit before
+  the release (phase 6).
 
 UI/UX round (phase 5), once all main features exist:
 
