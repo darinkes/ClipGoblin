@@ -5,7 +5,9 @@
 [CmdletBinding()]
 param(
     [string]$Runtime = 'win-x64',
-    [string]$Configuration = 'Release'
+    [string]$Configuration = 'Release',
+    # Overrides <Version> from Directory.Build.props, e.g. from a release tag.
+    [string]$Version
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -21,7 +23,8 @@ if ($IsWindows -or $env:OS -eq 'Windows_NT') {
 }
 
 $out = Join-Path $root "publish/$Runtime"
-dotnet publish (Join-Path $root 'src/ClipGoblin.App') -c $Configuration -r $Runtime -o $out -p:DebugType=none -nologo
+$versionArgument = if ($Version) { @("-p:Version=$Version") } else { @() }
+dotnet publish (Join-Path $root 'src/ClipGoblin.App') -c $Configuration -r $Runtime -o $out -p:DebugType=none -nologo @versionArgument
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 Get-ChildItem $out -Filter *.pdb | Remove-Item
 

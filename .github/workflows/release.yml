@@ -1,0 +1,97 @@
+# Builds a release when a version tag (v1.2.3) is pushed, or by hand from the Actions tab.
+# The GitHub release is created as a DRAFT: review it and click "Publish release" yourself.
+# Installed copies only see published releases, so nothing reaches users before that.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v", e.g. 0.1.0 (a tag v<version> is created with the draft)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  VPK_VERSION: 1.2.161
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.version }}' } else { '${{ github.ref_name }}'.TrimStart('v') }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Not a version: $version" }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache native deps
+        uses: actions/cache@v6
+        with:
+          path: deps
+          key: deps-win-x64-${{ hashFiles('tools/fetch-deps.ps1') }}
+
+      - name: Fetch libmpv
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./tools/fetch-deps.ps1
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      # The YouTube OAuth client is baked into the build from repository secrets; without them
+      # the release works but hides YouTube upload.
+      - name: Publish (Native AOT)
+        shell: pwsh
+        env:
+          CLIPGOBLIN_YOUTUBE_CLIENT_ID: ${{ secrets.CLIPGOBLIN_YOUTUBE_CLIENT_ID }}
+          CLIPGOBLIN_YOUTUBE_CLIENT_SECRET: ${{ secrets.CLIPGOBLIN_YOUTUBE_CLIENT_SECRET }}
+        run: ./tools/publish.ps1 -Version ${{ steps.version.outputs.value }}
+
+      # Code signing (SignPath) goes here once the project is accepted.
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      # The previous release lets vpk build a small delta update next to the full package.
+      - name: Download previous release
+        shell: pwsh
+        run: |
+          vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --outputDir releases
+          if ($LASTEXITCODE -ne 0) { Write-Host 'No previous release; packing without delta.' }
+          $global:LASTEXITCODE = 0
+
+      - name: Pack (Setup.exe, portable zip, update packages)
+        shell: pwsh
+        run: ./tools/pack.ps1 -Version ${{ steps.version.outputs.value }} -SkipPublish
+
+      - name: Upload draft release
+        shell: pwsh
+        run: >
+          vpk upload github
+          --repoUrl https://github.com/${{ github.repository }}
+          --token ${{ secrets.GITHUB_TOKEN }}
+          --outputDir releases
+          --tag v${{ steps.version.outputs.value }}
+          --releaseName "ClipGoblin ${{ steps.version.outputs.value }}"
