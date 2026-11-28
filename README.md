@@ -1,0 +1,38 @@
+<p align="center"><img src="assets/icon/clipgoblin-256.png" width="128" alt="ClipGoblin"></p>
+
+# ClipGoblin
+
+A small, fast desktop app that hoards your NVIDIA Instant Replays: browse and clean up recordings, cut clips, upload to YouTube.
+
+> Status: **phase 0**. Skeleton + video playback spike. Not usable yet.
+
+## Build
+
+Requirements (Windows): .NET 10 SDK, Visual Studio 2022 with the *Desktop development with C++* workload (for Native AOT).
+
+```powershell
+./tools/fetch-deps.ps1          # downloads ffmpeg + libmpv (LGPL builds) into deps/
+dotnet build
+dotnet test
+./tools/publish.ps1             # Native AOT build into publish/win-x64/
+```
+
+Run: `dotnet run --project src/ClipGoblin.App`
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/ClipGoblin.App` | Avalonia UI (views, view models, `MpvVideoView` control) |
+| `src/ClipGoblin.Core` | Replay folder detection, later library/scanner/database |
+| `src/ClipGoblin.Media` | libmpv interop + player, later ffmpeg jobs |
+| `tests/ClipGoblin.Tests` | xUnit v3 tests |
+| `tools/` | Dependency download and publish scripts |
+
+## Debugging
+
+Set `CLIPGOBLIN_MPV_LOG=C:\path\mpv.log` to get mpv's verbose log.
+
+## Third-party
+
+ffmpeg and libmpv are bundled as LGPL builds; see `deps/win-x64/LICENSE.ffmpeg.txt`.
