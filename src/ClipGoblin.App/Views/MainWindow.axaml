@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ClipGoblin.App.ViewModels"
+        xmlns:c="using:ClipGoblin.App.Controls"
+        x:Class="ClipGoblin.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="avares://ClipGoblin/Assets/clipgoblin.ico"
+        Width="1280" Height="800" MinWidth="640" MinHeight="400"
+        Background="#16101f">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Space" Command="{Binding TogglePauseCommand}" />
+    <KeyBinding Gesture="Left" Command="{Binding SeekByCommand}" CommandParameter="-5" />
+    <KeyBinding Gesture="Right" Command="{Binding SeekByCommand}" CommandParameter="5" />
+    <KeyBinding Gesture="OemComma" Command="{Binding FrameBackStepCommand}" />
+    <KeyBinding Gesture="OemPeriod" Command="{Binding FrameStepCommand}" />
+  </Window.KeyBindings>
+
+  <DockPanel>
+    <!-- top bar -->
+    <Border DockPanel.Dock="Top" Padding="12,8" Background="#231833">
+      <DockPanel>
+        <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="32" Height="32" Margin="0,0,10,0" />
+        <Button DockPanel.Dock="Right" Content="Open video…" Click="OnOpenClick" />
+        <TextBlock Text="ClipGoblin" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Foreground="#9be15d" />
+      </DockPanel>
+    </Border>
+
+    <!-- status bar -->
+    <Border DockPanel.Dock="Bottom" Padding="12,4" Background="#100a17">
+      <TextBlock Text="{Binding Status}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+    </Border>
+
+    <!-- transport controls -->
+    <Border DockPanel.Dock="Bottom" Padding="12,8" Background="#231833">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
+          <Button Content="⏮" ToolTip.Tip="Previous frame (,)" Command="{Binding FrameBackStepCommand}" />
+          <Button Content="⏯" ToolTip.Tip="Play/Pause (Space)" Command="{Binding TogglePauseCommand}" Width="48" />
+          <Button Content="⏭" ToolTip.Tip="Next frame (.)" Command="{Binding FrameStepCommand}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" VerticalAlignment="Center"
+                   FontFamily="Consolas, monospace" Margin="12,0,0,0" />
+        <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <c:MpvVideoView Player="{Binding Player}" />
+  </DockPanel>
+</Window>

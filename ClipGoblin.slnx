@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClipGoblin.App/ClipGoblin.App.csproj" />
+    <Project Path="src/ClipGoblin.Core/ClipGoblin.Core.csproj" />
+    <Project Path="src/ClipGoblin.Media/ClipGoblin.Media.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClipGoblin.Tests/ClipGoblin.Tests.csproj" />
+  </Folder>
+</Solution>

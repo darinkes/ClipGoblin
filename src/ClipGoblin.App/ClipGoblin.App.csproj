@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>ClipGoblin</AssemblyName>
+    <RootNamespace>ClipGoblin.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icon\clipgoblin.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <PublishAot>true</PublishAot>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClipGoblin.Core\ClipGoblin.Core.csproj" />
+    <ProjectReference Include="..\ClipGoblin.Media\ClipGoblin.Media.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\assets\icon\clipgoblin.ico" Link="Assets\clipgoblin.ico" />
+    <AvaloniaResource Include="..\..\assets\icon\clipgoblin-256.png" Link="Assets\clipgoblin-256.png" />
+  </ItemGroup>
+
+  <!-- Native runtime deps (ffmpeg, ffprobe, libmpv) fetched by tools/fetch-deps.ps1 -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <None Include="..\..\deps\win-x64\*" Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="CheckNativeDeps" BeforeTargets="Build" Condition="$([MSBuild]::IsOSPlatform('Windows')) And !Exists('..\..\deps\win-x64\libmpv-2.dll')">
+    <Error Text="Native dependencies missing. Run: pwsh tools/fetch-deps.ps1" />
+  </Target>
+</Project>
