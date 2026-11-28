@@ -141,6 +141,15 @@ internal static unsafe partial class LibMpv
     [LibraryImport(LibraryName, EntryPoint = "mpv_set_option_string", StringMarshalling = StringMarshalling.Utf8)]
     public static partial int SetOptionString(nint handle, string name, string value);
 
+    [LibraryImport(LibraryName, EntryPoint = "mpv_set_property_string", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int SetPropertyString(nint handle, string name, string value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpv_get_property_string", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint GetPropertyStringPointer(nint handle, string name);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpv_free")]
+    private static partial void Free(nint data);
+
     [LibraryImport(LibraryName, EntryPoint = "mpv_set_property", StringMarshalling = StringMarshalling.Utf8)]
     public static partial int SetProperty(nint handle, string name, MpvFormat format, void* data);
 
@@ -176,6 +185,25 @@ internal static unsafe partial class LibMpv
 
     [LibraryImport(LibraryName, EntryPoint = "mpv_render_context_free")]
     public static partial void RenderContextFree(nint context);
+
+    /// <summary>Reads a property as text, or null if it is unavailable. Frees mpv's copy of the string.</summary>
+    public static string? GetPropertyString(nint handle, string name)
+    {
+        nint value = GetPropertyStringPointer(handle, name);
+        if (value == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Marshal.PtrToStringUTF8(value);
+        }
+        finally
+        {
+            Free(value);
+        }
+    }
 
     public static string ErrorString(int error)
     {

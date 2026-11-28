@@ -9,7 +9,7 @@ namespace ClipGoblin.Media.Mpv;
 /// Events are raised on the <see cref="SynchronizationContext"/> that created the player (the UI thread in the app).
 /// Video is drawn through <see cref="CreateGlRenderer"/> (mpv render API with vo=libmpv).
 /// </summary>
-public sealed unsafe class MpvPlayer : IDisposable
+public sealed unsafe class MpvPlayer : IMediaPlayer
 {
     private const ulong TimePositionObserverId = 1;
     private const ulong DurationObserverId = 2;
@@ -53,6 +53,8 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     public event Action? FileLoaded;
 
+    public event Action<IReadOnlyList<AudioTrack>>? AudioTracksChanged;
+
     /// <summary>Playback reached the end (argument null) or failed (argument is the error text).</summary>
     public event Action<string?>? PlaybackEnded;
 
@@ -68,10 +70,25 @@ public sealed unsafe class MpvPlayer : IDisposable
         set => SetDouble("volume", value);
     }
 
+    public bool Muted
+    {
+        get => GetFlag("mute");
+        set => SetFlag("mute", value);
+    }
+
+    public double Speed
+    {
+        get => GetDouble("speed");
+        set => SetDouble("speed", value);
+    }
+
     internal nint Handle => _handle;
 
     public void Load(string path)
     {
+        // An audio mix from the previous file would reference tracks the new file may not have.
+        ClearAudioMix();
+
         if (Volatile.Read(ref _hasRenderer))
         {
             Command("loadfile", path, "replace");
@@ -80,6 +97,26 @@ public sealed unsafe class MpvPlayer : IDisposable
         {
             Interlocked.Exchange(ref _pendingLoad, path);
         }
+    }
+
+    public void SelectAudioTrack(int trackId)
+    {
+        ClearAudioMix();
+        SetString("aid", trackId.ToString(CultureInfo.InvariantCulture));
+    }
+
+    public void MixAudioTracks(IReadOnlyList<int> trackIds)
+    {
+        if (trackIds.Count < 2)
+        {
+            SelectAudioTrack(trackIds[0]);
+            return;
+        }
+
+        // For example "[aid1] [aid2] amix=inputs=2:normalize=0 [ao]". Without normalize=0,
+        // amix lowers every input's volume so the mix would be quieter than a single track.
+        string inputs = string.Join(" ", trackIds.Select(id => $"[aid{id}]"));
+        SetString("lavfi-complex", $"{inputs} amix=inputs={trackIds.Count}:normalize=0 [ao]");
     }
 
     public void Stop()
@@ -190,6 +227,41 @@ public sealed unsafe class MpvPlayer : IDisposable
         }
     }
 
+    private void ClearAudioMix()
+    {
+        SetString("lavfi-complex", "");
+    }
+
+    /// <summary>Reads the loaded file's audio tracks from mpv's "track-list" property.</summary>
+    private List<AudioTrack> ReadAudioTracks()
+    {
+        var tracks = new List<AudioTrack>();
+        int count = int.Parse(LibMpv.GetPropertyString(_handle, "track-list/count") ?? "0", CultureInfo.InvariantCulture);
+        for (int i = 0; i < count; i++)
+        {
+            string prefix = $"track-list/{i}/";
+            if (LibMpv.GetPropertyString(_handle, prefix + "type") != "audio")
+            {
+                continue;
+            }
+
+            int id = int.Parse(LibMpv.GetPropertyString(_handle, prefix + "id") ?? "0", CultureInfo.InvariantCulture);
+            tracks.Add(new AudioTrack(
+                id,
+                Title: LibMpv.GetPropertyString(_handle, prefix + "title"),
+                Language: LibMpv.GetPropertyString(_handle, prefix + "lang"),
+                Codec: LibMpv.GetPropertyString(_handle, prefix + "codec")));
+        }
+
+        return tracks;
+    }
+
+    private void SetString(string name, string value)
+    {
+        ThrowIfDisposed();
+        LibMpv.ThrowOnError(LibMpv.SetPropertyString(_handle, name, value), name);
+    }
+
     private void SetOption(string name, string value)
     {
         LibMpv.ThrowOnError(LibMpv.SetOptionString(_handle, name, value), $"option {name}");
@@ -282,6 +354,7 @@ public sealed unsafe class MpvPlayer : IDisposable
 
             case MpvEventId.FileLoaded:
                 FileLoaded?.Invoke();
+                AudioTracksChanged?.Invoke(ReadAudioTracks());
                 break;
 
             case MpvEventId.EndFile:
