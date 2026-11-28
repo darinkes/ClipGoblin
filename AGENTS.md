@@ -20,11 +20,30 @@ single executable.
 | 0 | Skeleton, AOT build, libmpv video spike | done |
 | 1 | Library: scan, thumbnails, games, search/sort, rename, delete | done |
 | 2 | Player: timeline, volume, audio tracks, shortcuts | done |
-| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | next |
+| 3 | Clip editor: in/out marks, lossless and NVENC export, presets | in progress |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | planned |
-| 5 | Polish and release: installer, SignPath signing, folder watcher | planned |
+| 5 | UI/UX round: review the whole app from the target group's view | planned |
+| 6 | Polish and release: installer, SignPath signing, folder watcher | planned |
 
-Release details for phase 5:
+UI/UX round (phase 5), once all main features exist:
+
+- **Target group:** PC gamers with an NVIDIA card who record with Instant
+  Replay. They are not video editors and want to get from "that was a
+  great moment" to a shared clip in under a minute; many recordings pile
+  up and eat disk space.
+- **Personas and journeys:** write short personas, then walk the key
+  journeys end to end: first start (finding the replays), finding a
+  moment, cutting a clip, uploading it, cleaning up old recordings.
+- **Review:** usability heuristics (feedback, wording, consistency, error
+  prevention and recovery), discoverability of features and shortcuts,
+  empty, loading and error states, first-run experience, keyboard and
+  mouse paths, accessibility (contrast, scaling, screen readers) and
+  layout from small windows to 4K.
+- **Validation:** screenshots of every screen, and ideally a few real
+  gamers trying the journeys while thinking aloud.
+- **Result:** a prioritised list of findings, fixed in small commits.
+
+Release details for phase 6:
 
 - **Installer:** Velopack `Setup.exe` (per-user install, Start menu entry,
   uninstaller) with auto-update from GitHub Releases, plus a portable zip
