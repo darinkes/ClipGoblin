@@ -27,11 +27,20 @@ public partial class App : Application
             };
             var window = new MainWindow();
             var dialogs = new AvaloniaDialogService(window);
-            var mediaLoader = new MediaLoader(services, new AvaloniaUiDispatcher());
-            var library = new LibraryViewModel(services, mediaLoader, dialogs);
+            var uiDispatcher = new AvaloniaUiDispatcher();
+            var mediaLoader = new MediaLoader(services, uiDispatcher);
+
+            // Without a configured YouTube client both stay hidden (account null, uploads null).
+            IYouTubeAccount? account = services.YouTubeAuthenticator is { } authenticator ? new YouTubeAccount(authenticator) : null;
+            var youTube = new YouTubeAccountViewModel(account, dialogs.OpenInBrowser);
+            UploadsViewModel? uploads = services.UploadQueue is { } queue
+                ? new UploadsViewModel(queue, uiDispatcher, dialogs.OpenInBrowser)
+                : null;
+
+            var library = new LibraryViewModel(services, mediaLoader, dialogs, youTube, uploads);
             var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 
-            window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs);
+            window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs, services.Settings);
             desktop.MainWindow = window;
 
             // Dispose mpv only after the window, and with it the GL render context, is gone.
@@ -39,10 +48,15 @@ public partial class App : Application
             {
                 mediaLoader.Stop();
                 player.Dispose();
+
+                // Stopping the queue keeps a running upload queued, so it continues on the next start.
+                // Blocking is acceptable here: the process is exiting.
+                services.UploadQueue?.DisposeAsync().AsTask().GetAwaiter().GetResult();
                 services.SaveSettings();
                 services.Dispose();
             };
 
+            services.UploadQueue?.Start();
             library.RefreshCommand.Execute(null);
         }
 

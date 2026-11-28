@@ -2,6 +2,7 @@ using System.Globalization;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core.Library;
 using ClipGoblin.Core.YouTube;
+using ClipGoblin.Tests.Fakes;
 
 namespace ClipGoblin.Tests;
 
@@ -53,7 +54,7 @@ public class UploadDialogViewModelTests
     public void Starts_with_the_game_as_tag_and_the_last_used_privacy()
     {
         // Arrange and act
-        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Private);
+        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Private, SignedIn());
 
         // Assert
         Assert.Equal("Fortnite", dialog.TagsText);
@@ -65,7 +66,7 @@ public class UploadDialogViewModelTests
     public void Tags_are_split_trimmed_and_deduplicated()
     {
         // Arrange
-        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted)
+        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted, SignedIn())
         {
             TagsText = "Fortnite,  victory royale , , fortnite,clutch",
         };
@@ -81,7 +82,7 @@ public class UploadDialogViewModelTests
     public void Invalid_input_blocks_the_upload_and_says_why()
     {
         // Arrange
-        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted);
+        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted, SignedIn());
 
         // Act
         dialog.Title = "   ";
@@ -95,7 +96,7 @@ public class UploadDialogViewModelTests
     public void Confirm_hands_over_the_trimmed_metadata()
     {
         // Arrange
-        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted)
+        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted, SignedIn())
         {
             Title = "  Clutch 1v4  ",
             Description = " GG ",
@@ -110,6 +111,23 @@ public class UploadDialogViewModelTests
         Assert.Equal("Clutch 1v4", confirmed?.Title);
         Assert.Equal("GG", confirmed?.Description);
         Assert.Equal(VideoPrivacy.Unlisted, confirmed?.Privacy);
+    }
+
+    [Fact]
+    public void Upload_waits_for_sign_in()
+    {
+        // Arrange
+        var account = new FakeYouTubeAccount();
+        var dialog = new UploadDialogViewModel(CreateRecording("Fortnite", RecordingKind.InstantReplay, null), VideoPrivacy.Unlisted, new YouTubeAccountViewModel(account, _ => { }));
+
+        // Act and assert
+        Assert.False(dialog.ConfirmCommand.CanExecute(null));
+        Assert.True(dialog.Account.SignInCommand.CanExecute(null));
+    }
+
+    private static YouTubeAccountViewModel SignedIn()
+    {
+        return new YouTubeAccountViewModel(new FakeYouTubeAccount { IsSignedIn = true }, _ => { });
     }
 
     private static Recording CreateRecording(string game, RecordingKind kind, string? label)

@@ -12,6 +12,15 @@ public partial class ExportClipWindow : Window
         InitializeComponent();
     }
 
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is ExportClipViewModel viewModel)
+        {
+            viewModel.CloseRequested += Close;
+        }
+    }
+
     /// <summary>Closing the dialog while exporting cancels the export, so no half-written clip stays behind.</summary>
     protected override void OnClosing(WindowClosingEventArgs e)
     {

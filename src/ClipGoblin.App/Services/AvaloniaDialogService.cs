@@ -31,6 +31,18 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         return ShowModalAsync(new ExportClipWindow { DataContext = exportClip });
     }
 
+    public async Task<bool> ShowUploadAsync(UploadDialogViewModel upload)
+    {
+        string? result = await ShowModalAsync(new UploadWindow { DataContext = upload });
+        return result is not null;
+    }
+
+    public void OpenInBrowser(Uri uri)
+    {
+        // Fire and forget: there is nothing useful to do if the browser can't be started.
+        _ = TopLevel.GetTopLevel(owner)?.Launcher.LaunchUriAsync(uri);
+    }
+
     public async Task<string?> PickFolderAsync(string title, string? startPath)
     {
         IStorageProvider storage = TopLevel.GetTopLevel(owner)!.StorageProvider;

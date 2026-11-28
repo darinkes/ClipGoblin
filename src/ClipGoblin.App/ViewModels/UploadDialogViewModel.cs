@@ -15,16 +15,22 @@ public sealed record PrivacyOption(VideoPrivacy Privacy, string Name, string Exp
 /// </summary>
 public sealed partial class UploadDialogViewModel : ObservableObject
 {
-    public UploadDialogViewModel(Recording recording, VideoPrivacy lastPrivacy)
+    public UploadDialogViewModel(Recording recording, VideoPrivacy lastPrivacy, YouTubeAccountViewModel account)
     {
         FilePath = recording.Path;
         Title = SuggestTitle(recording);
         TagsText = recording.Game == LibraryScanner.UnsortedGame ? "" : recording.Game;
         SelectedPrivacy = PrivacyOptions.First(option => option.Privacy == lastPrivacy);
+
+        // Uploading needs a signed-in account; the dialog offers signing in instead of failing later.
+        Account = account;
+        Account.PropertyChanged += (_, _) => ConfirmCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Raised when the user confirms; the metadata is valid at that point.</summary>
     public event Action<VideoMetadata>? Confirmed;
+
+    public YouTubeAccountViewModel Account { get; }
 
     public string FilePath { get; }
 
@@ -105,6 +111,6 @@ public sealed partial class UploadDialogViewModel : ObservableObject
 
     private bool CanConfirm()
     {
-        return ValidationError is null;
+        return Account.IsSignedIn && ValidationError is null;
     }
 }

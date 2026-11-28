@@ -30,17 +30,33 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Every recording found by the last scan, regardless of the current filter.</summary>
     private List<RecordingViewModel> _allRecordings = [];
 
-    public LibraryViewModel(AppServices services, MediaLoader mediaLoader, IDialogService dialogs)
+    public LibraryViewModel(
+        AppServices services,
+        MediaLoader mediaLoader,
+        IDialogService dialogs,
+        YouTubeAccountViewModel youTube,
+        UploadsViewModel? uploads)
     {
         _services = services;
         _mediaLoader = mediaLoader;
         _dialogs = dialogs;
+        YouTube = youTube;
+        Uploads = uploads;
         SelectedSort = SortOptions[0];
         SelectedRecordings.CollectionChanged += OnSelectionChanged;
     }
 
     /// <summary>Raised when the user wants to watch a recording.</summary>
     public event Action<RecordingViewModel>? PlayRequested;
+
+    /// <summary>Raised when the user wants to upload a recording to YouTube.</summary>
+    public event Action<RecordingViewModel>? UploadRequested;
+
+    /// <summary>The YouTube account area in the sidebar.</summary>
+    public YouTubeAccountViewModel YouTube { get; }
+
+    /// <summary>The upload list in the sidebar; null when YouTube isn't set up.</summary>
+    public UploadsViewModel? Uploads { get; }
 
     public ObservableCollection<GameGroupViewModel> Games { get; } = [];
 
@@ -127,6 +143,17 @@ public sealed partial class LibraryViewModel : ObservableObject
     private void Play()
     {
         PlayRequested?.Invoke(SelectedRecordings[0]);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUploadToYouTube))]
+    private void UploadToYouTube()
+    {
+        UploadRequested?.Invoke(SelectedRecordings[0]);
+    }
+
+    private bool CanUploadToYouTube()
+    {
+        return YouTube.IsAvailable && HasSingleSelection();
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
@@ -237,6 +264,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         RevealCommand.NotifyCanExecuteChanged();
         RenameCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
+        UploadToYouTubeCommand.NotifyCanExecuteChanged();
 
         if (SelectedRecordings.Count == 0)
         {

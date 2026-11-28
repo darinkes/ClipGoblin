@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ClipGoblin.App.ViewModels"
+        x:Class="ClipGoblin.App.Views.UploadWindow"
+        x:DataType="vm:UploadDialogViewModel"
+        Title="Upload to YouTube"
+        Width="560"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource PanelBrush}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="20" Spacing="8">
+    <StackPanel Spacing="2">
+      <TextBlock Text="Upload to YouTube" FontSize="18" FontWeight="Bold" />
+      <TextBlock Classes="muted" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+
+    <!-- Not signed in yet: offer it right here instead of failing later. -->
+    <Border Background="{StaticResource CardBrush}" CornerRadius="8" Padding="12,10"
+            IsVisible="{Binding !Account.IsSignedIn}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Content="Sign in with Google" Classes="accent" Command="{Binding Account.SignInCommand}"
+                  IsVisible="{Binding !Account.IsSigningIn}" />
+          <Button Content="Cancel" Command="{Binding Account.SignInCancelCommand}" IsVisible="{Binding Account.IsSigningIn}" />
+        </StackPanel>
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Account.StatusText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Account.ErrorText}" Foreground="OrangeRed" TextWrapping="Wrap"
+                     IsVisible="{Binding Account.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Margin="0,6,0,0">
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding TitleCounter}" VerticalAlignment="Bottom" />
+      <TextBlock Classes="label" Text="Title" Margin="0" />
+    </DockPanel>
+    <TextBox Text="{Binding Title}" />
+
+    <TextBlock Classes="label" Text="Description" />
+    <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" MaxHeight="160"
+             PlaceholderText="Optional" />
+
+    <TextBlock Classes="label" Text="Tags" />
+    <TextBox Text="{Binding TagsText}" PlaceholderText="Separate tags with commas" />
+
+    <TextBlock Classes="label" Text="Who can watch it" />
+    <ComboBox ItemsSource="{Binding PrivacyOptions}" SelectedItem="{Binding SelectedPrivacy}" HorizontalAlignment="Stretch">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:PrivacyOption">
+          <StackPanel Spacing="1">
+            <TextBlock Text="{Binding Name}" />
+            <TextBlock Classes="muted" Text="{Binding Explanation}" />
+          </StackPanel>
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+
+    <TextBlock Text="{Binding ValidationError}" Foreground="OrangeRed" TextWrapping="Wrap"
+               IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0"
+               Text="The upload runs in the background; you can keep using ClipGoblin. Progress shows under Uploads in the library." />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+      <Button Content="Upload" Classes="accent" IsDefault="True" Command="{Binding ConfirmCommand}" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

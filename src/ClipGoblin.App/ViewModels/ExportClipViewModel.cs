@@ -58,6 +58,17 @@ public sealed partial class ExportClipViewModel : ObservableObject
     /// <summary>Raised after a successful export with the path of the new clip.</summary>
     public event Action<string>? Exported;
 
+    /// <summary>Asks the view to close the dialog, e.g. to continue with the YouTube upload.</summary>
+    public event Action? CloseRequested;
+
+    /// <summary>Whether YouTube uploading is set up, so the dialog can offer it after the export.</summary>
+    public bool CanUploadToYouTube { get; init; }
+
+    /// <summary>True when the user chose "Upload to YouTube" after the export; the caller continues with it.</summary>
+    public bool IsUploadRequested { get; private set; }
+
+    public bool ShowUploadButton => CanUploadToYouTube && IsDone;
+
     public RecordingViewModel Recording { get; }
 
     public ClipRange Range { get; }
@@ -86,7 +97,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
     public partial string? KeyframeHint { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsDone))]
+    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsDone), nameof(ShowUploadButton))]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(RevealCommand))]
     public partial ExportState State { get; set; }
 
@@ -191,6 +202,14 @@ public sealed partial class ExportClipViewModel : ObservableObject
     private void Reveal()
     {
         FileActions.Reveal(OutputPath);
+    }
+
+    /// <summary>Closes this dialog and lets the caller open the upload dialog, so two dialogs never stack.</summary>
+    [RelayCommand]
+    private void UploadToYouTube()
+    {
+        IsUploadRequested = true;
+        CloseRequested?.Invoke();
     }
 
     private bool CanExport()

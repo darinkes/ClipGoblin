@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ClipGoblin.Core.YouTube;
 
 namespace ClipGoblin.Core;
 
@@ -13,6 +14,9 @@ public sealed class AppSettings
     public double Volume { get; set; } = 100;
 
     public bool Muted { get; set; }
+
+    /// <summary>Visibility of the last YouTube upload, offered again for the next one.</summary>
+    public VideoPrivacy UploadPrivacy { get; set; } = VideoPrivacy.Unlisted;
 }
 
 public static class SettingsStore
@@ -51,6 +55,9 @@ public static class SettingsStore
 }
 
 /// <summary>Source-generated serializer, so settings work with Native AOT (no reflection).</summary>
-[JsonSourceGenerationOptions(WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    UseStringEnumConverter = true)]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;

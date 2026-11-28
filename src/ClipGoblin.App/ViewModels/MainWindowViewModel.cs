@@ -1,25 +1,39 @@
 using ClipGoblin.App.Services;
+using ClipGoblin.Core;
 using ClipGoblin.Core.Clips;
+using ClipGoblin.Core.Library;
+using ClipGoblin.Core.YouTube;
 using ClipGoblin.Media.Export;
 using ClipGoblin.Media.Mpv;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ClipGoblin.App.ViewModels;
 
-/// <summary>Switches between the library and the player, and opens the export dialog for clips.</summary>
+/// <summary>
+/// Switches between the library and the player, and runs the flows that span both:
+/// exporting a clip and uploading a recording or clip to YouTube.
+/// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IClipExporter _exporter;
     private readonly IDialogService _dialogs;
+    private readonly AppSettings _settings;
 
-    public MainWindowViewModel(LibraryViewModel library, PlayerViewModel player, IClipExporter exporter, IDialogService dialogs)
+    public MainWindowViewModel(
+        LibraryViewModel library,
+        PlayerViewModel player,
+        IClipExporter exporter,
+        IDialogService dialogs,
+        AppSettings settings)
     {
         Library = library;
         Player = player;
         _exporter = exporter;
         _dialogs = dialogs;
+        _settings = settings;
 
         Library.PlayRequested += OpenPlayer;
+        Library.UploadRequested += recording => OnUploadRequested(recording.Model);
         Player.CloseRequested += () => IsPlayerOpen = false;
         Player.ExportClipRequested += OnExportClipRequested;
     }
@@ -44,17 +58,64 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // async void is unavoidable for an event handler; every failure is handled here.
         try
         {
-            var exportClip = new ExportClipViewModel(_exporter, recording, range, tracks, File.Exists);
+            var exportClip = new ExportClipViewModel(_exporter, recording, range, tracks, File.Exists)
+            {
+                CanUploadToYouTube = Library.YouTube.IsAvailable,
+            };
+            string? exportedPath = null;
 
             // The new clip lies in the replay folder, so a rescan shows it in the library.
-            exportClip.Exported += _ => Library.RefreshCommand.Execute(null);
+            exportClip.Exported += path =>
+            {
+                exportedPath = path;
+                Library.RefreshCommand.Execute(null);
+            };
 
             await exportClip.InitializeAsync();
             await _dialogs.ShowExportClipAsync(exportClip);
+
+            if (exportClip.IsUploadRequested && exportedPath is not null)
+            {
+                // The clip keeps the source's game, date and Highlight label, which make a good default title.
+                await RequestUploadAsync(recording.Model with { Path = exportedPath });
+            }
         }
         catch (Exception e) when (e is ClipExportException or MpvException or IOException or TimeoutException)
         {
             await _dialogs.ShowErrorAsync("Export not possible", e.Message);
+        }
+    }
+
+    private async void OnUploadRequested(Recording recording)
+    {
+        // async void is unavoidable for an event handler; RequestUploadAsync handles its own failures.
+        await RequestUploadAsync(recording);
+    }
+
+    /// <summary>Asks for title, visibility and so on, then queues the upload; it runs in the background.</summary>
+    private async Task RequestUploadAsync(Recording recording)
+    {
+        if (Library.Uploads is null)
+        {
+            return;
+        }
+
+        var upload = new UploadDialogViewModel(recording, _settings.UploadPrivacy, Library.YouTube);
+        bool confirmed = await _dialogs.ShowUploadAsync(upload);
+        if (!confirmed)
+        {
+            return;
+        }
+
+        VideoMetadata metadata = upload.CreateMetadata();
+        _settings.UploadPrivacy = metadata.Privacy;
+        try
+        {
+            Library.Uploads.Enqueue(recording.Path, metadata);
+        }
+        catch (ArgumentException e)
+        {
+            await _dialogs.ShowErrorAsync("Upload not possible", e.Message);
         }
     }
 }

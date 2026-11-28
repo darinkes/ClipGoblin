@@ -8,7 +8,7 @@ internal sealed class FakeYouTubeAccount : IYouTubeAccount
 {
     private TaskCompletionSource? _signIn;
 
-    public bool IsSignedIn { get; private set; }
+    public bool IsSignedIn { get; set; }
 
     public Uri? OpenedUri { get; private set; }
 

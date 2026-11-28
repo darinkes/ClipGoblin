@@ -58,6 +58,57 @@
           </StackPanel>
         </StackPanel>
 
+        <!-- YouTube: account and uploads. Hidden entirely when no YouTube client is configured. -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,0" Spacing="6" IsVisible="{Binding YouTube.IsAvailable}">
+          <TextBlock Classes="muted" Text="YouTube" />
+          <TextBlock Text="{Binding YouTube.StatusText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="OrangeRed" TextWrapping="Wrap" FontSize="12"
+                     IsVisible="{Binding YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Content="Sign in" Command="{Binding YouTube.SignInCommand}"
+                    IsVisible="{Binding !YouTube.IsSignedIn}" />
+            <Button Content="Cancel" Command="{Binding YouTube.SignInCancelCommand}"
+                    IsVisible="{Binding YouTube.IsSigningIn}" />
+            <Button Content="Sign out" Command="{Binding YouTube.SignOutCommand}"
+                    IsVisible="{Binding YouTube.IsSignedIn}" />
+          </StackPanel>
+
+          <!-- The outer panel switches the DataContext to the uploads; inside, bindings target UploadsViewModel. -->
+          <Panel DataContext="{Binding Uploads}" IsVisible="{Binding HasJobs, FallbackValue=False}">
+          <StackPanel x:DataType="vm:UploadsViewModel" Spacing="6" Margin="0,6,0,0">
+            <TextBlock Classes="muted" Text="{Binding HeaderText}" />
+            <ItemsControl ItemsSource="{Binding Jobs}" MaxHeight="220">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:UploadJobViewModel">
+                  <Border Background="{StaticResource CardBrush}" CornerRadius="6" Padding="8,6" Margin="0,0,0,4">
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                 ToolTip.Tip="{Binding Title}" />
+                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4" IsVisible="{Binding IsActive}" />
+                      <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Content="Open" FontSize="12" Padding="8,2" IsVisible="{Binding HasLink}"
+                                Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).OpenLinkCommand}"
+                                CommandParameter="{Binding}" ToolTip.Tip="Watch it on YouTube" />
+                        <Button Content="Retry" FontSize="12" Padding="8,2" IsVisible="{Binding CanRetry}"
+                                Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).RetryCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="Cancel" FontSize="12" Padding="8,2" IsVisible="{Binding IsActive}"
+                                Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).CancelCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="Remove" FontSize="12" Padding="8,2" IsVisible="{Binding CanRemove}"
+                                Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).RemoveCommand}"
+                                CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          </Panel>
+        </StackPanel>
+
         <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}" Background="Transparent" Margin="8,0">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:GameGroupViewModel">
@@ -95,6 +146,8 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
           <Button Content="▶ Play" Command="{Binding PlayCommand}" ToolTip.Tip="Enter" />
+          <Button Content="Upload to YouTube…" Command="{Binding UploadToYouTubeCommand}"
+                  IsVisible="{Binding YouTube.IsAvailable}" />
           <Button Content="Show in folder" Command="{Binding RevealCommand}" />
           <Button Content="Rename…" Command="{Binding RenameCommand}" ToolTip.Tip="F2" />
           <Button Content="🗑 Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Del" />
@@ -114,6 +167,8 @@
       <ListBox.ContextMenu>
         <ContextMenu>
           <MenuItem Header="Play" Command="{Binding PlayCommand}" InputGesture="Enter" />
+          <MenuItem Header="Upload to YouTube…" Command="{Binding UploadToYouTubeCommand}"
+                    IsVisible="{Binding YouTube.IsAvailable}" />
           <MenuItem Header="Show in folder" Command="{Binding RevealCommand}" />
           <MenuItem Header="Rename…" Command="{Binding RenameCommand}" InputGesture="F2" />
           <Separator />

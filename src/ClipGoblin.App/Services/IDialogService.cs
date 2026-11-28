@@ -18,4 +18,11 @@ public interface IDialogService
 
     /// <summary>Shows the "Export clip" dialog and returns when it is closed.</summary>
     Task ShowExportClipAsync(ExportClipViewModel exportClip);
+
+    /// <summary>Shows the "Upload to YouTube" dialog.</summary>
+    /// <returns>True if the user confirmed the upload.</returns>
+    Task<bool> ShowUploadAsync(UploadDialogViewModel upload);
+
+    /// <summary>Opens a web page in the user's default browser.</summary>
+    void OpenInBrowser(Uri uri);
 }
