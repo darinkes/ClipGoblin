@@ -29,6 +29,13 @@ public interface IUpdateService
     /// <exception cref="UpdateException">GitHub cannot be reached or answers with something unusable.</exception>
     Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The user asked to look for updates: checks even when automatic checks are turned off.
+    /// Still null for copies that cannot update themselves.
+    /// </summary>
+    /// <exception cref="UpdateException">GitHub cannot be reached or answers with something unusable.</exception>
+    Task<AvailableUpdate?> CheckNowAsync(CancellationToken cancellationToken);
+
     /// <summary>Downloads the update in the background; <paramref name="progress"/> gets 0 to 100.</summary>
     /// <exception cref="UpdateException">The download failed.</exception>
     Task DownloadAsync(AvailableUpdate update, IProgress<int>? progress, CancellationToken cancellationToken);
@@ -77,10 +84,15 @@ public sealed class VelopackUpdateService : IUpdateService
         ?? typeof(VelopackUpdateService).Assembly.GetName().Version?.ToString(3)
         ?? "0.0.0";
 
-    public async Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken)
+    public Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken)
     {
-        // The user turned the check off: no request to GitHub at all.
-        if (_manager is null || !_manager.IsInstalled || !_isCheckEnabled())
+        // The user turned automatic checks off: no request to GitHub at all.
+        return _isCheckEnabled() ? CheckNowAsync(cancellationToken) : Task.FromResult<AvailableUpdate?>(null);
+    }
+
+    public async Task<AvailableUpdate?> CheckNowAsync(CancellationToken cancellationToken)
+    {
+        if (_manager is null || !_manager.IsInstalled)
         {
             return null;
         }

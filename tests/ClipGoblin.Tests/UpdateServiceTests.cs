@@ -14,11 +14,46 @@ public class UpdateServiceTests
         var source = new RecordingSource();
         var service = new VelopackUpdateService(source, isCheckEnabled: () => true);
 
-        AvailableUpdate? update = await service.CheckAsync(CancellationToken.None);
+        AvailableUpdate? automatic = await service.CheckAsync(CancellationToken.None);
+        AvailableUpdate? manual = await service.CheckNowAsync(CancellationToken.None);
 
         Assert.False(service.CanUpdate);
-        Assert.Null(update);
+        Assert.Null(automatic);
+        Assert.Null(manual);
         Assert.Equal(0, source.Requests);
+    }
+
+    [Fact]
+    public async Task Turned_off_check_reads_the_setting_and_asks_nobody()
+    {
+        var source = new RecordingSource();
+        int settingReads = 0;
+        var service = new VelopackUpdateService(source, isCheckEnabled: () =>
+        {
+            settingReads++;
+            return false;
+        });
+
+        AvailableUpdate? update = await service.CheckAsync(CancellationToken.None);
+
+        Assert.Null(update);
+        Assert.Equal(1, settingReads);
+        Assert.Equal(0, source.Requests);
+    }
+
+    [Fact]
+    public async Task Manual_check_ignores_the_setting()
+    {
+        int settingReads = 0;
+        var service = new VelopackUpdateService(new RecordingSource(), isCheckEnabled: () =>
+        {
+            settingReads++;
+            return false;
+        });
+
+        await service.CheckNowAsync(CancellationToken.None);
+
+        Assert.Equal(0, settingReads);
     }
 
     [Fact]
