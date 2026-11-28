@@ -32,6 +32,9 @@
     <KeyBinding Gesture="F11" Command="{Binding ToggleFullScreenCommand}" />
     <KeyBinding Gesture="F1" Command="{Binding ToggleHelpCommand}" />
     <KeyBinding Gesture="H" Command="{Binding ToggleHelpCommand}" />
+    <KeyBinding Gesture="I" Command="{Binding Marks.SetInCommand}" />
+    <KeyBinding Gesture="O" Command="{Binding Marks.SetOutCommand}" />
+    <KeyBinding Gesture="X" Command="{Binding Marks.ClearCommand}" />
   </UserControl.KeyBindings>
 
   <UserControl.Styles>
@@ -96,8 +99,30 @@
           <Button Classes="icon" Content="⛶" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="Full screen (F, double-click)" />
         </StackPanel>
 
-        <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}" VerticalAlignment="Center" />
+        <!-- The marked clip range is drawn as a band just below the slider track. The margin matches
+             Fluent's thumb radius, so the band lines up with the track. -->
+        <Panel VerticalAlignment="Center">
+          <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}" />
+          <controls:ClipRangeBar Height="4" Margin="10,0,10,4" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                                 Duration="{Binding Duration}" Start="{Binding Marks.Start}" End="{Binding Marks.End}"
+                                 IsActive="{Binding Marks.HasMarks}" Fill="{StaticResource ClipBlueBrush}" />
+        </Panel>
       </DockPanel>
+    </Border>
+
+    <!-- Clip marks, above the transport bar. -->
+    <Border DockPanel.Dock="Bottom" Padding="12,6" Background="{StaticResource WindowBackgroundBrush}"
+            IsVisible="{Binding !IsFullScreen}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="[ In" Command="{Binding Marks.SetInCommand}" ToolTip.Tip="Set clip start at the current position (I)" />
+        <Button Content="Out ]" Command="{Binding Marks.SetOutCommand}" ToolTip.Tip="Set clip end at the current position (O)" />
+        <Button Content="Clear" Command="{Binding Marks.ClearCommand}" IsVisible="{Binding Marks.HasMarks}"
+                ToolTip.Tip="Remove both marks (X)" />
+        <TextBlock Text="{Binding Marks.RangeText}" VerticalAlignment="Center" Foreground="{StaticResource ClipBlueBrush}"
+                   FontFamily="Consolas, monospace" />
+        <TextBlock Classes="muted" Text="Press I and O to mark a clip" VerticalAlignment="Center"
+                   IsVisible="{Binding !Marks.HasMarks}" />
+      </StackPanel>
     </Border>
 
     <Panel Background="Black">
@@ -111,7 +136,11 @@
               HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Spacing="10">
           <TextBlock Text="Keyboard shortcuts" FontSize="18" FontWeight="Bold" Foreground="{StaticResource GoblinGreenBrush}" />
-          <Grid ColumnDefinitions="Auto,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <Grid ColumnDefinitions="Auto,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="12" Classes="key" Text="I / O" />
+            <TextBlock Grid.Row="12" Grid.Column="2" Text="Mark clip start / end" />
+            <TextBlock Grid.Row="13" Classes="key" Text="X" />
+            <TextBlock Grid.Row="13" Grid.Column="2" Text="Clear clip marks" />
             <TextBlock Grid.Row="0" Classes="key" Text="Space / K" />
             <TextBlock Grid.Row="0" Grid.Column="2" Text="Play / pause" />
             <TextBlock Grid.Row="1" Classes="key" Text="← / →" />

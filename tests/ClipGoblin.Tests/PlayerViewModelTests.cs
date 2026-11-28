@@ -225,6 +225,23 @@ public class PlayerViewModelTests
     }
 
     [Fact]
+    public void Opening_another_recording_clears_the_clip_marks()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        List<RecordingViewModel> playlist = CreatePlaylist("a.mp4", "b.mp4");
+        viewModel.Open(playlist, 0);
+        _player.RaisePositionChanged(4);
+        viewModel.Marks.SetInCommand.Execute(null);
+
+        // Act
+        viewModel.NextCommand.Execute(null);
+
+        // Assert
+        Assert.False(viewModel.Marks.HasMarks);
+    }
+
+    [Fact]
     public void Moving_the_timeline_seeks()
     {
         // Arrange

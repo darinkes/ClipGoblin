@@ -44,12 +44,16 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Volume = Math.Clamp(settings.Volume, 0, 100);
         IsMuted = settings.Muted;
         Speed = 1;
+        Marks = new ClipMarksViewModel(() => Position, () => Duration);
     }
 
     /// <summary>Raised when the user wants to go back to the library.</summary>
     public event Action? CloseRequested;
 
     public IMediaPlayer Player { get; }
+
+    /// <summary>In and out marks for cutting a clip from the current recording.</summary>
+    public ClipMarksViewModel Marks { get; }
 
     public ObservableCollection<AudioTrackOption> AudioTracks { get; } = [];
 
@@ -290,6 +294,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         // Only reset the display: a seek here would target the previous (or no) file.
         SetPositionWithoutSeeking(0);
         Duration = Current.Info?.DurationSeconds ?? 0;
+        Marks.Reset();
         AudioTracks.Clear();
         SelectedAudioTrack = null;
         OnPropertyChanged(nameof(Title));
@@ -329,6 +334,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     partial void OnSpeedChanged(double value)
     {
         Player.Speed = value;
+    }
+
+    partial void OnDurationChanged(double value)
+    {
+        Marks.NotifyDurationChanged();
     }
 
     partial void OnSelectedAudioTrackChanged(AudioTrackOption? value)
