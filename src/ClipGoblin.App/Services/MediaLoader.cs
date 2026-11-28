@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using Avalonia.Media.Imaging;
+using ClipGoblin.App.ViewModels;
+using ClipGoblin.Core.Library;
+using ClipGoblin.Media.Ffmpeg;
+
+namespace ClipGoblin.App.Services;
+
+/// <summary>
+/// Fills in <see cref="RecordingViewModel.Info"/> and <see cref="RecordingViewModel.Thumbnail"/> in the background.
+/// ffprobe results come from the database while the file is unchanged; thumbnails are cached as JPEG files.
+/// </summary>
+public sealed class MediaLoader(AppServices services, IUiDispatcher uiDispatcher)
+{
+    /// <summary>Generated thumbnail width; sharp on 256 px cards up to 150 % display scaling.</summary>
+    private const int ThumbnailWidth = 480;
+
+    /// <summary>Width the thumbnail is decoded to in memory.</summary>
+    private const int DecodeWidth = 384;
+
+    private const int MaxParallelJobs = 3;
+
+    private CancellationTokenSource? _cancellation;
+
+    /// <summary>Loads everything for <paramref name="items"/> in order, cancelling the previous run.</summary>
+    public void Start(IReadOnlyList<RecordingViewModel> items)
+    {
+        Stop();
+        var cancellation = new CancellationTokenSource();
+        _cancellation = cancellation;
+
+        RecordingViewModel[] snapshot = [.. items];
+        _ = Task.Run(() => LoadAllAsync(snapshot, cancellation.Token));
+    }
+
+    public void Stop()
+    {
+        _cancellation?.Cancel();
+        _cancellation = null;
+    }
+
+    /// <summary>Reloads a single item, e.g. after a rename.</summary>
+    public Task ReloadAsync(RecordingViewModel item)
+    {
+        return Task.Run(() => LoadAsync(item, CancellationToken.None));
+    }
+
+    private async Task LoadAllAsync(RecordingViewModel[] items, CancellationToken cancellationToken)
+    {
+        var options = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = MaxParallelJobs,
+            CancellationToken = cancellationToken,
+        };
+
+        try
+        {
+            await Parallel.ForEachAsync(items, options, async (item, token) => await LoadAsync(item, token));
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer scan replaced this run.
+        }
+    }
+
+    private async Task LoadAsync(RecordingViewModel item, CancellationToken cancellationToken)
+    {
+        Recording recording = item.Model;
+        try
+        {
+            MediaInfo info = await GetMediaInfoAsync(recording, cancellationToken);
+            uiDispatcher.Post(() => item.Info = info);
+
+            string thumbnailPath = GetThumbnailPath(recording);
+            if (!File.Exists(thumbnailPath))
+            {
+                // Replays tend to end on the action, so take a frame from the middle rather than the start.
+                double position = info.DurationSeconds * 0.5;
+                await services.Ffmpeg.CreateThumbnailAsync(recording.Path, thumbnailPath, position, ThumbnailWidth, cancellationToken);
+            }
+
+            Bitmap thumbnail = DecodeThumbnail(thumbnailPath);
+            uiDispatcher.Post(() => ApplyThumbnail(item, recording, thumbnail));
+        }
+        catch (Exception e) when (e is FfmpegException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // A broken or locked file must not stop the rest of the library from loading.
+            Trace.WriteLine($"ClipGoblin: loading {recording.Path} failed: {e.Message}");
+        }
+    }
+
+    private async Task<MediaInfo> GetMediaInfoAsync(Recording recording, CancellationToken cancellationToken)
+    {
+        MediaInfo? cached = services.Database.TryGetMediaInfo(recording);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        MediaInfo info = await services.Ffmpeg.ProbeAsync(recording.Path, cancellationToken);
+        services.Database.SaveMediaInfo(recording, info);
+        return info;
+    }
+
+    private static Bitmap DecodeThumbnail(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        return Bitmap.DecodeToWidth(stream, DecodeWidth);
+    }
+
+    private static void ApplyThumbnail(RecordingViewModel item, Recording loadedRecording, Bitmap thumbnail)
+    {
+        // The item may have been renamed meanwhile; only apply the thumbnail if it's still the same file.
+        if (ReferenceEquals(item.Model, loadedRecording))
+        {
+            item.Thumbnail = thumbnail;
+        }
+        else
+        {
+            thumbnail.Dispose();
+        }
+    }
+
+    /// <summary>The cache file name is a hash of path, size and modification time, so changed files get new thumbnails.</summary>
+    private string GetThumbnailPath(Recording recording)
+    {
+        string key = $"{recording.Path.ToUpperInvariant()}|{recording.SizeBytes}|{recording.ModifiedUtc.Ticks}";
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
+        string fileName = Convert.ToHexStringLower(hash.AsSpan(0, 16)) + ".jpg";
+        return Path.Combine(services.Paths.ThumbnailDirectory, fileName);
+    }
+}
