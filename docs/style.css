@@ -12,7 +12,7 @@
   --green-dark: #5fae2a;
   --gold: #ffd84a;
   --radius: 16px;
-  --max-width: 1080px;
+  --max-width: 1200px;
   color-scheme: dark;
 }
 
@@ -115,9 +115,9 @@ a:hover {
 
 .hero .container {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
-  gap: 48px;
+  gap: 56px;
 }
 
 .hero h1 {
@@ -139,10 +139,29 @@ a:hover {
   color: var(--gold);
 }
 
-.hero-art {
-  justify-self: center;
-  width: min(360px, 80vw);
-  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.45));
+/* The app screenshot as the hero image, with the goblin peeking over its corner. */
+.hero-shot {
+  position: relative;
+  margin: 0;
+}
+
+.hero-shot-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(155, 225, 93, 0.08);
+}
+
+.hero-badge {
+  position: absolute;
+  left: -36px;
+  bottom: -36px;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
 }
 
 .actions {
@@ -184,26 +203,6 @@ a:hover {
   margin: 14px 0 0;
   color: var(--text-muted);
   font-size: 14px;
-}
-
-.screenshot {
-  margin: 0 0 24px;
-}
-
-.screenshot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-}
-
-.screenshot figcaption {
-  margin-top: 12px;
-  color: var(--text-muted);
-  font-size: 14px;
-  text-align: center;
 }
 
 /* Sections */
@@ -406,19 +405,24 @@ section h2 {
     padding-top: 24px;
   }
 
-  .hero .container {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  .hero-art {
-    grid-row: 1;
-    width: min(220px, 60vw);
+  .hero-badge {
+    left: -12px;
+    bottom: -24px;
+    width: 72px;
+    height: 72px;
   }
 
   .privacy-panel {
     grid-template-columns: 1fr;
     padding: 24px;
+  }
+}
+
+/* Text above the screenshot once the two columns get too narrow for it. */
+@media (max-width: 960px) {
+  .hero .container {
+    grid-template-columns: 1fr;
+    gap: 40px;
   }
 }
 
