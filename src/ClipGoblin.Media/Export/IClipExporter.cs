@@ -25,8 +25,8 @@ public interface IClipExporter
 }
 
 /// <summary>Which encoders are available.</summary>
-/// <param name="HardwareH264">NVENC: fast, needs an NVIDIA GPU.</param>
-/// <param name="SoftwareH264">OpenH264: works everywhere, but slow and lower quality.</param>
+/// <param name="HardwareH264">A GPU encoder (NVIDIA NVENC, AMD AMF or Intel Quick Sync): fast.</param>
+/// <param name="SoftwareH264">Windows' Media Foundation encoder: works without a suitable GPU, but slower.</param>
 public sealed record ExportCapabilities(bool HardwareH264, bool SoftwareH264)
 {
     /// <summary>Whether <paramref name="preset"/> can be exported at all; the single source of truth for the UI.</summary>
