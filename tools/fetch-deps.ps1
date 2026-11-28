@@ -1,13 +1,12 @@
 <#
 .SYNOPSIS
-    Downloads the native runtime dependencies of ClipGoblin (LGPL builds only):
-      - ffmpeg.exe / ffprobe.exe  (BtbN/FFmpeg-Builds, win64-lgpl, latest release branch)
-      - libmpv-2.dll              (zhongfly/mpv-winbuild, mpv-dev-lgpl-x86_64)
+    Downloads the native runtime dependency of ClipGoblin (LGPL build only):
+      - libmpv-2.dll  (zhongfly/mpv-winbuild, mpv-dev-lgpl-x86_64; ffmpeg is linked in statically)
+      - its license   (LGPL text from the mpv repository)
     into deps/win-x64/. Re-run with -Force to update.
 #>
 [CmdletBinding()]
 param(
-    [string]$FfmpegMajor = '9.1',
     [switch]$Force
 )
 
@@ -40,25 +39,19 @@ function Save-AndExtract($asset, [string]$name) {
 
 New-Item -ItemType Directory -Force $outDir, $tmpDir | Out-Null
 try {
-    $ffmpegDone = (Test-Path "$outDir/ffmpeg.exe") -and (Test-Path "$outDir/ffprobe.exe")
-    if ($Force -or -not $ffmpegDone) {
-        Write-Host "ffmpeg $FfmpegMajor (LGPL)"
-        $pattern = "^ffmpeg-n$([regex]::Escape($FfmpegMajor))-latest-win64-lgpl-$([regex]::Escape($FfmpegMajor))\.zip$"
-        $dir = Save-AndExtract (Get-ReleaseAsset 'BtbN/FFmpeg-Builds' $pattern) 'ffmpeg'
-        foreach ($exe in 'ffmpeg.exe', 'ffprobe.exe') {
-            Get-ChildItem $dir -Recurse -Filter $exe | Select-Object -First 1 | Copy-Item -Destination $outDir -Force
-        }
-        Get-ChildItem $dir -Recurse -Filter 'LICENSE*' | Select-Object -First 1 |
-            Copy-Item -Destination (Join-Path $outDir 'LICENSE.ffmpeg.txt') -Force
-    } else { Write-Host 'ffmpeg already present (use -Force to update)' }
-
     if ($Force -or -not (Test-Path "$outDir/libmpv-2.dll")) {
         Write-Host 'libmpv (LGPL)'
         $dir = Save-AndExtract (Get-ReleaseAsset 'zhongfly/mpv-winbuild' '^mpv-dev-lgpl-x86_64-\d') 'mpv'
         Get-ChildItem $dir -Recurse -Filter 'libmpv-2.dll' | Select-Object -First 1 | Copy-Item -Destination $outDir -Force
     } else { Write-Host 'libmpv already present (use -Force to update)' }
 
-    foreach ($f in 'ffmpeg.exe', 'ffprobe.exe', 'libmpv-2.dll') {
+    $license = Join-Path $outDir 'LICENSE.libmpv.txt'
+    if ($Force -or -not (Test-Path $license)) {
+        Write-Host 'libmpv license'
+        Invoke-WebRequest -Headers $headers -Uri 'https://raw.githubusercontent.com/mpv-player/mpv/master/LICENSE.LGPL' -OutFile $license
+    }
+
+    foreach ($f in 'libmpv-2.dll', 'LICENSE.libmpv.txt') {
         if (-not (Test-Path "$outDir/$f")) { throw "$f missing after download" }
     }
     Write-Host "Done -> $outDir"

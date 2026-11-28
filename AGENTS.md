@@ -38,9 +38,9 @@ Release details for phase 5:
 - **CommunityToolkit.Mvvm 8.4** — `[ObservableProperty]` partial properties,
   `[RelayCommand]`
 - **libmpv** (LGPL build) for playback, rendered into an `OpenGlControlBase`
-  through the mpv render API (ANGLE / D3D11 on Windows)
-- **ffmpeg / ffprobe** (LGPL builds) as external processes for probing,
-  thumbnails and, later, clip export
+  through the mpv render API (ANGLE / D3D11 on Windows). A headless mpv
+  instance also probes files and writes thumbnails, so ffmpeg is not shipped
+  separately: it is linked into libmpv
 - **SQLite** (`Microsoft.Data.Sqlite`) for the media-info cache, later tags
   and favorites; settings as JSON via a source-generated serializer
 - **xUnit v3** on the Microsoft Testing Platform (see `global.json`)
@@ -61,9 +61,9 @@ src/
                          library scanner, SQLite database, settings,
                          platform file actions (Recycle Bin, reveal, rename)
   ClipGoblin.Media/      No UI. libmpv interop + MpvPlayer/MpvGlRenderer,
-                         ffmpeg/ffprobe wrapper
+                         MpvMediaTools (headless probe and thumbnails)
 tests/ClipGoblin.Tests/  xUnit v3 tests for Core and Media
-tools/                   fetch-deps.ps1 (ffmpeg + libmpv), publish.ps1 (AOT)
+tools/                   fetch-deps.ps1 (libmpv), publish.ps1 (AOT)
 assets/icon/             App icon (SVG master, PNG, ICO)
 ```
 
@@ -73,7 +73,7 @@ reference Avalonia.
 ## Commands
 
 ```powershell
-./tools/fetch-deps.ps1                     # once: ffmpeg + libmpv into deps/ (git-ignored)
+./tools/fetch-deps.ps1                     # once: libmpv into deps/ (git-ignored)
 dotnet build                               # must stay at 0 warnings
 dotnet test
 dotnet run --project src/ClipGoblin.App

@@ -1,6 +1,6 @@
 namespace ClipGoblin.Core.Library;
 
-/// <summary>Technical facts about a video, read with ffprobe.</summary>
+/// <summary>Technical facts about a video, read from its container.</summary>
 public sealed record MediaInfo(
     double DurationSeconds,
     int Width,

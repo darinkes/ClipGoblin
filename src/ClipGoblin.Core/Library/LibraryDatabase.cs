@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 namespace ClipGoblin.Core.Library;
 
 /// <summary>
-/// Local SQLite store. For now it caches ffprobe results; tags and favorites will live here later.
+/// Local SQLite store. For now it caches probe results; tags and favorites will live here later.
 /// A cached entry is only valid while the file's size and modification time are unchanged.
 /// Thread-safe: all access goes through one connection guarded by a lock.
 /// </summary>

@@ -27,9 +27,9 @@
     <AvaloniaResource Include="..\..\assets\icon\clipgoblin-256.png" Link="Assets\clipgoblin-256.png" />
   </ItemGroup>
 
-  <!-- Native runtime deps (ffmpeg, ffprobe, libmpv) fetched by tools/fetch-deps.ps1 -->
+  <!-- Native runtime deps fetched by tools/fetch-deps.ps1; listed by name so leftovers in deps/ are not shipped -->
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-    <None Include="..\..\deps\win-x64\*" Link="%(Filename)%(Extension)"
+    <None Include="..\..\deps\win-x64\libmpv-2.dll;..\..\deps\win-x64\LICENSE.libmpv.txt" Link="%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Target Name="CheckNativeDeps" BeforeTargets="Build" Condition="$([MSBuild]::IsOSPlatform('Windows')) And !Exists('..\..\deps\win-x64\libmpv-2.dll')">

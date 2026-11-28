@@ -5,7 +5,7 @@ namespace ClipGoblin.Media.Mpv;
 
 /// <summary>
 /// Probes videos and writes thumbnails with a headless libmpv instance, so the app does not need
-/// to ship ffmpeg.exe and ffprobe.exe next to libmpv (which already contains ffmpeg).
+/// to ship ffmpeg.exe and ffprobe.exe: libmpv already contains ffmpeg.
 /// </summary>
 public sealed class MpvMediaTools
 {

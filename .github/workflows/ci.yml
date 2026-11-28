@@ -25,7 +25,7 @@ jobs:
           path: deps
           key: deps-win-x64-${{ hashFiles('tools/fetch-deps.ps1') }}
 
-      - name: Fetch ffmpeg + libmpv
+      - name: Fetch libmpv
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
