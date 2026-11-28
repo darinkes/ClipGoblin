@@ -136,7 +136,8 @@
               <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Summary}"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
-                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding Name}" />
               </DockPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>

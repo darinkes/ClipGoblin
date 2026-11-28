@@ -26,9 +26,11 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
     {
         get
         {
-            if (Model.Label is not null)
+            // A clip's label is technical ("Clip 0m04s-0m07s"); its badge and duration already say what it is.
+            bool hasUsefulLabel = Model.Label is not null && Model.Kind != RecordingKind.Clip;
+            if (hasUsefulLabel)
             {
-                return Model.Label;
+                return Model.Label!;
             }
 
             if (Model.Game == LibraryScanner.UnsortedGame)
