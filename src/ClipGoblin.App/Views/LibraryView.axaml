@@ -93,6 +93,21 @@
                      Foreground="{StaticResource GoblinGreenBrush}" />
         </StackPanel>
 
+        <!-- Version and updates, the lowest section. Portable copies can't update; they get a link instead. -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="16,0,16,12" Spacing="4"
+                    DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
+                    IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+          <TextBlock Classes="muted" Text="{Binding VersionText}" />
+          <StackPanel Spacing="4" IsVisible="{Binding CanUpdate}">
+            <CheckBox Content="Check for updates at startup" IsChecked="{Binding CheckAtStartup}" />
+            <Button Classes="subtle" Content="Check now" Command="{Binding CheckNowCommand}" Padding="6,2" />
+            <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap"
+                       IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <Button Classes="subtle" Content="New versions on GitHub" Command="{Binding OpenReleasesPageCommand}"
+                  Padding="6,2" IsVisible="{Binding !CanUpdate}" />
+        </StackPanel>
+
         <StackPanel DockPanel.Dock="Bottom" Margin="16,12" Spacing="6">
           <TextBlock Classes="muted" Text="Replay folder" />
           <TextBlock Text="{Binding Folder.Path, FallbackValue=''}" TextTrimming="PathSegmentEllipsis"
@@ -168,6 +183,32 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- A newer version: nothing is downloaded until the user clicks "Download and restart". -->
+    <Border DockPanel.Dock="Top" Padding="16,8" Background="{StaticResource RaisedBrush}"
+            BorderBrush="{StaticResource GoblinGreenBrush}" BorderThickness="0,0,0,2"
+            DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
+            IsVisible="{Binding IsUpdateAvailable, FallbackValue=False}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Classes="accent" Command="{Binding DownloadAndRestartCommand}">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="ArrowDownload" />
+              <TextBlock Text="Download and restart" />
+            </StackPanel>
+          </Button>
+          <Button Classes="subtle" Content="Later" Command="{Binding LaterCommand}" />
+        </StackPanel>
+        <StackPanel Classes="iconText">
+          <ic:SymbolIcon Symbol="Gift" Foreground="{StaticResource TreasureGoldBrush}" />
+          <TextBlock Text="{Binding AvailableText}" FontWeight="SemiBold" />
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding DownloadProgress}" Width="140" Height="4"
+                       IsVisible="{Binding DownloadAndRestartCommand.IsRunning}" />
+          <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource DangerBrush}"
+                     IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
       </DockPanel>
     </Border>
 

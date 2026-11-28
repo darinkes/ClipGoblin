@@ -80,6 +80,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     /// <summary>The upload list in the sidebar; null when YouTube isn't set up.</summary>
     public UploadsViewModel? Uploads { get; }
 
+    /// <summary>Update banner and the update section in the sidebar; null hides both.</summary>
+    public UpdateViewModel? Updates { get; init; }
+
     public ObservableCollection<GameGroupViewModel> Games { get; } = [];
 
     /// <summary>The recordings currently shown, after filtering and sorting.</summary>

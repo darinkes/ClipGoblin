@@ -6,6 +6,7 @@ using ClipGoblin.App.Services;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.App.Views;
 using ClipGoblin.Core;
+using ClipGoblin.Core.Updates;
 using ClipGoblin.Media.Mpv;
 
 namespace ClipGoblin.App;
@@ -41,7 +42,14 @@ public partial class App : Application
                 ? new UploadsViewModel(queue, uiDispatcher, dialogs.OpenInBrowser)
                 : null;
 
-            var library = new LibraryViewModel(services, mediaLoader, dialogs, uiDispatcher, youTube, uploads);
+            // The service reads the setting before every automatic check, so turning it off takes effect at once.
+            var updateService = new VelopackUpdateService(() => services.Settings.CheckForUpdates);
+            var updates = new UpdateViewModel(updateService, services.Settings, services.SaveSettings, dialogs.OpenInBrowser);
+
+            var library = new LibraryViewModel(services, mediaLoader, dialogs, uiDispatcher, youTube, uploads)
+            {
+                Updates = updates,
+            };
             var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 
             window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs, services.Settings);
@@ -63,6 +71,7 @@ public partial class App : Application
 
             services.UploadQueue?.Start();
             library.RefreshCommand.Execute(null);
+            _ = updates.CheckAtStartupAsync();
         }
 
         base.OnFrameworkInitializationCompleted();
