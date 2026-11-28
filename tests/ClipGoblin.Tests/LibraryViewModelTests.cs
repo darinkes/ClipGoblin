@@ -10,6 +10,7 @@ public sealed class LibraryViewModelTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("clipgoblin-library").FullName;
     private readonly AppServices _services;
+    private readonly List<LibraryViewModel> _libraries = [];
 
     public LibraryViewModelTests()
     {
@@ -22,6 +23,13 @@ public sealed class LibraryViewModelTests : IDisposable
 
     public void Dispose()
     {
+        // Thumbnails keep loading in the background after a refresh and use the database;
+        // deleting the folder under them fails, so wait until every library is done.
+        foreach (LibraryViewModel library in _libraries)
+        {
+            SpinWait.SpinUntil(() => !library.IsLoadingMedia, TimeSpan.FromSeconds(30));
+        }
+
         _services.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(_root, recursive: true);
@@ -151,7 +159,9 @@ public sealed class LibraryViewModelTests : IDisposable
     {
         var mediaLoader = new MediaLoader(_services, new InlineUiDispatcher());
         var youTube = new YouTubeAccountViewModel(account: null, _ => { });
-        return new LibraryViewModel(_services, mediaLoader, new NoDialogs(), youTube, uploads: null);
+        var library = new LibraryViewModel(_services, mediaLoader, new NoDialogs(), youTube, uploads: null);
+        _libraries.Add(library);
+        return library;
     }
 
     private void CreateVideo(string relativePath, int sizeBytes = 16)
