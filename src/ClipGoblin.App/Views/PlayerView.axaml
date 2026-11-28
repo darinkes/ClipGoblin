@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ClipGoblin.App.ViewModels"
              xmlns:controls="using:ClipGoblin.App.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="ClipGoblin.App.Views.PlayerView"
              x:DataType="vm:PlayerViewModel"
              Focusable="True">
@@ -39,9 +40,16 @@
   </UserControl.KeyBindings>
 
   <UserControl.Styles>
-    <Style Selector="Button.icon">
+    <!-- Icon buttons: square, icon centred. Each one has an AutomationProperties.Name for screen readers. -->
+    <Style Selector=":is(Button).icon">
       <Setter Property="MinWidth" Value="36" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="6" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ic|SymbolIcon">
+      <Setter Property="FontSize" Value="18" />
     </Style>
     <Style Selector="TextBlock.key">
       <Setter Property="FontFamily" Value="Consolas, monospace" />
@@ -54,13 +62,26 @@
     <Border DockPanel.Dock="Top" Padding="12,8" Background="{StaticResource PanelBrush}"
             IsVisible="{Binding !IsFullScreen}">
       <DockPanel>
-        <Button DockPanel.Dock="Left" Content="← Library" Command="{Binding CloseCommand}"
-                ToolTip.Tip="Back to the library (Esc)" Margin="0,0,12,0" />
+        <Button DockPanel.Dock="Left" Command="{Binding CloseCommand}" ToolTip.Tip="Back to the library (Esc)" Margin="0,0,12,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ic:SymbolIcon Symbol="ArrowLeft" FontSize="16" />
+            <TextBlock Text="Library" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
           <TextBlock Classes="muted" Text="{Binding PlaylistText}" VerticalAlignment="Center" Margin="0,0,4,0" />
-          <Button Classes="icon" Content="⏮" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous recording (Page Up)" />
-          <Button Classes="icon" Content="⏭" Command="{Binding NextCommand}" ToolTip.Tip="Next recording (Page Down)" />
-          <Button Classes="icon" Content="?" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="Keyboard shortcuts (F1)" />
+          <Button Classes="icon" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous recording (Page Up)"
+                  AutomationProperties.Name="Previous recording">
+            <ic:SymbolIcon Symbol="Previous" />
+          </Button>
+          <Button Classes="icon" Command="{Binding NextCommand}" ToolTip.Tip="Next recording (Page Down)"
+                  AutomationProperties.Name="Next recording">
+            <ic:SymbolIcon Symbol="Next" />
+          </Button>
+          <Button Classes="icon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="Keyboard shortcuts (F1)"
+                  AutomationProperties.Name="Keyboard shortcuts">
+            <ic:SymbolIcon Symbol="QuestionCircle" />
+          </Button>
         </StackPanel>
         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Current.FileName, FallbackValue=''}" />
@@ -84,9 +105,22 @@
 
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
-          <Button Classes="icon" Content="◂" Command="{Binding FrameBackStepCommand}" ToolTip.Tip="Previous frame (,)" />
-          <Button Classes="icon" Content="⏯" Command="{Binding TogglePauseCommand}" Width="48" ToolTip.Tip="Play/Pause (Space, K)" />
-          <Button Classes="icon" Content="▸" Command="{Binding FrameStepCommand}" ToolTip.Tip="Next frame (.)" />
+          <Button Classes="icon" Command="{Binding FrameBackStepCommand}" ToolTip.Tip="Previous frame (,)"
+                  AutomationProperties.Name="Previous frame">
+            <ic:SymbolIcon Symbol="PreviousFrame" />
+          </Button>
+          <!-- Shows what a click does: play while paused, pause while playing. -->
+          <Button Classes="icon" Command="{Binding TogglePauseCommand}" Width="48" ToolTip.Tip="Play/Pause (Space, K)"
+                  AutomationProperties.Name="Play or pause">
+            <Panel>
+              <ic:SymbolIcon Symbol="Play" IconVariant="Filled" IsVisible="{Binding IsPaused}" />
+              <ic:SymbolIcon Symbol="Pause" IconVariant="Filled" IsVisible="{Binding !IsPaused}" />
+            </Panel>
+          </Button>
+          <Button Classes="icon" Command="{Binding FrameStepCommand}" ToolTip.Tip="Next frame (.)"
+                  AutomationProperties.Name="Next frame">
+            <ic:SymbolIcon Symbol="NextFrame" />
+          </Button>
           <TextBlock Text="{Binding TimeText}" VerticalAlignment="Center" FontFamily="Consolas, monospace" Margin="8,0,0,0" />
         </StackPanel>
 
@@ -100,16 +134,21 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
           <Button Classes="icon" Content="{Binding SpeedText}" Command="{Binding ResetSpeedCommand}"
-                  ToolTip.Tip="Playback speed: - / + to change, Backspace to reset" />
-          <ToggleButton Classes="icon" IsChecked="{Binding IsMuted}" ToolTip.Tip="Mute (M)">
+                  ToolTip.Tip="Playback speed: - / + to change, Backspace to reset"
+                  AutomationProperties.Name="Playback speed" />
+          <ToggleButton Classes="icon" IsChecked="{Binding IsMuted}" ToolTip.Tip="Mute (M)"
+                        AutomationProperties.Name="Mute">
             <Panel>
-              <TextBlock Text="🔊" IsVisible="{Binding !IsMuted}" />
-              <TextBlock Text="🔇" IsVisible="{Binding IsMuted}" />
+              <ic:SymbolIcon Symbol="Speaker2" IsVisible="{Binding !IsMuted}" />
+              <ic:SymbolIcon Symbol="SpeakerMute" IsVisible="{Binding IsMuted}" />
             </Panel>
           </ToggleButton>
           <Slider Width="100" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center"
-                  ToolTip.Tip="Volume (↑ / ↓)" />
-          <Button Classes="icon" Content="⛶" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="Full screen (F, double-click)" />
+                  ToolTip.Tip="Volume (↑ / ↓)" AutomationProperties.Name="Volume" />
+          <Button Classes="icon" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="Full screen (F, double-click)"
+                  AutomationProperties.Name="Full screen">
+            <ic:SymbolIcon Symbol="FullScreenMaximize" />
+          </Button>
         </StackPanel>
 
         <!-- Empty middle: the remaining width stays free between the two control groups. -->
@@ -126,8 +165,13 @@
         <Button Content="Out ]" Command="{Binding Marks.SetOutCommand}" ToolTip.Tip="Set clip end at the current position (O)" />
         <Button Content="Clear" Command="{Binding Marks.ClearCommand}" IsVisible="{Binding Marks.HasMarks}"
                 ToolTip.Tip="Remove both marks (X)" />
-        <Button Content="Export clip…" Classes="accent" Command="{Binding ExportClipCommand}"
-                IsVisible="{Binding Marks.HasMarks}" ToolTip.Tip="Save the marked part as a clip (E)" />
+        <Button Classes="accent" Command="{Binding ExportClipCommand}"
+                IsVisible="{Binding Marks.HasMarks}" ToolTip.Tip="Save the marked part as a clip (E)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ic:SymbolIcon Symbol="Cut" FontSize="16" />
+            <TextBlock Text="Export clip…" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <TextBlock Text="{Binding Marks.RangeText}" VerticalAlignment="Center" Foreground="{StaticResource ClipBlueBrush}"
                    FontFamily="Consolas, monospace" />
         <TextBlock Classes="muted" Text="Press I and O to mark a clip" VerticalAlignment="Center"

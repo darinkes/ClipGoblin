@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ClipGoblin.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="ClipGoblin.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
 
@@ -156,7 +157,12 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Button Content="⟳ Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)" />
+          <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="ArrowClockwise" />
+              <TextBlock Text="Refresh" />
+            </StackPanel>
+          </Button>
         </StackPanel>
         <!-- The search box fills the free space up to 420 px; a left-aligned box would shrink to its text. -->
         <Grid Margin="0,0,12,0">
@@ -173,12 +179,36 @@
     <Border DockPanel.Dock="Bottom" Padding="16,8" Background="{StaticResource PanelBrush}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <Button Content="▶ Play" Command="{Binding PlayCommand}" ToolTip.Tip="Enter" />
-          <Button Content="Upload to YouTube…" Command="{Binding UploadToYouTubeCommand}"
-                  IsVisible="{Binding YouTube.IsAvailable}" />
-          <Button Content="Show in folder" Command="{Binding RevealCommand}" />
-          <Button Content="Rename…" Command="{Binding RenameCommand}" ToolTip.Tip="F2" />
-          <Button Content="🗑 Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Del" />
+          <Button Command="{Binding PlayCommand}" ToolTip.Tip="Watch it and cut clips (Enter)">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
+              <TextBlock Text="Play" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding UploadToYouTubeCommand}" IsVisible="{Binding YouTube.IsAvailable}">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="ArrowUpload" />
+              <TextBlock Text="Upload to YouTube…" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding RevealCommand}">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="FolderOpen" />
+              <TextBlock Text="Show in folder" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding RenameCommand}" ToolTip.Tip="F2">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="Rename" />
+              <TextBlock Text="Rename…" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding DeleteCommand}" ToolTip.Tip="Move to the Recycle Bin (Del)">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="Delete" />
+              <TextBlock Text="Delete" />
+            </StackPanel>
+          </Button>
         </StackPanel>
         <TextBlock Text="{Binding SelectionSummary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
