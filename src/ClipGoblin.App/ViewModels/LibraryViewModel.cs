@@ -83,7 +83,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        ReplayFolder folder = ReplayFolderLocator.Resolve(_services.Settings.ReplayFolder);
+        ReplayFolder folder = ReplayFolderLocator.Resolve(_services.EffectiveReplayFolder);
         Folder = folder;
         OnPropertyChanged(nameof(FolderSourceText));
 
@@ -107,6 +107,8 @@ public sealed partial class LibraryViewModel : ObservableObject
             return;
         }
 
+        // A folder the user picks wins over a --folder session override.
+        _services.SessionReplayFolder = null;
         _services.Settings.ReplayFolder = path;
         _services.SaveSettings();
         await RefreshAsync();
@@ -115,6 +117,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private async Task UseDetectedFolderAsync()
     {
+        _services.SessionReplayFolder = null;
         _services.Settings.ReplayFolder = null;
         _services.SaveSettings();
         await RefreshAsync();

@@ -20,6 +20,15 @@ public sealed class AppServices : IDisposable
     public LibraryDatabase Database { get; }
     public FfmpegTools Ffmpeg { get; }
 
+    /// <summary>
+    /// Replay folder from the command line (--folder), used for this session only and never saved.
+    /// Handy for testing with a separate folder without touching the user's settings.
+    /// </summary>
+    public string? SessionReplayFolder { get; set; }
+
+    /// <summary>The folder setting in effect: the session override, else the saved setting (null = auto-detect).</summary>
+    public string? EffectiveReplayFolder => SessionReplayFolder ?? Settings.ReplayFolder;
+
     public void SaveSettings() => SettingsStore.Save(Paths.SettingsPath, Settings);
 
     public void Dispose() => Database.Dispose();

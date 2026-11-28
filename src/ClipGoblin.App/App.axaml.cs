@@ -20,7 +20,10 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var services = new AppServices(AppPaths.Default);
+            var services = new AppServices(AppPaths.Default)
+            {
+                SessionReplayFolder = GetFolderArgument(desktop.Args ?? []),
+            };
             var window = new MainWindow();
             var mediaLoader = new MediaLoader(services, new AvaloniaUiDispatcher());
             var library = new LibraryViewModel(services, mediaLoader, new AvaloniaDialogService(window));
@@ -41,5 +44,13 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Reads "--folder &lt;path&gt;" from the command line, if present.</summary>
+    private static string? GetFolderArgument(string[] args)
+    {
+        int index = Array.IndexOf(args, "--folder");
+        bool hasValue = index >= 0 && index + 1 < args.Length;
+        return hasValue ? args[index + 1] : null;
     }
 }
