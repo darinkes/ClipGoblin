@@ -68,17 +68,29 @@
     </Border>
 
     <!-- Transport bar, hidden in full screen. -->
-    <Border DockPanel.Dock="Bottom" Padding="12,8" Background="{StaticResource PanelBrush}"
+    <!-- The timeline gets its own full-width row, so it stays long enough to find a moment even in a
+         small window; the controls sit in a second row below it. -->
+    <Border DockPanel.Dock="Bottom" Padding="12,4,12,8" Background="{StaticResource PanelBrush}"
             IsVisible="{Binding !IsFullScreen}">
+      <StackPanel Spacing="2">
+        <!-- The marked clip range is drawn as a band just below the slider track. The margin matches
+             Fluent's thumb radius, so the band lines up with the track. -->
+        <Panel>
+          <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}" />
+          <controls:ClipRangeBar Height="4" Margin="10,0,10,4" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                                 Duration="{Binding Duration}" Start="{Binding Marks.Start}" End="{Binding Marks.End}"
+                                 IsActive="{Binding Marks.HasMarks}" Fill="{StaticResource ClipBlueBrush}" />
+        </Panel>
+
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
           <Button Classes="icon" Content="◂" Command="{Binding FrameBackStepCommand}" ToolTip.Tip="Previous frame (,)" />
           <Button Classes="icon" Content="⏯" Command="{Binding TogglePauseCommand}" Width="48" ToolTip.Tip="Play/Pause (Space, K)" />
           <Button Classes="icon" Content="▸" Command="{Binding FrameStepCommand}" ToolTip.Tip="Next frame (.)" />
+          <TextBlock Text="{Binding TimeText}" VerticalAlignment="Center" FontFamily="Consolas, monospace" Margin="8,0,0,0" />
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
-          <TextBlock Text="{Binding TimeText}" VerticalAlignment="Center" FontFamily="Consolas, monospace" />
           <ComboBox ItemsSource="{Binding AudioTracks}" SelectedItem="{Binding SelectedAudioTrack}"
                     IsVisible="{Binding HasMultipleAudioTracks}" MinWidth="150" ToolTip.Tip="Audio track">
             <ComboBox.ItemTemplate>
@@ -100,15 +112,10 @@
           <Button Classes="icon" Content="⛶" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="Full screen (F, double-click)" />
         </StackPanel>
 
-        <!-- The marked clip range is drawn as a band just below the slider track. The margin matches
-             Fluent's thumb radius, so the band lines up with the track. -->
-        <Panel VerticalAlignment="Center">
-          <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}" />
-          <controls:ClipRangeBar Height="4" Margin="10,0,10,4" VerticalAlignment="Bottom" IsHitTestVisible="False"
-                                 Duration="{Binding Duration}" Start="{Binding Marks.Start}" End="{Binding Marks.End}"
-                                 IsActive="{Binding Marks.HasMarks}" Fill="{StaticResource ClipBlueBrush}" />
-        </Panel>
+        <!-- Empty middle: the remaining width stays free between the two control groups. -->
+        <Panel />
       </DockPanel>
+      </StackPanel>
     </Border>
 
     <!-- Clip marks, above the transport bar. -->
