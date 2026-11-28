@@ -1,0 +1,109 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace ClipGoblin.Core.YouTube;
+
+/// <summary>Talks to Google's OAuth 2.0 endpoints for installed apps.</summary>
+public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig client, TimeProvider timeProvider)
+{
+    public const string UploadScope = "https://www.googleapis.com/auth/youtube.upload";
+
+    private static readonly Uri s_authorizationEndpoint = new("https://accounts.google.com/o/oauth2/v2/auth");
+    private static readonly Uri s_tokenEndpoint = new("https://oauth2.googleapis.com/token");
+    private static readonly Uri s_revokeEndpoint = new("https://oauth2.googleapis.com/revoke");
+
+    /// <summary>The page the user signs in on. "consent" makes Google always return a refresh token.</summary>
+    public Uri BuildAuthorizationUri(Uri redirectUri, Pkce pkce, string state)
+    {
+        var query = new Dictionary<string, string>
+        {
+            ["client_id"] = client.ClientId,
+            ["redirect_uri"] = redirectUri.ToString(),
+            ["response_type"] = "code",
+            ["scope"] = UploadScope,
+            ["code_challenge"] = pkce.Challenge,
+            ["code_challenge_method"] = Pkce.Method,
+            ["state"] = state,
+            ["access_type"] = "offline",
+            ["prompt"] = "consent",
+        };
+        string queryString = string.Join("&", query.Select(pair => $"{pair.Key}={Uri.EscapeDataString(pair.Value)}"));
+        return new Uri($"{s_authorizationEndpoint}?{queryString}");
+    }
+
+    public Task<OAuthTokens> ExchangeCodeAsync(string code, Pkce pkce, Uri redirectUri, CancellationToken cancellationToken)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["client_id"] = client.ClientId,
+            ["client_secret"] = client.ClientSecret,
+            ["code"] = code,
+            ["code_verifier"] = pkce.Verifier,
+            ["grant_type"] = "authorization_code",
+            ["redirect_uri"] = redirectUri.ToString(),
+        };
+        return RequestTokensAsync(form, previousRefreshToken: null, cancellationToken);
+    }
+
+    public Task<OAuthTokens> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["client_id"] = client.ClientId,
+            ["client_secret"] = client.ClientSecret,
+            ["refresh_token"] = refreshToken,
+            ["grant_type"] = "refresh_token",
+        };
+        return RequestTokensAsync(form, refreshToken, cancellationToken);
+    }
+
+    /// <summary>Invalidates the refresh token at Google. Failures are ignored: signing out locally must always work.</summary>
+    public async Task RevokeAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var content = new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = refreshToken });
+            using HttpResponseMessage response = await httpClient.PostAsync(s_revokeEndpoint, content, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HttpRequestException)
+        {
+            // Offline: the token stays valid at Google until the user removes the app's access there.
+        }
+    }
+
+    private async Task<OAuthTokens> RequestTokensAsync(
+        Dictionary<string, string> form,
+        string? previousRefreshToken,
+        CancellationToken cancellationToken)
+    {
+        using var content = new FormUrlEncodedContent(form);
+        using HttpResponseMessage response = await httpClient.PostAsync(s_tokenEndpoint, content, cancellationToken).ConfigureAwait(false);
+
+        TokenResponse? body;
+        try
+        {
+            body = await response.Content.ReadFromJsonAsync(YouTubeJsonContext.Default.TokenResponse, cancellationToken).ConfigureAwait(false);
+        }
+        catch (JsonException exception)
+        {
+            throw new YouTubeException($"Google's sign-in answered with HTTP {(int)response.StatusCode}.", innerException: exception);
+        }
+
+        if (!response.IsSuccessStatusCode || body?.AccessToken is null)
+        {
+            // "invalid_grant" means the refresh token was revoked or expired: the user must sign in again.
+            string message = body?.ErrorDescription ?? body?.Error ?? $"HTTP {(int)response.StatusCode}";
+            throw new YouTubeException($"Signing in to YouTube failed: {message}", body?.Error);
+        }
+
+        // A refresh does not return a new refresh token; the old one stays valid.
+        string? refreshToken = body.RefreshToken ?? previousRefreshToken;
+        if (refreshToken is null)
+        {
+            throw new YouTubeException("Google did not return a refresh token.");
+        }
+
+        DateTimeOffset expiresAt = timeProvider.GetUtcNow().AddSeconds(body.ExpiresInSeconds);
+        return new OAuthTokens(body.AccessToken, expiresAt, refreshToken);
+    }
+}
