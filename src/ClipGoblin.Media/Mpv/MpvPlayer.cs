@@ -5,80 +5,56 @@ using System.Runtime.InteropServices;
 namespace ClipGoblin.Media.Mpv;
 
 /// <summary>
-/// Thin, UI-agnostic wrapper around one libmpv instance.
-/// Events are raised on the SynchronizationContext that created the player (the UI thread in the app).
-/// Video output goes through <see cref="CreateGlRenderer"/> (mpv render API, vo=libmpv).
+/// Thin, UI-independent wrapper around one libmpv instance.
+/// Events are raised on the <see cref="SynchronizationContext"/> that created the player (the UI thread in the app).
+/// Video is drawn through <see cref="CreateGlRenderer"/> (mpv render API with vo=libmpv).
 /// </summary>
 public sealed unsafe class MpvPlayer : IDisposable
 {
-    private const ulong ObsTimePos = 1, ObsDuration = 2, ObsPause = 3;
+    private const ulong TimePositionObserverId = 1;
+    private const ulong DurationObserverId = 2;
+    private const ulong PauseObserverId = 3;
 
-    private readonly SynchronizationContext? _sync;
-    private GCHandle _self;
+    private readonly SynchronizationContext? _synchronizationContext;
+    private GCHandle _selfHandle;
     private nint _handle;
-    private int _drainQueued;
-
-    public event Action<double>? PositionChanged;
-    public event Action<double>? DurationChanged;
-    public event Action<bool>? PausedChanged;
-    public event Action? FileLoaded;
-    public event Action<string?>? PlaybackEnded;   // null = normal end, otherwise error text
-
-    public MpvPlayer()
-    {
-        _sync = SynchronizationContext.Current;
-        _handle = LibMpv.Create();
-        if (_handle == 0) throw new MpvException("mpv_create failed", -1);
-
-        // Must be set before initialize.
-        SetOption("vo", "libmpv");              // render through our own GL surface
-        SetOption("hwdec", "auto-safe");        // GPU decoding where it is known to work
-        SetOption("keep-open", "yes");          // stay on the last frame instead of unloading
-        SetOption("idle", "yes");
-        SetOption("osc", "no");
-        SetOption("input-default-bindings", "no");
-        SetOption("input-vo-keyboard", "no");
-        SetOption("terminal", "no");
-        SetOption("hr-seek", "yes");            // precise seeks (needed for the clip editor later)
-
-        // Debugging aid: CLIPGOBLIN_MPV_LOG=<file> writes mpv's verbose log there.
-        if (Environment.GetEnvironmentVariable("CLIPGOBLIN_MPV_LOG") is { Length: > 0 } logFile)
-        {
-            SetOption("log-file", logFile);
-            SetOption("msg-level", "all=v");
-        }
-
-        LibMpv.Check(LibMpv.Initialize(_handle), "mpv_initialize");
-
-        LibMpv.ObserveProperty(_handle, ObsTimePos, "time-pos", MpvFormat.Double);
-        LibMpv.ObserveProperty(_handle, ObsDuration, "duration", MpvFormat.Double);
-        LibMpv.ObserveProperty(_handle, ObsPause, "pause", MpvFormat.Flag);
-
-        _self = GCHandle.Alloc(this);
-        LibMpv.SetWakeupCallback(_handle, &OnWakeup, GCHandle.ToIntPtr(_self));
-    }
-
-    internal nint Handle => _handle;
+    private int _isDrainQueued;
 
     // With vo=libmpv, loading a file before a render context exists makes mpv drop the video track
-    // ("No render context set"). So loads wait until a renderer is attached.
+    // ("No render context set"). Loads therefore wait until a renderer is attached.
     private string? _pendingLoad;
     private bool _hasRenderer;
 
-    public void Load(string path)
+    public MpvPlayer()
     {
-        if (Volatile.Read(ref _hasRenderer)) Command("loadfile", path, "replace");
-        else Interlocked.Exchange(ref _pendingLoad, path);
+        _synchronizationContext = SynchronizationContext.Current;
+        _handle = LibMpv.Create();
+        if (_handle == 0)
+        {
+            throw new MpvException("mpv_create failed", -1);
+        }
+
+        SetInitialOptions();
+        LibMpv.ThrowOnError(LibMpv.Initialize(_handle), "mpv_initialize");
+
+        LibMpv.ObserveProperty(_handle, TimePositionObserverId, "time-pos", MpvFormat.Double);
+        LibMpv.ObserveProperty(_handle, DurationObserverId, "duration", MpvFormat.Double);
+        LibMpv.ObserveProperty(_handle, PauseObserverId, "pause", MpvFormat.Flag);
+
+        _selfHandle = GCHandle.Alloc(this);
+        LibMpv.SetWakeupCallback(_handle, &OnWakeup, GCHandle.ToIntPtr(_selfHandle));
     }
 
-    internal void OnRendererAttached()
-    {
-        Volatile.Write(ref _hasRenderer, true);
-        if (Interlocked.Exchange(ref _pendingLoad, null) is { } path) Command("loadfile", path, "replace");
-    }
+    public event Action<double>? PositionChanged;
 
-    internal void OnRendererDetached() => Volatile.Write(ref _hasRenderer, false);
-    public void Stop() => Command("stop");
+    public event Action<double>? DurationChanged;
+
+    public event Action<bool>? PausedChanged;
+
+    public event Action? FileLoaded;
+
+    /// <summary>Playback reached the end (argument null) or failed (argument is the error text).</summary>
+    public event Action<string?>? PlaybackEnded;
 
     public bool Paused
     {
@@ -86,102 +62,222 @@ public sealed unsafe class MpvPlayer : IDisposable
         set => SetFlag("pause", value);
     }
 
-    public void TogglePause() => Command("cycle", "pause");
-
-    /// <param name="exact">true = frame-exact (slower), false = nearest keyframe.</param>
-    public void SeekAbsolute(double seconds, bool exact = true) =>
-        Command("seek", seconds.ToString("0.###", CultureInfo.InvariantCulture), exact ? "absolute+exact" : "absolute+keyframes");
-
-    public void FrameStep() => Command("frame-step");
-    public void FrameBackStep() => Command("frame-back-step");
-
     public double Volume
     {
         get => GetDouble("volume");
         set => SetDouble("volume", value);
     }
 
-    /// <summary>Creates the OpenGL renderer. Call with the GL context current; dispose it before the player.</summary>
-    public MpvGlRenderer CreateGlRenderer(Func<string, nint> getProcAddress) => new(this, getProcAddress);
+    internal nint Handle => _handle;
 
-    // ---- helpers ----
-
-    public void Command(params ReadOnlySpan<string> args)
+    public void Load(string path)
     {
-        ThrowIfDisposed();
-        LibMpv.Check(LibMpv.Command(_handle, args), $"mpv command '{args[0]}'");
+        if (Volatile.Read(ref _hasRenderer))
+        {
+            Command("loadfile", path, "replace");
+        }
+        else
+        {
+            Interlocked.Exchange(ref _pendingLoad, path);
+        }
     }
 
-    private void SetOption(string name, string value) =>
-        LibMpv.Check(LibMpv.SetOptionString(_handle, name, value), $"option {name}");
+    public void Stop()
+    {
+        Interlocked.Exchange(ref _pendingLoad, null);
+        Command("stop");
+    }
+
+    public void TogglePause()
+    {
+        Command("cycle", "pause");
+    }
+
+    /// <param name="seconds">Target position from the start of the file.</param>
+    /// <param name="exact">True for a frame-exact seek (slower), false to jump to the nearest keyframe.</param>
+    public void SeekAbsolute(double seconds, bool exact = true)
+    {
+        string position = seconds.ToString("0.###", CultureInfo.InvariantCulture);
+        Command("seek", position, exact ? "absolute+exact" : "absolute+keyframes");
+    }
+
+    public void SeekRelative(double seconds)
+    {
+        string offset = seconds.ToString("0.###", CultureInfo.InvariantCulture);
+        Command("seek", offset, "relative+exact");
+    }
+
+    public void FrameStep()
+    {
+        Command("frame-step");
+    }
+
+    public void FrameBackStep()
+    {
+        Command("frame-back-step");
+    }
+
+    /// <summary>Creates the OpenGL renderer. Call it with the GL context current, and dispose it before the player.</summary>
+    public MpvGlRenderer CreateGlRenderer(Func<string, nint> getProcAddress)
+    {
+        return new MpvGlRenderer(this, getProcAddress);
+    }
+
+    public void Command(params ReadOnlySpan<string> arguments)
+    {
+        ThrowIfDisposed();
+        LibMpv.ThrowOnError(LibMpv.Command(_handle, arguments), $"mpv command '{arguments[0]}'");
+    }
+
+    public void Dispose()
+    {
+        if (_handle == 0)
+        {
+            return;
+        }
+
+        nint handle = _handle;
+        _handle = 0;
+        LibMpv.TerminateDestroy(handle);
+        if (_selfHandle.IsAllocated)
+        {
+            _selfHandle.Free();
+        }
+    }
+
+    internal void OnRendererAttached()
+    {
+        Volatile.Write(ref _hasRenderer, true);
+        string? pending = Interlocked.Exchange(ref _pendingLoad, null);
+        if (pending is not null)
+        {
+            Command("loadfile", pending, "replace");
+        }
+    }
+
+    internal void OnRendererDetached()
+    {
+        Volatile.Write(ref _hasRenderer, false);
+    }
+
+    private void SetInitialOptions()
+    {
+        // Render through our own GL surface instead of an mpv window.
+        SetOption("vo", "libmpv");
+
+        // Use GPU decoding where it is known to work.
+        SetOption("hwdec", "auto-safe");
+
+        // Stay on the last frame at the end instead of unloading the file.
+        SetOption("keep-open", "yes");
+        SetOption("idle", "yes");
+
+        // No mpv on-screen controls or key bindings; the app provides its own.
+        SetOption("osc", "no");
+        SetOption("input-default-bindings", "no");
+        SetOption("input-vo-keyboard", "no");
+        SetOption("terminal", "no");
+
+        // Precise seeking, needed for the clip editor.
+        SetOption("hr-seek", "yes");
+
+        // Debugging aid: CLIPGOBLIN_MPV_LOG=<file> writes mpv's verbose log there.
+        string? logFile = Environment.GetEnvironmentVariable("CLIPGOBLIN_MPV_LOG");
+        if (!string.IsNullOrEmpty(logFile))
+        {
+            SetOption("log-file", logFile);
+            SetOption("msg-level", "all=v");
+        }
+    }
+
+    private void SetOption(string name, string value)
+    {
+        LibMpv.ThrowOnError(LibMpv.SetOptionString(_handle, name, value), $"option {name}");
+    }
 
     private bool GetFlag(string name)
     {
         ThrowIfDisposed();
-        int v = 0;
-        LibMpv.Check(LibMpv.GetProperty(_handle, name, MpvFormat.Flag, &v), name);
-        return v != 0;
+        int value = 0;
+        LibMpv.ThrowOnError(LibMpv.GetProperty(_handle, name, MpvFormat.Flag, &value), name);
+        return value != 0;
     }
 
     private void SetFlag(string name, bool value)
     {
         ThrowIfDisposed();
-        int v = value ? 1 : 0;
-        LibMpv.Check(LibMpv.SetProperty(_handle, name, MpvFormat.Flag, &v), name);
+        int flag = value ? 1 : 0;
+        LibMpv.ThrowOnError(LibMpv.SetProperty(_handle, name, MpvFormat.Flag, &flag), name);
     }
 
     private double GetDouble(string name)
     {
         ThrowIfDisposed();
-        double v = 0;
-        LibMpv.Check(LibMpv.GetProperty(_handle, name, MpvFormat.Double, &v), name);
-        return v;
+        double value = 0;
+        LibMpv.ThrowOnError(LibMpv.GetProperty(_handle, name, MpvFormat.Double, &value), name);
+        return value;
     }
 
     private void SetDouble(string name, double value)
     {
         ThrowIfDisposed();
-        LibMpv.Check(LibMpv.SetProperty(_handle, name, MpvFormat.Double, &value), name);
+        LibMpv.ThrowOnError(LibMpv.SetProperty(_handle, name, MpvFormat.Double, &value), name);
     }
 
-    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_handle == 0, this);
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(_handle == 0, this);
+    }
 
-    // ---- event pump ----
-
-    // Called by mpv on one of its own threads: only schedule a drain, never call back into mpv here.
+    /// <summary>
+    /// Called by mpv on one of its own threads when events are waiting.
+    /// It must not call back into mpv, so it only schedules <see cref="DrainEvents"/>.
+    /// </summary>
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnWakeup(nint data)
     {
-        if (GCHandle.FromIntPtr(data).Target is not MpvPlayer p) return;
-        if (Interlocked.Exchange(ref p._drainQueued, 1) == 1) return;   // one pending drain is enough
-        if (p._sync is { } sync) sync.Post(static s => ((MpvPlayer)s!).DrainEvents(), p);
-        else ThreadPool.UnsafeQueueUserWorkItem(static s => s.DrainEvents(), p, preferLocal: false);
+        if (GCHandle.FromIntPtr(data).Target is not MpvPlayer player)
+        {
+            return;
+        }
+
+        // One pending drain is enough; it reads all queued events.
+        if (Interlocked.Exchange(ref player._isDrainQueued, 1) == 1)
+        {
+            return;
+        }
+
+        if (player._synchronizationContext is not null)
+        {
+            player._synchronizationContext.Post(static state => ((MpvPlayer)state!).DrainEvents(), player);
+        }
+        else
+        {
+            ThreadPool.UnsafeQueueUserWorkItem(static state => state.DrainEvents(), player, preferLocal: false);
+        }
     }
 
     private void DrainEvents()
     {
-        Volatile.Write(ref _drainQueued, 0);
+        Volatile.Write(ref _isDrainQueued, 0);
         while (_handle != 0)
         {
-            var ev = LibMpv.WaitEvent(_handle, 0);
-            if (ev == null || ev->EventId == MpvEventId.None) break;
-            Dispatch(ev);
+            MpvEvent* mpvEvent = LibMpv.WaitEvent(_handle, 0);
+            if (mpvEvent == null || mpvEvent->EventId == MpvEventId.None)
+            {
+                break;
+            }
+
+            HandleEvent(mpvEvent);
         }
     }
 
-    private void Dispatch(MpvEvent* ev)
+    private void HandleEvent(MpvEvent* mpvEvent)
     {
-        switch (ev->EventId)
+        switch (mpvEvent->EventId)
         {
             case MpvEventId.PropertyChange:
-                var prop = (MpvEventProperty*)ev->Data;
-                if (prop->Data == 0) break;   // property unavailable (e.g. no file loaded)
-                switch (ev->ReplyUserdata)
-                {
-                    case ObsTimePos: PositionChanged?.Invoke(*(double*)prop->Data); break;
-                    case ObsDuration: DurationChanged?.Invoke(*(double*)prop->Data); break;
-                    case ObsPause: PausedChanged?.Invoke(*(int*)prop->Data != 0); break;
-                }
+                HandlePropertyChange(mpvEvent->ReplyUserdata, (MpvEventProperty*)mpvEvent->Data);
                 break;
 
             case MpvEventId.FileLoaded:
@@ -189,19 +285,44 @@ public sealed unsafe class MpvPlayer : IDisposable
                 break;
 
             case MpvEventId.EndFile:
-                var end = (MpvEventEndFile*)ev->Data;
-                if (end->Reason == 4) PlaybackEnded?.Invoke(LibMpv.ErrorString(end->Error));
-                else if (end->Reason == 0) PlaybackEnded?.Invoke(null);
+                HandleEndFile((MpvEventEndFile*)mpvEvent->Data);
                 break;
         }
     }
 
-    public void Dispose()
+    private void HandlePropertyChange(ulong observerId, MpvEventProperty* property)
     {
-        if (_handle == 0) return;
-        var h = _handle;
-        _handle = 0;
-        LibMpv.TerminateDestroy(h);
-        if (_self.IsAllocated) _self.Free();
+        // Data is zero when the property is unavailable, e.g. while no file is loaded.
+        if (property->Data == 0)
+        {
+            return;
+        }
+
+        switch (observerId)
+        {
+            case TimePositionObserverId:
+                PositionChanged?.Invoke(*(double*)property->Data);
+                break;
+
+            case DurationObserverId:
+                DurationChanged?.Invoke(*(double*)property->Data);
+                break;
+
+            case PauseObserverId:
+                PausedChanged?.Invoke(*(int*)property->Data != 0);
+                break;
+        }
+    }
+
+    private void HandleEndFile(MpvEventEndFile* endFile)
+    {
+        if (endFile->Reason == MpvEndFileReason.Error)
+        {
+            PlaybackEnded?.Invoke(LibMpv.ErrorString(endFile->Error));
+        }
+        else if (endFile->Reason == MpvEndFileReason.Eof)
+        {
+            PlaybackEnded?.Invoke(null);
+        }
     }
 }

@@ -1,62 +1,85 @@
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
+using Microsoft.Data.Sqlite;
 
 namespace ClipGoblin.Tests;
 
 public sealed class PersistenceTests : IDisposable
 {
-    private readonly string _dir = Directory.CreateTempSubdirectory("clipgoblin-db").FullName;
+    private static readonly MediaInfo s_info = new(30.5, 2560, 1440, 60, "h264", 2);
+
+    private readonly string _directory = Directory.CreateTempSubdirectory("clipgoblin-db").FullName;
 
     public void Dispose()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, recursive: true);
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_directory, recursive: true);
     }
-
-    private static Recording Rec(string path, long size = 100, long ticks = 1000) =>
-        new(path, "Game", DateTime.Now, size, new DateTime(ticks, DateTimeKind.Utc), RecordingKind.InstantReplay, null);
-
-    private static readonly MediaInfo Info = new(30.5, 2560, 1440, 60, "h264", 2);
 
     [Fact]
     public void Media_info_round_trips_and_survives_reopen()
     {
-        var db = Path.Combine(_dir, "a.db");
-        using (var d = new LibraryDatabase(db)) d.SaveMediaInfo(Rec(@"C:\v\a.mp4"), Info);
-        using (var d = new LibraryDatabase(db)) Assert.Equal(Info, d.TryGetMediaInfo(Rec(@"C:\v\a.mp4")));
+        string databasePath = Path.Combine(_directory, "a.db");
+
+        using (var database = new LibraryDatabase(databasePath))
+        {
+            database.SaveMediaInfo(CreateRecording(@"C:\v\a.mp4"), s_info);
+        }
+
+        using (var database = new LibraryDatabase(databasePath))
+        {
+            Assert.Equal(s_info, database.TryGetMediaInfo(CreateRecording(@"C:\v\a.mp4")));
+        }
     }
 
     [Fact]
     public void Changed_file_invalidates_cache()
     {
-        using var d = new LibraryDatabase(Path.Combine(_dir, "b.db"));
-        d.SaveMediaInfo(Rec(@"C:\v\a.mp4"), Info);
-        Assert.Null(d.TryGetMediaInfo(Rec(@"C:\v\a.mp4", size: 101)));
-        Assert.Null(d.TryGetMediaInfo(Rec(@"C:\v\a.mp4", ticks: 2000)));
+        using var database = new LibraryDatabase(Path.Combine(_directory, "b.db"));
+        database.SaveMediaInfo(CreateRecording(@"C:\v\a.mp4"), s_info);
+
+        Assert.Null(database.TryGetMediaInfo(CreateRecording(@"C:\v\a.mp4", sizeBytes: 101)));
+        Assert.Null(database.TryGetMediaInfo(CreateRecording(@"C:\v\a.mp4", modifiedTicks: 2000)));
     }
 
     [Fact]
     public void Move_and_forget()
     {
-        using var d = new LibraryDatabase(Path.Combine(_dir, "c.db"));
-        d.SaveMediaInfo(Rec(@"C:\v\a.mp4"), Info);
-        d.MovePath(@"C:\v\a.mp4", @"C:\v\b.mp4");
-        Assert.Null(d.TryGetMediaInfo(Rec(@"C:\v\a.mp4")));
-        Assert.Equal(Info, d.TryGetMediaInfo(Rec(@"c:\V\B.mp4")));   // case-insensitive on Windows
-        d.Forget(@"C:\v\b.mp4");
-        Assert.Null(d.TryGetMediaInfo(Rec(@"C:\v\b.mp4")));
+        using var database = new LibraryDatabase(Path.Combine(_directory, "c.db"));
+        database.SaveMediaInfo(CreateRecording(@"C:\v\a.mp4"), s_info);
+
+        database.MovePath(@"C:\v\a.mp4", @"C:\v\b.mp4");
+        Assert.Null(database.TryGetMediaInfo(CreateRecording(@"C:\v\a.mp4")));
+
+        // Paths are case-insensitive on Windows.
+        Assert.Equal(s_info, database.TryGetMediaInfo(CreateRecording(@"c:\V\B.mp4")));
+
+        database.Forget(@"C:\v\b.mp4");
+        Assert.Null(database.TryGetMediaInfo(CreateRecording(@"C:\v\b.mp4")));
     }
 
     [Fact]
     public void Settings_round_trip_and_tolerate_garbage()
     {
-        var path = Path.Combine(_dir, "settings.json");
-        Assert.Null(SettingsStore.Load(path).ReplayFolder);
+        string settingsPath = Path.Combine(_directory, "settings.json");
+        Assert.Null(SettingsStore.Load(settingsPath).ReplayFolder);
 
-        SettingsStore.Save(path, new AppSettings { ReplayFolder = @"D:\Clips" });
-        Assert.Equal(@"D:\Clips", SettingsStore.Load(path).ReplayFolder);
+        SettingsStore.Save(settingsPath, new AppSettings { ReplayFolder = @"D:\Clips" });
+        Assert.Equal(@"D:\Clips", SettingsStore.Load(settingsPath).ReplayFolder);
 
-        File.WriteAllText(path, "{ not json");
-        Assert.Null(SettingsStore.Load(path).ReplayFolder);
+        File.WriteAllText(settingsPath, "{ not json");
+        Assert.Null(SettingsStore.Load(settingsPath).ReplayFolder);
+    }
+
+    private static Recording CreateRecording(string path, long sizeBytes = 100, long modifiedTicks = 1000)
+    {
+        return new Recording(
+            Path: path,
+            Game: "Game",
+            RecordedAt: DateTime.Now,
+            SizeBytes: sizeBytes,
+            ModifiedUtc: new DateTime(modifiedTicks, DateTimeKind.Utc),
+            Kind: RecordingKind.InstantReplay,
+            Label: null);
     }
 }

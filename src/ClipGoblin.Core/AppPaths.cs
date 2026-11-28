@@ -15,7 +15,10 @@ public sealed class AppPaths
         "ClipGoblin"));
 
     public string DataDirectory { get; }
+
     public string ThumbnailDirectory => Path.Combine(DataDirectory, "thumbnails");
+
     public string DatabasePath => Path.Combine(DataDirectory, "library.db");
+
     public string SettingsPath => Path.Combine(DataDirectory, "settings.json");
 }

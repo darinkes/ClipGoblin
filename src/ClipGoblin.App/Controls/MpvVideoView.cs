@@ -9,7 +9,7 @@ namespace ClipGoblin.App.Controls;
 
 /// <summary>
 /// Shows the video of an <see cref="MpvPlayer"/> by letting mpv render into Avalonia's OpenGL framebuffer.
-/// All mpv render calls happen inside the GL callbacks, where the context is current.
+/// All mpv render calls happen inside the GL callbacks, where the GL context is current.
 /// </summary>
 public sealed class MpvVideoView : OpenGlControlBase
 {
@@ -18,7 +18,6 @@ public sealed class MpvVideoView : OpenGlControlBase
 
     private MpvGlRenderer? _renderer;
     private MpvPlayer? _rendererPlayer;
-    private GlInterface? _gl;
 
     public MpvPlayer? Player
     {
@@ -30,15 +29,15 @@ public sealed class MpvVideoView : OpenGlControlBase
     {
         base.OnPropertyChanged(change);
         if (change.Property == PlayerProperty)
-            RequestNextFrameRendering();   // renderer gets (re)created in the next GL callback
+        {
+            // The renderer is (re)created in the next GL callback, where the context is current.
+            RequestNextFrameRendering();
+        }
     }
-
-    protected override void OnOpenGlInit(GlInterface gl) => _gl = gl;
 
     protected override void OnOpenGlDeinit(GlInterface gl)
     {
         DisposeRenderer();
-        _gl = null;
     }
 
     protected override void OnOpenGlRender(GlInterface gl, int fb)
@@ -51,24 +50,36 @@ public sealed class MpvVideoView : OpenGlControlBase
             return;
         }
 
-        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
-        var w = Math.Max(1, (int)Math.Round(Bounds.Width * scale));
-        var h = Math.Max(1, (int)Math.Round(Bounds.Height * scale));
-        _renderer.Render(fb, w, h, flipY: true);
+        double scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        int width = Math.Max(1, (int)Math.Round(Bounds.Width * scaling));
+        int height = Math.Max(1, (int)Math.Round(Bounds.Height * scaling));
+        _renderer.Render(fb, width, height, flipY: true);
         _renderer.ReportSwap();
     }
 
     private void EnsureRenderer(GlInterface gl)
     {
-        var player = Player;
-        if (ReferenceEquals(player, _rendererPlayer)) return;
+        MpvPlayer? player = Player;
+        if (ReferenceEquals(player, _rendererPlayer))
+        {
+            return;
+        }
 
         DisposeRenderer();
-        if (player is null) return;
+        if (player is null)
+        {
+            return;
+        }
 
         _renderer = player.CreateGlRenderer(gl.GetProcAddress);
         _rendererPlayer = player;
-        _renderer.FrameReady += () => Dispatcher.UIThread.Post(RequestNextFrameRendering, DispatcherPriority.Render);
+        _renderer.FrameReady += OnFrameReady;
+    }
+
+    /// <summary>Called on an mpv thread: only schedule a redraw on the UI thread.</summary>
+    private void OnFrameReady()
+    {
+        Dispatcher.UIThread.Post(RequestNextFrameRendering, DispatcherPriority.Render);
     }
 
     private void DisposeRenderer()

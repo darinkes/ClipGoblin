@@ -13,51 +13,91 @@ public static partial class FileActions
     /// <summary>Moves files to the Recycle Bin on Windows; deletes them permanently elsewhere (for now).</summary>
     public static void Delete(IReadOnlyCollection<string> paths)
     {
-        if (paths.Count == 0) return;
-        if (OperatingSystem.IsWindows()) RecycleWindows(paths);
-        else foreach (var p in paths) File.Delete(p);
+        if (paths.Count == 0)
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            MoveToRecycleBin(paths);
+            return;
+        }
+
+        foreach (string path in paths)
+        {
+            File.Delete(path);
+        }
     }
 
     /// <summary>Opens the file manager with the file selected.</summary>
     public static void Reveal(string path)
     {
         if (OperatingSystem.IsWindows())
-            Process.Start(new ProcessStartInfo("explorer.exe") { Arguments = $"/select,\"{path}\"", UseShellExecute = false });
+        {
+            var startInfo = new ProcessStartInfo("explorer.exe")
+            {
+                Arguments = $"/select,\"{path}\"",
+                UseShellExecute = false,
+            };
+            Process.Start(startInfo);
+        }
         else if (OperatingSystem.IsMacOS())
+        {
             Process.Start("open", ["-R", path]);
+        }
         else
-            Process.Start("xdg-open", [Path.GetDirectoryName(path) ?? path]);
+        {
+            string folder = Path.GetDirectoryName(path) ?? path;
+            Process.Start("xdg-open", [folder]);
+        }
     }
 
-    /// <summary>
-    /// Renames a file within its folder, keeping the extension. Returns the new full path.
-    /// </summary>
+    /// <summary>Renames a file within its folder, keeping the extension.</summary>
+    /// <returns>The new full path.</returns>
     /// <exception cref="ArgumentException">The name is empty or contains invalid characters.</exception>
     /// <exception cref="IOException">A file with that name already exists.</exception>
     public static string Rename(string path, string newNameWithoutExtension)
     {
-        var name = newNameWithoutExtension.Trim();
-        if (name.Length == 0) throw new ArgumentException("The name must not be empty.");
-        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.'))
-            throw new ArgumentException("The name contains characters that aren't allowed in file names.");
+        string name = newNameWithoutExtension.Trim();
+        if (name.Length == 0)
+        {
+            throw new ArgumentException("The name must not be empty.");
+        }
 
-        var target = Path.Combine(Path.GetDirectoryName(path)!, name + Path.GetExtension(path));
-        if (string.Equals(target, path, StringComparison.Ordinal)) return path;
+        bool hasInvalidCharacters = name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0;
+        if (hasInvalidCharacters || name.EndsWith('.'))
+        {
+            throw new ArgumentException("The name contains characters that aren't allowed in file names.");
+        }
+
+        string folder = Path.GetDirectoryName(path)!;
+        string target = Path.Combine(folder, name + Path.GetExtension(path));
+        if (string.Equals(target, path, StringComparison.Ordinal))
+        {
+            return path;
+        }
+
         File.Move(path, target, overwrite: false);
         return target;
     }
 
-    // ---- Windows: SHFileOperation with FOF_ALLOWUNDO sends files to the Recycle Bin ----
+    // Windows: SHFileOperation with FOF_ALLOWUNDO sends files to the Recycle Bin.
+    private const uint FoDelete = 0x3;
+    private const ushort FofSilent = 0x4;
+    private const ushort FofNoConfirmation = 0x10;
+    private const ushort FofAllowUndo = 0x40;
+    private const ushort FofNoErrorUi = 0x400;
 
-    private const uint FO_DELETE = 0x3;
-    private const ushort FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_NOERRORUI = 0x400;
-
+    /// <summary>Mirrors the Win32 SHFILEOPSTRUCTW structure.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct ShFileOpStruct
     {
         public nint Hwnd;
         public uint Func;
-        public nint From;   // double-null-terminated list of paths
+
+        /// <summary>List of paths, separated and terminated by null characters, ending with two nulls.</summary>
+        public nint From;
         public nint To;
         public ushort Flags;
         public int AnyOperationsAborted;
@@ -66,23 +106,31 @@ public static partial class FileActions
     }
 
     [LibraryImport("shell32.dll", EntryPoint = "SHFileOperationW")]
-    private static partial int SHFileOperation(ref ShFileOpStruct op);
+    private static partial int SHFileOperation(ref ShFileOpStruct operation);
 
     [SupportedOSPlatform("windows")]
-    private static unsafe void RecycleWindows(IReadOnlyCollection<string> paths)
+    private static unsafe void MoveToRecycleBin(IReadOnlyCollection<string> paths)
     {
-        var list = string.Join('\0', paths.Select(Path.GetFullPath)) + "\0\0";
-        fixed (char* from = list)
+        string pathList = string.Join('\0', paths.Select(Path.GetFullPath)) + "\0\0";
+        fixed (char* pathListPointer = pathList)
         {
-            var op = new ShFileOpStruct
+            var operation = new ShFileOpStruct
             {
-                Func = FO_DELETE,
-                From = (nint)from,
-                Flags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
+                Func = FoDelete,
+                From = (nint)pathListPointer,
+                Flags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi,
             };
-            var rc = SHFileOperation(ref op);
-            if (rc != 0) throw new IOException($"Moving to the Recycle Bin failed (code 0x{rc:X}).");
-            if (op.AnyOperationsAborted != 0) throw new OperationCanceledException("Deleting was cancelled.");
+
+            int result = SHFileOperation(ref operation);
+            if (result != 0)
+            {
+                throw new IOException($"Moving to the Recycle Bin failed (code 0x{result:X}).");
+            }
+
+            if (operation.AnyOperationsAborted != 0)
+            {
+                throw new OperationCanceledException("Deleting was cancelled.");
+            }
         }
     }
 }

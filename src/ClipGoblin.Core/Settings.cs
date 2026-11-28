@@ -6,7 +6,7 @@ namespace ClipGoblin.Core;
 /// <summary>User settings, stored as JSON next to the library database.</summary>
 public sealed class AppSettings
 {
-    /// <summary>Overrides the auto-detected replay folder. Null = auto.</summary>
+    /// <summary>Overrides the auto-detected replay folder. Null means auto-detect.</summary>
     public string? ReplayFolder { get; set; }
 }
 
@@ -14,27 +14,38 @@ public static class SettingsStore
 {
     public static AppSettings Load(string path)
     {
+        if (!File.Exists(path))
+        {
+            return new AppSettings();
+        }
+
         try
         {
-            if (!File.Exists(path)) return new AppSettings();
-            using var stream = File.OpenRead(path);
-            return JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+            using FileStream stream = File.OpenRead(path);
+            AppSettings? settings = JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings);
+            return settings ?? new AppSettings();
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
-            return new AppSettings();   // a broken settings file must never keep the app from starting
+            // A broken settings file must never keep the app from starting.
+            return new AppSettings();
         }
     }
 
     public static void Save(string path, AppSettings settings)
     {
-        var tmp = path + ".tmp";
-        using (var stream = File.Create(tmp))
+        // Write to a temporary file first so a crash can't leave a half-written settings file.
+        string temporaryPath = path + ".tmp";
+        using (FileStream stream = File.Create(temporaryPath))
+        {
             JsonSerializer.Serialize(stream, settings, SettingsJsonContext.Default.AppSettings);
-        File.Move(tmp, path, overwrite: true);
+        }
+
+        File.Move(temporaryPath, path, overwrite: true);
     }
 }
 
+/// <summary>Source-generated serializer, so settings work with Native AOT (no reflection).</summary>
 [JsonSourceGenerationOptions(WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;

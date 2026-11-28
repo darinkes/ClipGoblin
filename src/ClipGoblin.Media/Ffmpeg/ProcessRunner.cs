@@ -3,37 +3,59 @@ using System.Text;
 
 namespace ClipGoblin.Media.Ffmpeg;
 
-public sealed record ProcessResult(int ExitCode, string StdOut, string StdErr);
+public sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 
 internal static class ProcessRunner
 {
     /// <summary>Runs a console tool without a window and collects its output. Kills it on cancellation.</summary>
-    public static async Task<ProcessResult> RunAsync(string exe, IEnumerable<string> args, CancellationToken ct)
+    public static async Task<ProcessResult> RunAsync(string executable, IEnumerable<string> arguments, CancellationToken cancellationToken)
     {
-        var psi = new ProcessStartInfo(exe)
+        var startInfo = new ProcessStartInfo(executable)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            RedirectStandardInput = false,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        foreach (var a in args) psi.ArgumentList.Add(a);
+        foreach (string argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
 
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException($"Could not start {exe}");
-        var stdout = process.StandardOutput.ReadToEndAsync(ct);
-        var stderr = process.StandardError.ReadToEndAsync(ct);
+        using Process process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start {executable}");
+
+        // Read both streams concurrently; otherwise a full pipe buffer can deadlock the child process.
+        Task<string> standardOutput = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        Task<string> standardError = process.StandardError.ReadToEndAsync(cancellationToken);
+
         try
         {
-            await process.WaitForExitAsync(ct).ConfigureAwait(false);
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            TryKill(process);
             throw;
         }
-        return new ProcessResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
+
+        return new ProcessResult(
+            process.ExitCode,
+            await standardOutput.ConfigureAwait(false),
+            await standardError.ConfigureAwait(false));
+    }
+
+    private static void TryKill(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        {
+            // The process has already exited.
+        }
     }
 }

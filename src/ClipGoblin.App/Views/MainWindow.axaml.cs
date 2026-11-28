@@ -7,21 +7,32 @@ namespace ClipGoblin.App.Views;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+    }
 
     private async void OnOpenClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm) return;
+        if (DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
 
-        var start = await StorageProvider.TryGetFolderFromPathAsync(vm.Folder.Path);
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        IStorageFolder? startFolder = await StorageProvider.TryGetFolderFromPathAsync(viewModel.Folder.Path);
+        var options = new FilePickerOpenOptions
         {
             Title = "Open a replay",
             AllowMultiple = false,
-            SuggestedStartLocation = start,
+            SuggestedStartLocation = startFolder,
             FileTypeFilter = [new FilePickerFileType("Videos") { Patterns = ["*.mp4", "*.mkv", "*.mov"] }],
-        });
-        if (files is [var file] && file.TryGetLocalPath() is { } path)
-            vm.Load(path);
+        };
+        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(options);
+
+        string? path = files.Count == 1 ? files[0].TryGetLocalPath() : null;
+        if (path is not null)
+        {
+            viewModel.Load(path);
+        }
     }
 }

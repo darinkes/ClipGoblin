@@ -19,16 +19,24 @@ public static class LibraryScanner
     /// <summary>Group for files whose game can't be determined.</summary>
     public const string UnsortedGame = "Unsorted";
 
-    public static readonly IReadOnlySet<string> VideoExtensions =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".flv", ".webm", ".avi", ".m4v" };
-
-    // Folders that don't name a game (Xbox Game Bar saves to "Captures").
-    private static readonly HashSet<string> GenericFolders = new(StringComparer.OrdinalIgnoreCase) { "Captures" };
-
-    public static List<Recording> Scan(string root, CancellationToken ct = default)
+    public static readonly IReadOnlySet<string> VideoExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        var result = new List<Recording>();
-        if (!Directory.Exists(root)) return result;
+        ".mp4", ".mkv", ".mov", ".flv", ".webm", ".avi", ".m4v",
+    };
+
+    /// <summary>Folders that don't name a game. Xbox Game Bar saves to "Captures".</summary>
+    private static readonly HashSet<string> s_genericFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Captures",
+    };
+
+    public static List<Recording> Scan(string root, CancellationToken cancellationToken = default)
+    {
+        var recordings = new List<Recording>();
+        if (!Directory.Exists(root))
+        {
+            return recordings;
+        }
 
         var options = new EnumerationOptions
         {
@@ -36,37 +44,56 @@ public static class LibraryScanner
             IgnoreInaccessible = true,
             AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
         };
-        foreach (var file in new DirectoryInfo(root).EnumerateFiles("*", options))
+
+        foreach (FileInfo file in new DirectoryInfo(root).EnumerateFiles("*", options))
         {
-            ct.ThrowIfCancellationRequested();
-            if (!VideoExtensions.Contains(file.Extension)) continue;
-            result.Add(FromFile(root, file));
+            cancellationToken.ThrowIfCancellationRequested();
+            if (VideoExtensions.Contains(file.Extension))
+            {
+                recordings.Add(FromFile(root, file));
+            }
         }
-        return result;
+
+        return recordings;
     }
 
     public static Recording FromFile(string root, FileInfo file)
     {
-        var parsed = RecordingNameParser.Parse(System.IO.Path.GetFileNameWithoutExtension(file.Name));
-        var game = parsed.Game ?? GameFromFolder(root, file.DirectoryName) ?? UnsortedGame;
+        string nameWithoutExtension = Path.GetFileNameWithoutExtension(file.Name);
+        ParsedRecordingName parsed = RecordingNameParser.Parse(nameWithoutExtension);
+        string game = parsed.Game ?? GameFromFolder(root, file.DirectoryName) ?? UnsortedGame;
+
         return new Recording(
-            file.FullName,
-            game,
-            parsed.RecordedAt ?? file.LastWriteTime,
-            file.Length,
-            file.LastWriteTimeUtc,
-            parsed.Kind,
-            parsed.Label);
+            Path: file.FullName,
+            Game: game,
+            RecordedAt: parsed.RecordedAt ?? file.LastWriteTime,
+            SizeBytes: file.Length,
+            ModifiedUtc: file.LastWriteTimeUtc,
+            Kind: parsed.Kind,
+            Label: parsed.Label);
     }
 
-    /// <summary>NVIDIA saves into "&lt;root&gt;\&lt;Game&gt;\": use the first folder below the root.</summary>
+    /// <summary>NVIDIA saves into "&lt;root&gt;\&lt;Game&gt;\", so the first folder below the root names the game.</summary>
     private static string? GameFromFolder(string root, string? directory)
     {
-        if (directory is null) return null;
-        var relative = System.IO.Path.GetRelativePath(root, directory);
-        if (relative == "." || relative.StartsWith("..", StringComparison.Ordinal)) return null;
+        if (directory is null)
+        {
+            return null;
+        }
 
-        var first = relative.Split(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)[0];
-        return GenericFolders.Contains(first) ? null : RecordingNameParser.NormalizeGame(first);
+        string relative = Path.GetRelativePath(root, directory);
+        bool isOutsideRoot = relative == "." || relative.StartsWith("..", StringComparison.Ordinal);
+        if (isOutsideRoot)
+        {
+            return null;
+        }
+
+        string firstFolder = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
+        if (s_genericFolders.Contains(firstFolder))
+        {
+            return null;
+        }
+
+        return RecordingNameParser.NormalizeGame(firstFolder);
     }
 }

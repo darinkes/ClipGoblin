@@ -9,5 +9,6 @@ public sealed record MediaInfo(
     string VideoCodec,
     int AudioTracks)
 {
+    /// <summary>Short resolution label such as "1440p", or "?" if unknown.</summary>
     public string Resolution => Height > 0 ? $"{Height}p" : "?";
 }

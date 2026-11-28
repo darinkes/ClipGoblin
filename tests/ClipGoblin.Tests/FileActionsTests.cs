@@ -4,25 +4,23 @@ namespace ClipGoblin.Tests;
 
 public sealed class FileActionsTests : IDisposable
 {
-    private readonly string _dir = Directory.CreateTempSubdirectory("clipgoblin-files").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("clipgoblin-files").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
-
-    private string Touch(string name)
+    public void Dispose()
     {
-        var p = Path.Combine(_dir, name);
-        File.WriteAllText(p, "x");
-        return p;
+        Directory.Delete(_directory, recursive: true);
     }
 
     [Fact]
     public void Rename_keeps_extension_and_folder()
     {
-        var p = Touch("old.mp4");
-        var renamed = FileActions.Rename(p, "  Epic clutch  ");
-        Assert.Equal(Path.Combine(_dir, "Epic clutch.mp4"), renamed);
+        string original = CreateFile("old.mp4");
+
+        string renamed = FileActions.Rename(original, "  Epic clutch  ");
+
+        Assert.Equal(Path.Combine(_directory, "Epic clutch.mp4"), renamed);
         Assert.True(File.Exists(renamed));
-        Assert.False(File.Exists(p));
+        Assert.False(File.Exists(original));
     }
 
     [Theory]
@@ -33,31 +31,42 @@ public sealed class FileActionsTests : IDisposable
     [InlineData("trailing.")]
     public void Rename_rejects_invalid_names(string name)
     {
-        var p = Touch("x.mp4");
-        Assert.Throws<ArgumentException>(() => FileActions.Rename(p, name));
-        Assert.True(File.Exists(p));
+        string original = CreateFile("x.mp4");
+
+        Assert.Throws<ArgumentException>(() => FileActions.Rename(original, name));
+        Assert.True(File.Exists(original));
     }
 
     [Fact]
     public void Rename_never_overwrites()
     {
-        var a = Touch("a.mp4");
-        Touch("b.mp4");
-        Assert.Throws<IOException>(() => FileActions.Rename(a, "b"));
-        Assert.True(File.Exists(a));
+        string original = CreateFile("a.mp4");
+        CreateFile("b.mp4");
+
+        Assert.Throws<IOException>(() => FileActions.Rename(original, "b"));
+        Assert.True(File.Exists(original));
     }
 
-    // On Windows this really fills the user's Recycle Bin, so it only runs when asked for.
+    /// <summary>On Windows this really fills the user's Recycle Bin, so it only runs when asked for.</summary>
     [Fact]
     public void Delete_removes_files_from_their_folder()
     {
-        Assert.SkipUnless(!FileActions.HasRecycleBin || Environment.GetEnvironmentVariable("CLIPGOBLIN_TEST_RECYCLE") == "1",
-            "Set CLIPGOBLIN_TEST_RECYCLE=1 to test the Recycle Bin.");
+        bool isOptedIn = Environment.GetEnvironmentVariable("CLIPGOBLIN_TEST_RECYCLE") == "1";
+        Assert.SkipUnless(!FileActions.HasRecycleBin || isOptedIn, "Set CLIPGOBLIN_TEST_RECYCLE=1 to test the Recycle Bin.");
 
-        var a = Touch("a b.mp4");
-        var b = Touch("c.mp4");
-        FileActions.Delete([a, b]);
-        Assert.False(File.Exists(a));
-        Assert.False(File.Exists(b));
+        string first = CreateFile("a b.mp4");
+        string second = CreateFile("c.mp4");
+
+        FileActions.Delete([first, second]);
+
+        Assert.False(File.Exists(first));
+        Assert.False(File.Exists(second));
+    }
+
+    private string CreateFile(string name)
+    {
+        string path = Path.Combine(_directory, name);
+        File.WriteAllText(path, "x");
+        return path;
     }
 }

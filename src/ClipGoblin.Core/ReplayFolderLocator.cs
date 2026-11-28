@@ -1,17 +1,23 @@
 using System.Runtime.Versioning;
+using System.Security;
 using System.Text;
 using Microsoft.Win32;
 
 namespace ClipGoblin.Core;
 
-/// <summary>Where the replays come from, so the UI can tell the user.</summary>
-public enum ReplayFolderSource { UserSetting, NvidiaRegistry, Default }
+/// <summary>Where the replay folder setting came from, so the UI can tell the user.</summary>
+public enum ReplayFolderSource
+{
+    UserSetting,
+    NvidiaRegistry,
+    Default,
+}
 
 public sealed record ReplayFolder(string Path, ReplayFolderSource Source);
 
 /// <summary>
 /// Finds the folder NVIDIA Instant Replay / ShadowPlay saves recordings to.
-/// Order: user override → NVIDIA registry (Windows) → the user's Videos folder.
+/// Order: user override, then the NVIDIA registry value (Windows), then the user's Videos folder.
 /// </summary>
 public static class ReplayFolderLocator
 {
@@ -21,12 +27,21 @@ public static class ReplayFolderLocator
     public static ReplayFolder Resolve(string? userOverride = null)
     {
         if (!string.IsNullOrWhiteSpace(userOverride) && Directory.Exists(userOverride))
+        {
             return new ReplayFolder(userOverride, ReplayFolderSource.UserSetting);
+        }
 
-        if (OperatingSystem.IsWindows() && TryGetNvidiaCapturePath() is { } nvidia && Directory.Exists(nvidia))
-            return new ReplayFolder(nvidia, ReplayFolderSource.NvidiaRegistry);
+        if (OperatingSystem.IsWindows())
+        {
+            string? nvidiaPath = TryGetNvidiaCapturePath();
+            if (nvidiaPath is not null && Directory.Exists(nvidiaPath))
+            {
+                return new ReplayFolder(nvidiaPath, ReplayFolderSource.NvidiaRegistry);
+            }
+        }
 
-        return new ReplayFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), ReplayFolderSource.Default);
+        string videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        return new ReplayFolder(videos, ReplayFolderSource.Default);
     }
 
     /// <summary>Reads the capture path configured in the NVIDIA App / GeForce Experience, if any.</summary>
@@ -35,27 +50,38 @@ public static class ReplayFolderLocator
     {
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(NvidiaCaptureKey);
-            return key?.GetValue(NvidiaPathValue) switch
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(NvidiaCaptureKey);
+            object? value = key?.GetValue(NvidiaPathValue);
+
+            // NVIDIA stores REG_BINARY today; accept REG_SZ too in case that ever changes.
+            return value switch
             {
                 byte[] raw => DecodeUtf16Path(raw),
-                string s => NullIfEmpty(s),   // in case NVIDIA ever switches to REG_SZ
+                string text => NullIfBlank(text),
                 _ => null,
             };
         }
-        catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
         {
             return null;
         }
     }
 
-    /// <summary>NVIDIA stores the path as REG_BINARY: UTF-16LE, null-terminated.</summary>
+    /// <summary>Decodes NVIDIA's REG_BINARY path value: UTF-16LE text, terminated by a null character.</summary>
     internal static string? DecodeUtf16Path(byte[] raw)
     {
-        var text = Encoding.Unicode.GetString(raw);
-        var nul = text.IndexOf('\0');
-        return NullIfEmpty(nul >= 0 ? text[..nul] : text);
+        string text = Encoding.Unicode.GetString(raw);
+        int terminator = text.IndexOf('\0');
+        if (terminator >= 0)
+        {
+            text = text[..terminator];
+        }
+
+        return NullIfBlank(text);
     }
 
-    private static string? NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    private static string? NullIfBlank(string text)
+    {
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    }
 }

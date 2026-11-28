@@ -5,10 +5,12 @@ namespace ClipGoblin.Core.Library;
 
 public enum RecordingKind
 {
-    /// <summary>Saved from the NVIDIA Instant Replay buffer (".DVR").</summary>
+    /// <summary>Saved from the NVIDIA Instant Replay buffer (file name contains ".DVR").</summary>
     InstantReplay,
-    /// <summary>NVIDIA Highlight: an automatic replay with a game-provided label, e.g. "Headshot".</summary>
+
+    /// <summary>NVIDIA Highlight: an automatic replay with a label from the game, e.g. "Headshot".</summary>
     Highlight,
+
     /// <summary>Anything else: manual recordings, OBS, Game Bar, unknown files.</summary>
     Recording,
 }
@@ -21,24 +23,39 @@ public sealed record ParsedRecordingName(string? Game, DateTime? RecordedAt, Rec
 /// </summary>
 public static partial class RecordingNameParser
 {
-    // NVIDIA: "Battlefield V 2025.03.16 - 12.01.44.05.Kopftreffer-Kill.DVR.mp4"
-    //         "Fortnite 2023.04.05 - 17.17.39.02.DVR.1680708188368.mp4"
-    //         "Game 2022.01.21 - 20.48.36.05.mp4" (manual recording, no .DVR)
+    /// <summary>
+    /// NVIDIA style, for example:
+    /// <list type="bullet">
+    /// <item>"Battlefield V 2025.03.16 - 12.01.44.05.Kopftreffer-Kill.DVR" (Highlight with label)</item>
+    /// <item>"Fortnite 2023.04.05 - 17.17.39.02.DVR.1680708188368" (Instant Replay with timestamp suffix)</item>
+    /// <item>"Game 2022.01.21 - 20.48.36.05" (manual recording, no ".DVR")</item>
+    /// </list>
+    /// The negative lookahead keeps "DVR" from being taken as a Highlight label.
+    /// </summary>
     [GeneratedRegex("""
         ^(?<game>.+?)\s+
-        (?<y>\d{4})\.(?<mo>\d{2})\.(?<d>\d{2})\s+-\s+(?<h>\d{2})\.(?<mi>\d{2})\.(?<s>\d{2})\.\d{2,3}
+        (?<year>\d{4})\.(?<month>\d{2})\.(?<day>\d{2})
+        \s+-\s+
+        (?<hour>\d{2})\.(?<minute>\d{2})\.(?<second>\d{2})\.\d{2,3}
         (?:\.(?!DVR(?:\.|$))(?<label>[^.]+))?
         (?<dvr>\.DVR)?
         (?:\.\d+)?$
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex NvidiaPattern();
 
-    // Game Bar: "STAR WARS Battlefront II 2022-09-09 13-52-44"
-    // NVIDIA App: "Brotato - 2025-10-18 3-24-40 PM"
-    // OBS: "2020-04-03 15-41-48"
+    /// <summary>
+    /// Dashed date style, for example:
+    /// <list type="bullet">
+    /// <item>"STAR WARS Battlefront II 2022-09-09 13-52-44" (Xbox Game Bar)</item>
+    /// <item>"Brotato - 2025-10-18 3-24-40 PM" (NVIDIA App, 12-hour clock)</item>
+    /// <item>"2020-04-03 15-41-48" (OBS, no game)</item>
+    /// </list>
+    /// </summary>
     [GeneratedRegex("""
         ^(?:(?<game>.+?)\s*-?\s+)?
-        (?<y>\d{4})-(?<mo>\d{2})-(?<d>\d{2})\s+(?<h>\d{1,2})-(?<mi>\d{2})-(?<s>\d{2})
+        (?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})
+        \s+
+        (?<hour>\d{1,2})-(?<minute>\d{2})-(?<second>\d{2})
         (?:\s*(?<ampm>[AaPp][Mm]))?$
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex DashedPattern();
@@ -48,57 +65,88 @@ public static partial class RecordingNameParser
 
     public static ParsedRecordingName Parse(string fileNameWithoutExtension)
     {
-        var name = fileNameWithoutExtension.Trim();
+        string name = fileNameWithoutExtension.Trim();
 
-        var m = NvidiaPattern().Match(name);
-        if (m.Success)
+        Match nvidia = NvidiaPattern().Match(name);
+        if (nvidia.Success)
         {
-            var label = m.Groups["label"].Success ? m.Groups["label"].Value : null;
-            var kind = !m.Groups["dvr"].Success ? RecordingKind.Recording
-                : label is null ? RecordingKind.InstantReplay
-                : RecordingKind.Highlight;
-            return new(NormalizeGame(m.Groups["game"].Value), ReadDate(m), kind, label);
+            string? label = nvidia.Groups["label"].Success ? nvidia.Groups["label"].Value : null;
+            bool isReplay = nvidia.Groups["dvr"].Success;
+            RecordingKind kind = GetNvidiaKind(isReplay, label);
+            string? game = NormalizeGame(nvidia.Groups["game"].Value);
+            return new ParsedRecordingName(game, ReadDate(nvidia), kind, label);
         }
 
-        m = DashedPattern().Match(name);
-        if (m.Success)
+        Match dashed = DashedPattern().Match(name);
+        if (dashed.Success)
         {
-            var game = m.Groups["game"].Success ? NormalizeGame(m.Groups["game"].Value) : null;
-            return new(game, ReadDate(m), RecordingKind.Recording, null);
+            string? game = dashed.Groups["game"].Success ? NormalizeGame(dashed.Groups["game"].Value) : null;
+            return new ParsedRecordingName(game, ReadDate(dashed), RecordingKind.Recording, null);
         }
 
-        return new(null, null, RecordingKind.Recording, null);
+        return new ParsedRecordingName(null, null, RecordingKind.Recording, null);
     }
 
     /// <summary>
-    /// NVIDIA replaces characters that are invalid in file names (e.g. ':') with spaces,
-    /// giving "Call of Duty  Modern Warfare". Collapse whitespace so folder and file names agree.
+    /// Collapses whitespace in a game name. NVIDIA replaces characters that are invalid in file names
+    /// (such as ':') with spaces, giving "Call of Duty  Modern Warfare"; this makes folder and file names agree.
     /// </summary>
     public static string? NormalizeGame(string? game)
     {
-        if (string.IsNullOrWhiteSpace(game)) return null;
+        if (string.IsNullOrWhiteSpace(game))
+        {
+            return null;
+        }
+
         return Whitespace().Replace(game.Trim(), " ");
     }
 
-    private static DateTime? ReadDate(Match m)
+    private static RecordingKind GetNvidiaKind(bool isReplay, string? label)
     {
-        int Int(string group) => int.Parse(m.Groups[group].ValueSpan, CultureInfo.InvariantCulture);
-
-        var hour = Int("h");
-        if (m.Groups["ampm"].Success)
+        if (!isReplay)
         {
-            if (hour is < 1 or > 12) return null;
-            var pm = char.ToUpperInvariant(m.Groups["ampm"].Value[0]) == 'P';
-            hour = hour % 12 + (pm ? 12 : 0);
+            return RecordingKind.Recording;
+        }
+
+        return label is null ? RecordingKind.InstantReplay : RecordingKind.Highlight;
+    }
+
+    private static DateTime? ReadDate(Match match)
+    {
+        int year = ReadInt(match, "year");
+        int month = ReadInt(match, "month");
+        int day = ReadInt(match, "day");
+        int hour = ReadInt(match, "hour");
+        int minute = ReadInt(match, "minute");
+        int second = ReadInt(match, "second");
+
+        Group amPm = match.Groups["ampm"];
+        if (amPm.Success)
+        {
+            if (hour is < 1 or > 12)
+            {
+                return null;
+            }
+
+            bool isPm = char.ToUpperInvariant(amPm.Value[0]) == 'P';
+
+            // 12 AM is midnight (0), 12 PM is noon (12).
+            hour = (hour % 12) + (isPm ? 12 : 0);
         }
 
         try
         {
-            return new DateTime(Int("y"), Int("mo"), Int("d"), hour, Int("mi"), Int("s"), DateTimeKind.Local);
+            return new DateTime(year, month, day, hour, minute, second, DateTimeKind.Local);
         }
         catch (ArgumentOutOfRangeException)
         {
-            return null;   // looked like a date but isn't one (e.g. month 13)
+            // It looked like a date but isn't a valid one, e.g. month 13.
+            return null;
         }
+    }
+
+    private static int ReadInt(Match match, string group)
+    {
+        return int.Parse(match.Groups[group].ValueSpan, CultureInfo.InvariantCulture);
     }
 }
