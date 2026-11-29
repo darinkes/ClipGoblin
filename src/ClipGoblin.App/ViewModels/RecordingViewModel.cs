@@ -20,14 +20,21 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
     [ObservableProperty]
     public partial Bitmap? Thumbnail { get; set; }
 
-    /// <summary>The upload of this file to YouTube, if ClipGoblin uploaded it.</summary>
+    /// <summary>The upload of this file to YouTube, if ClipGoblin uploaded it; "Open on YouTube" needs it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOnYouTube), nameof(YouTubeText))]
+    [NotifyPropertyChangedFor(nameof(IsOnYouTube))]
     public partial UploadRecord? Upload { get; set; }
 
     public bool IsOnYouTube => Upload is not null;
 
-    public string YouTubeText => Upload is null ? "" : $"On YouTube as \"{Upload.Title}\"";
+    /// <summary>The tags shown on the card, automatic and user-made, in display order.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<TagChip> Tags { get; set; } = [];
+
+    public bool HasTag(string tagId)
+    {
+        return Tags.Any(chip => chip.Tag.Id == tagId);
+    }
 
     public string FileName => Model.FileName;
 
@@ -68,18 +75,4 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
     }
 
     public string DurationText => Info is null ? "" : Format.Duration(Info.DurationSeconds);
-
-    public string KindText => Model.Kind switch
-    {
-        RecordingKind.InstantReplay => "Replay",
-        RecordingKind.Highlight => "Highlight",
-        RecordingKind.Clip => "Clip",
-        _ => "",
-    };
-
-    public bool HasKind => KindText.Length > 0;
-
-    public bool IsHighlight => Model.Kind == RecordingKind.Highlight;
-
-    public bool IsClip => Model.Kind == RecordingKind.Clip;
 }

@@ -21,29 +21,14 @@ public enum SortOrder
 
 public sealed record SortOption(string Name, SortOrder Order);
 
-public enum UploadFilter
-{
-    All,
-    OnYouTube,
-    NotOnYouTube,
-}
-
-public sealed record UploadFilterOption(string Name, UploadFilter Filter);
-
 /// <summary>
-/// The library page: game sidebar, searchable/sortable recording grid and file actions.
+/// The library page: game and tag sidebar, searchable/sortable recording grid and file actions.
 /// Watches the replay folder and rescans by itself when recordings appear, change or disappear.
+/// The tag parts live in LibraryViewModel.Tags.cs.
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 {
     private const string NothingSelectedHint = "Double-click a recording to watch it and cut clips.";
-
-    private static readonly UploadFilterOption[] s_uploadFilters =
-    [
-        new("All recordings", UploadFilter.All),
-        new("On YouTube", UploadFilter.OnYouTube),
-        new("Not on YouTube", UploadFilter.NotOnYouTube),
-    ];
 
     private readonly AppServices _services;
     private readonly MediaLoader _mediaLoader;
@@ -83,7 +68,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         SelectedSort = SortOptions[0];
         SelectedRecordings.CollectionChanged += OnSelectionChanged;
         _mediaLoader.ProgressChanged += OnMediaProgressChanged;
-        _services.UploadHistory.Changed += OnUploadHistoryChanged;
+        _services.UploadHistory.Changed += OnTagsChanged;
+        _services.Tags.Changed += OnTagsChanged;
+        RebuildTagColors();
     }
 
     /// <summary>Raised when the user wants to watch a recording.</summary>
@@ -125,17 +112,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial SortOption SelectedSort { get; set; }
-
-    public IReadOnlyList<UploadFilterOption> UploadFilters => s_uploadFilters;
-
-    /// <summary>Set by its initializer, so filtering never runs before the filter exists.</summary>
-    [ObservableProperty]
-    public partial UploadFilterOption SelectedUploadFilter { get; set; } = s_uploadFilters[0];
-
-    /// <summary>Exactly one recording is selected and ClipGoblin uploaded it.</summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(OpenOnYouTubeCommand))]
-    public partial bool IsSelectionOnYouTube { get; private set; }
 
     [ObservableProperty]
     public partial ReplayFolder? Folder { get; set; }
@@ -196,12 +172,12 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
                 return $"Nothing matches \"{SearchText.Trim()}\".";
             }
 
-            return SelectedUploadFilter.Filter switch
+            if (SelectedTagGroup is { } tag)
             {
-                UploadFilter.OnYouTube => "Nothing here is on YouTube yet.",
-                UploadFilter.NotOnYouTube => "Everything here is already on YouTube.",
-                _ => "No recordings for this game.",
-            };
+                return $"No recordings tagged \"{tag.Name}\" here.";
+            }
+
+            return "No recordings for this game.";
         }
     }
 
@@ -223,11 +199,12 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         }
         while (_rescanRequested);
 
-        ApplyUploadMarks();
+        ApplyTags();
         _hasScanned = true;
         IsScanning = false;
 
         RebuildGameGroups();
+        RebuildTagGroups();
         ApplyFilter();
 
         // Only recordings without a thumbnail need loading: new ones, and any a previous run didn't finish.
@@ -292,34 +269,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        _services.UploadHistory.Changed -= OnUploadHistoryChanged;
+        _services.UploadHistory.Changed -= OnTagsChanged;
+        _services.Tags.Changed -= OnTagsChanged;
         _watcher?.Dispose();
         _watcher = null;
-    }
-
-    private void OnUploadHistoryChanged(object? sender, EventArgs e)
-    {
-        _uiDispatcher.Post(() =>
-        {
-            ApplyUploadMarks();
-            ApplyFilter();
-        });
-    }
-
-    /// <summary>Marks every recording that ClipGoblin uploaded to YouTube.</summary>
-    private void ApplyUploadMarks()
-    {
-        foreach (RecordingViewModel item in _allRecordings)
-        {
-            item.Upload = _services.UploadHistory.Find(item.Model.Path, item.Model.SizeBytes);
-        }
-
-        UpdateSelectionUploadState();
-    }
-
-    private void UpdateSelectionUploadState()
-    {
-        IsSelectionOnYouTube = SelectedRecordings is [{ IsOnYouTube: true }];
     }
 
     private void OnMediaProgressChanged(int loaded, int total)
@@ -439,14 +392,16 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         _services.Database.MovePath(item.Model.Path, newPath);
         _services.UploadHistory.MovePath(item.Model.Path, newPath);
+        _services.Tags.MovePath(item.Model.Path, newPath);
 
-        // Re-read the file: the new name may mean a different game or date.
+        // Re-read the file: the new name may mean a different game, date or kind.
         item.Model = LibraryScanner.FromFile(Folder!.Path, new FileInfo(newPath));
-        item.Upload = _services.UploadHistory.Find(item.Model.Path, item.Model.SizeBytes);
         item.Thumbnail = null;
         _ = _mediaLoader.ReloadAsync(item);
 
+        ApplyTags();
         RebuildGameGroups();
+        RebuildTagGroups();
         ApplyFilter();
     }
 
@@ -481,10 +436,12 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         foreach (RecordingViewModel item in deleted)
         {
             _services.Database.Forget(item.Model.Path);
+            _services.Tags.Forget(item.Model.Path);
             _allRecordings.Remove(item);
         }
 
         RebuildGameGroups();
+        RebuildTagGroups();
         ApplyFilter();
     }
 
@@ -508,16 +465,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         ApplyFilter();
     }
 
-    partial void OnSelectedUploadFilterChanged(UploadFilterOption value)
-    {
-        ApplyFilter();
-    }
-
     private void OnSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         // First, so the commands below read the new value in their CanExecute.
         HasSelection = SelectedRecordings.Count > 0;
-        UpdateSelectionUploadState();
+        UpdateSelectionTags();
 
         PlayCommand.NotifyCanExecuteChanged();
         RevealCommand.NotifyCanExecuteChanged();
@@ -574,12 +526,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             visible = visible.Where(item => MatchesSearch(item, search));
         }
 
-        visible = SelectedUploadFilter.Filter switch
+        if (SelectedTagGroup is { } tagGroup)
         {
-            UploadFilter.OnYouTube => visible.Where(item => item.IsOnYouTube),
-            UploadFilter.NotOnYouTube => visible.Where(item => !item.IsOnYouTube),
-            _ => visible,
-        };
+            visible = visible.Where(item => item.HasTag(tagGroup.Tag.Id));
+        }
 
         visible = Sort(visible, SelectedSort.Order);
         SyncRecordings([.. visible]);
@@ -628,7 +578,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private void ClearSearch()
     {
         SearchText = "";
-        SelectedUploadFilter = UploadFilters[0];
+        SelectedTagGroup = null;
         SelectedGame = Games.FirstOrDefault();
     }
 

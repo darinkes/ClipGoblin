@@ -1,6 +1,7 @@
 using ClipGoblin.App.Services;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core;
+using ClipGoblin.Core.Tags;
 using ClipGoblin.Core.YouTube;
 using ClipGoblin.Tests.Fakes;
 
@@ -213,8 +214,9 @@ public sealed class LibraryViewModelTests : IDisposable
         library.OpenOnYouTubeCommand.Execute(null);
 
         // Assert
-        Assert.True(library.Recordings[0].IsOnYouTube);
-        Assert.Equal("On YouTube as \"Clutch ace\"", library.Recordings[0].YouTubeText);
+        TagChip chip = Assert.Single(library.Recordings[0].Tags);
+        Assert.Equal(BuiltInTags.OnYouTube.Id, chip.Tag.Id);
+        Assert.Equal("On YouTube as \"Clutch ace\"", chip.ToolTip);
         Assert.True(library.IsSelectionOnYouTube);
         Assert.Equal([new Uri("https://youtu.be/abc123")], _dialogs.OpenedPages);
     }
@@ -226,14 +228,15 @@ public sealed class LibraryViewModelTests : IDisposable
         CreateVideo("clip.mp4", sizeBytes: 32);
         LibraryViewModel library = CreateLibrary();
         await library.RefreshCommand.ExecuteAsync(null);
-        bool markedBefore = library.Recordings[0].IsOnYouTube;
+        bool taggedBefore = library.Recordings[0].HasTag(BuiltInTags.OnYouTube.Id);
 
         // Act
         RememberUpload("clip.mp4", sizeBytes: 32, "abc123", "Clutch ace");
 
         // Assert
-        Assert.False(markedBefore);
-        Assert.True(library.Recordings[0].IsOnYouTube);
+        Assert.False(taggedBefore);
+        Assert.True(library.Recordings[0].HasTag(BuiltInTags.OnYouTube.Id));
+        Assert.Equal(["On YouTube"], library.TagGroups.Select(group => group.Name));
     }
 
     [Fact]
@@ -261,24 +264,61 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task YouTube_filter_shows_what_is_or_is_not_uploaded()
+    public async Task Tag_in_the_sidebar_filters_and_clearing_it_shows_everything()
     {
         // Arrange
+        CreateVideo(@"Fortnite\Fortnite 2026.11.29 - 10.00.00.01.DVR.mp4");
         CreateVideo("uploaded.mp4", sizeBytes: 32);
-        CreateVideo("local.mp4", sizeBytes: 32);
         RememberUpload("uploaded.mp4", sizeBytes: 32, "abc123", "Clutch ace");
         LibraryViewModel library = CreateLibrary();
         await library.RefreshCommand.ExecuteAsync(null);
 
         // Act
-        library.SelectedUploadFilter = library.UploadFilters.Single(option => option.Filter == UploadFilter.OnYouTube);
-        List<string> onYouTube = [.. library.Recordings.Select(item => item.FileName)];
-        library.SelectedUploadFilter = library.UploadFilters.Single(option => option.Filter == UploadFilter.NotOnYouTube);
-        List<string> notOnYouTube = [.. library.Recordings.Select(item => item.FileName)];
+        List<string> tagsInSidebar = [.. library.TagGroups.Select(group => $"{group.Name} {group.Count}")];
+        library.SelectedTagGroup = library.TagGroups.Single(group => group.Tag.Id == BuiltInTags.Replay.Id);
+        List<string> replays = [.. library.Recordings.Select(item => item.FileName)];
+        library.SelectedTagGroup = null;
 
         // Assert
-        Assert.Equal(["uploaded.mp4"], onYouTube);
-        Assert.Equal(["local.mp4"], notOnYouTube);
+        Assert.Equal(["Replay 1", "On YouTube 1"], tagsInSidebar);
+        Assert.Equal(["Fortnite 2026.11.29 - 10.00.00.01.DVR.mp4"], replays);
+        Assert.Equal(2, library.Recordings.Count);
+    }
+
+    [Fact]
+    public async Task Tags_can_be_added_and_removed_on_the_selection_also_built_in_ones()
+    {
+        // Arrange
+        CreateVideo(@"Fortnite\Fortnite 2026.11.29 - 10.00.00.01.DVR.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        RecordingViewModel replay = library.Recordings[0];
+        library.SelectedRecordings.Add(replay);
+
+        // Act: uploaded elsewhere, and not really worth calling a replay.
+        library.SelectionTags.Single(option => option.Tag.Id == BuiltInTags.OnYouTube.Id).IsChecked = true;
+        library.SelectionTags.Single(option => option.Tag.Id == BuiltInTags.Replay.Id).IsChecked = false;
+
+        // Assert
+        Assert.Equal(["On YouTube"], replay.Tags.Select(chip => chip.Name));
+        Assert.Equal(["On YouTube 1"], library.TagGroups.Select(group => $"{group.Name} {group.Count}"));
+        Assert.False(library.IsSelectionOnYouTube);
+    }
+
+    [Fact]
+    public async Task Changed_tag_colour_shows_on_the_cards()
+    {
+        // Arrange
+        CreateVideo(@"Fortnite\Fortnite 2026.11.29 - 10.00.00.01.DVR.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Act
+        library.TagColors.Single(setting => setting.Tag.Id == BuiltInTags.Replay.Id).Color = TagColor.Purple;
+
+        // Assert
+        Assert.Equal(TagColor.Purple, Assert.Single(library.Recordings[0].Tags).Color);
+        Assert.Equal(BuiltInTags.All.Count, library.TagColors.Count);
     }
 
     private LibraryViewModel CreateLibrary(bool youTubeAvailable = false)

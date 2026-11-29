@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ClipGoblin.App.ViewModels"
              xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:views="using:ClipGoblin.App.Views"
+             xmlns:tags="using:ClipGoblin.Core.Tags"
              x:Class="ClipGoblin.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
 
@@ -134,19 +136,33 @@
       <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
 
-    <!-- Kind badges: filled pills, readable on any thumbnail. Colour only from styles: a local value
-         would override them. -->
-    <Style Selector="Border.badge">
-      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+    <!-- Tags: filled labels in the tag's colour, readable on any thumbnail. -->
+    <Style Selector="Border.tag">
+      <Setter Property="Padding" Value="7,2" />
+      <Setter Property="CornerRadius" Value="6" />
     </Style>
-    <Style Selector="Border.badge.highlight">
-      <Setter Property="Background" Value="{StaticResource TreasureGoldBrush}" />
+    <Style Selector="Border.tag > TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
-    <Style Selector="Border.badge.clip">
-      <Setter Property="Background" Value="{StaticResource ClipBlueBrush}" />
+    <!-- The small colour dot in front of a tag's name in lists. -->
+    <Style Selector="Ellipse.tagDot">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Border.badge > TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+
+    <!-- Sidebar tags: same shape as the games, toggled by clicking again. -->
+    <Style Selector="ListBox#TagList > ListBoxItem">
+      <Setter Property="Padding" Value="12,7" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#TagList > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#TagList > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
     </Style>
 
     <!-- Pop-ups over the grid: the selection's actions and the start hint. -->
@@ -247,6 +263,31 @@
                     </StackPanel>
                   </StackPanel>
 
+                  <!-- Built-in tags can be recoloured but not deleted; tags of your own will come later. -->
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="section" Text="TAGS" />
+                    <ItemsControl ItemsSource="{Binding TagColors}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TagColorViewModel">
+                          <DockPanel Margin="0,2">
+                            <ComboBox DockPanel.Dock="Right" Width="130" ItemsSource="{Binding AvailableColors}"
+                                      SelectedItem="{Binding Color}" AutomationProperties.Name="{Binding Name}">
+                              <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="tags:TagColor">
+                                  <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Ellipse Classes="tagDot" Fill="{Binding Converter={x:Static views:TagBrushes.Background}}" />
+                                    <TextBlock Text="{Binding}" />
+                                  </StackPanel>
+                                </DataTemplate>
+                              </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                          </DockPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
                   <!-- Portable copies can't update themselves; they get a link instead. -->
                   <StackPanel Spacing="6" DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
                               IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
@@ -301,6 +342,25 @@
             </ItemsControl>
           </StackPanel>
         </Panel>
+
+        <!-- Tags as a filter, combined with the chosen game; clicking the chosen tag again clears it. -->
+        <StackPanel DockPanel.Dock="Bottom" IsVisible="{Binding HasTagGroups}" Margin="0,8,0,0">
+          <TextBlock Classes="section" Text="TAGS" Margin="20,4,20,6" />
+          <ListBox x:Name="TagList" ItemsSource="{Binding TagGroups}" SelectedItem="{Binding SelectedTagGroup}"
+                   SelectionMode="Toggle" Background="Transparent" Margin="12,0">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:TagGroupViewModel">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Count}" VerticalAlignment="Center" />
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Ellipse Classes="tagDot" Fill="{Binding Color, Converter={x:Static views:TagBrushes.Background}}" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
 
         <ListBox x:Name="GameList" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}"
                  Background="Transparent" Margin="12,0">
@@ -364,15 +424,6 @@
                   AutomationProperties.Name="Sort order">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SortOption">
-              <TextBlock Text="{Binding Name}" />
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
-        <ComboBox Classes="sort" ItemsSource="{Binding UploadFilters}" SelectedItem="{Binding SelectedUploadFilter}"
-                  IsVisible="{Binding YouTube.IsAvailable}" AutomationProperties.Name="YouTube filter"
-                  ToolTip.Tip="Show only what is, or isn't, on YouTube yet">
-          <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:UploadFilterOption">
               <TextBlock Text="{Binding Name}" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
@@ -441,22 +492,23 @@
                   <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0" />
                 </Button>
 
-                <Border Classes="badge" IsVisible="{Binding HasKind}"
-                        Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
-                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
-                        Padding="7,2" CornerRadius="6">
-                  <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="Bold" />
-                </Border>
-
-                <!-- Uploaded with ClipGoblin: shown at a glance, the title in the tooltip. -->
-                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
-                        Padding="6,2" CornerRadius="6" Background="{StaticResource YouTubeRedBrush}"
-                        IsVisible="{Binding IsOnYouTube}" ToolTip.Tip="{Binding YouTubeText}">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="10" Foreground="White" />
-                    <TextBlock Text="YouTube" FontSize="11" FontWeight="Bold" Foreground="White" />
-                  </StackPanel>
-                </Border>
+                <!-- The card's tags; "On YouTube" shows the video's title in its tooltip. -->
+                <ItemsControl ItemsSource="{Binding Tags}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                              Margin="8" IsHitTestVisible="True">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="4" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagChip">
+                      <Border Classes="tag" Background="{Binding Color, Converter={x:Static views:TagBrushes.Background}}"
+                              ToolTip.Tip="{Binding ToolTip}">
+                        <TextBlock Text="{Binding Name}" Foreground="{Binding Color, Converter={x:Static views:TagBrushes.Foreground}}" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
                         Padding="6,2" CornerRadius="6" Background="#d9000000"
@@ -523,6 +575,29 @@
             <ic:SymbolIcon Symbol="ArrowUpload" />
             <TextBlock Text="Upload…" />
           </StackPanel>
+        </Button>
+        <!-- Add or remove tags on the selection, built-in ones too: a change here wins over the automatic tag. -->
+        <Button Classes="subtle" ToolTip.Tip="Tags" AutomationProperties.Name="Tags">
+          <ic:SymbolIcon Symbol="Tag" FontSize="18" />
+          <Button.Flyout>
+            <Flyout Placement="Top">
+              <StackPanel Spacing="4" MinWidth="180">
+                <TextBlock Classes="section" Text="TAGS" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding SelectionTags}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagOptionViewModel">
+                      <CheckBox IsChecked="{Binding IsChecked}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Ellipse Classes="tagDot" Fill="{Binding Color, Converter={x:Static views:TagBrushes.Background}}" />
+                          <TextBlock Text="{Binding Name}" />
+                        </StackPanel>
+                      </CheckBox>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
         </Button>
         <Button Classes="subtle" Command="{Binding OpenOnYouTubeCommand}" IsVisible="{Binding IsSelectionOnYouTube}"
                 ToolTip.Tip="Open on YouTube" AutomationProperties.Name="Open on YouTube">

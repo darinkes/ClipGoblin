@@ -49,6 +49,11 @@
       <Setter Property="SelectionForegroundBrush" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
 
+    <!-- The rounder control corners turned check boxes into circles that read as radio buttons. -->
+    <Style Selector="CheckBox">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
     <!--
       Button hierarchy: "accent" (filled green) for the one main action, default for ordinary actions,
       "subtle" (no background until hovered) for secondary ones, "danger" for destructive ones, and

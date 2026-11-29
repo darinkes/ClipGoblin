@@ -1,5 +1,6 @@
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
+using ClipGoblin.Core.Tags;
 using ClipGoblin.Core.YouTube;
 using ClipGoblin.Media.Export;
 using ClipGoblin.Media.Mpv;
@@ -21,6 +22,7 @@ public sealed class AppServices : IDisposable
         YouTubeAuthenticator = CreateYouTubeAuthenticator(paths);
         UploadQueue = CreateUploadQueue(paths, YouTubeAuthenticator);
         UploadHistory = new UploadHistory(Database, UploadQueue);
+        Tags = new TagService(Database);
     }
 
     public AppPaths Paths { get; }
@@ -41,6 +43,9 @@ public sealed class AppServices : IDisposable
 
     /// <summary>Which files were uploaded with ClipGoblin, so the library can mark them.</summary>
     public UploadHistory UploadHistory { get; }
+
+    /// <summary>The tags, their colours and the user's tag changes on single recordings.</summary>
+    public TagService Tags { get; }
 
     /// <summary>
     /// Replay folder from the command line (--folder), used for this session only and never saved.

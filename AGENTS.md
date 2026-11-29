@@ -34,11 +34,15 @@ Open points from finished phases:
   upload from this project to private, whatever the user chose, and
   sign-ins in test mode expire after 7 days. Both need the audit before
   the release (phase 6).
-- **"On YouTube" marks:** the library marks what ClipGoblin uploaded
-  itself, from a local upload history. Step 2, planned together with the
-  Google review: also check the channel's videos (needs the
-  `youtube.readonly` scope, a consent screen change and a privacy policy
-  update), so deleted videos and uploads made elsewhere show correctly.
+- **Tags:** built-in tags (Replay, Highlight, Clip, On YouTube) are set
+  automatically; the user can add or remove any tag on a recording and
+  recolour built-in tags, but never delete them (`Core/Tags`). Next: tags
+  of the user's own, which plug into `TagService.All` and the same UI.
+- **"On YouTube" tag:** set from a local history of ClipGoblin's own
+  uploads. Step 2, planned together with the Google review: also check
+  the channel's videos (needs the `youtube.readonly` scope, a consent
+  screen change and a privacy policy update), so deleted videos and
+  uploads made elsewhere show correctly.
 
 UI/UX round (phase 5), once all main features exist:
 
