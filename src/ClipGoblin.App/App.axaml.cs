@@ -34,6 +34,8 @@ public partial class App : Application
                 SessionReplayFolder = GetArgument(args, "--folder"),
             };
             var window = new MainWindow();
+            var placement = new WindowPlacementKeeper(window);
+            placement.Restore(services.Settings.MainWindow);
             var dialogs = new AvaloniaDialogService(window);
             var uiDispatcher = new AvaloniaUiDispatcher();
             var mediaLoader = new MediaLoader(services, uiDispatcher);
@@ -70,6 +72,7 @@ public partial class App : Application
                 // Stopping the queue keeps a running upload queued, so it continues on the next start.
                 // Blocking is acceptable here: the process is exiting.
                 services.UploadQueue?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                services.Settings.MainWindow = placement.Current;
                 services.SaveSettings();
                 services.Dispose();
             };

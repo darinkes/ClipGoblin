@@ -29,6 +29,30 @@ public sealed class AppSettings
 
     /// <summary>Width of a card in the library grid, in device-independent pixels.</summary>
     public double CardWidth { get; set; } = 256;
+
+    /// <summary>Where the main window was when ClipGoblin closed. Null until the first exit: then it opens centred.</summary>
+    public WindowPlacement? MainWindow { get; set; }
+}
+
+/// <summary>
+/// The main window's size and place in its normal (not maximised) state, plus whether it was maximised,
+/// so un-maximising after a restart goes back to where the user had it.
+/// </summary>
+public sealed class WindowPlacement
+{
+    /// <summary>Left edge on the virtual desktop, in physical pixels (negative on a monitor left of the main one).</summary>
+    public int X { get; set; }
+
+    /// <summary>Top edge on the virtual desktop, in physical pixels.</summary>
+    public int Y { get; set; }
+
+    /// <summary>Width of the window's content, in device-independent pixels.</summary>
+    public double Width { get; set; }
+
+    /// <summary>Height of the window's content, in device-independent pixels.</summary>
+    public double Height { get; set; }
+
+    public bool IsMaximized { get; set; }
 }
 
 public enum LibraryLayout
