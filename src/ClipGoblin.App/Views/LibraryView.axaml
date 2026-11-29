@@ -161,6 +161,16 @@
       <Setter Property="Height" Value="36" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- Fluent's default button is darker than the raised bar and looked disabled on it. -->
+    <Style Selector="Border.floating Button:not(.accent):not(.subtle) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#46395d" />
+    </Style>
+    <Style Selector="Border.floating Button:not(.accent):not(.subtle):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#524569" />
+    </Style>
+    <Style Selector="Border.floating Button:not(.accent):not(.subtle):disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
 
     <!-- Header: search and sort shrink in narrow windows, so the page title stays readable. -->
     <Style Selector="DockPanel#Header">
@@ -358,6 +368,15 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <ComboBox Classes="sort" ItemsSource="{Binding UploadFilters}" SelectedItem="{Binding SelectedUploadFilter}"
+                  IsVisible="{Binding YouTube.IsAvailable}" AutomationProperties.Name="YouTube filter"
+                  ToolTip.Tip="Show only what is, or isn't, on YouTube yet">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:UploadFilterOption">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <Button Classes="subtle" Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)"
                 AutomationProperties.Name="Refresh" Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center">
           <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="18" />
@@ -386,6 +405,8 @@
           <MenuItem Header="Play" Command="{Binding PlayCommand}" />
           <MenuItem Header="Upload to YouTube…" Command="{Binding UploadToYouTubeCommand}"
                     IsVisible="{Binding YouTube.IsAvailable}" />
+          <MenuItem Header="Open on YouTube" Command="{Binding OpenOnYouTubeCommand}"
+                    IsVisible="{Binding IsSelectionOnYouTube}" />
           <MenuItem Header="Show in folder" Command="{Binding RevealCommand}" />
           <MenuItem Header="Rename…" Command="{Binding RenameCommand}" InputGesture="F2" />
           <Separator />
@@ -425,6 +446,16 @@
                         HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
                         Padding="7,2" CornerRadius="6">
                   <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="Bold" />
+                </Border>
+
+                <!-- Uploaded with ClipGoblin: shown at a glance, the title in the tooltip. -->
+                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                        Padding="6,2" CornerRadius="6" Background="{StaticResource YouTubeRedBrush}"
+                        IsVisible="{Binding IsOnYouTube}" ToolTip.Tip="{Binding YouTubeText}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="10" Foreground="White" />
+                    <TextBlock Text="YouTube" FontSize="11" FontWeight="Bold" Foreground="White" />
+                  </StackPanel>
                 </Border>
 
                 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
@@ -492,6 +523,10 @@
             <ic:SymbolIcon Symbol="ArrowUpload" />
             <TextBlock Text="Upload…" />
           </StackPanel>
+        </Button>
+        <Button Classes="subtle" Command="{Binding OpenOnYouTubeCommand}" IsVisible="{Binding IsSelectionOnYouTube}"
+                ToolTip.Tip="Open on YouTube" AutomationProperties.Name="Open on YouTube">
+          <ic:SymbolIcon Symbol="Open" FontSize="18" />
         </Button>
         <Button Classes="subtle" Command="{Binding RevealCommand}" ToolTip.Tip="Show in folder"
                 AutomationProperties.Name="Show in folder">

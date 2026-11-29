@@ -1,6 +1,7 @@
 using ClipGoblin.App.Services;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core;
+using ClipGoblin.Core.YouTube;
 using ClipGoblin.Tests.Fakes;
 
 namespace ClipGoblin.Tests;
@@ -11,6 +12,7 @@ public sealed class LibraryViewModelTests : IDisposable
     private readonly string _root = Directory.CreateTempSubdirectory("clipgoblin-library").FullName;
     private readonly AppServices _services;
     private readonly List<LibraryViewModel> _libraries = [];
+    private readonly TestDialogs _dialogs = new();
 
     public LibraryViewModelTests()
     {
@@ -197,14 +199,103 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Equal([selected], library.SelectedRecordings);
     }
 
-    private LibraryViewModel CreateLibrary()
+    [Fact]
+    public async Task Uploaded_recording_is_marked_and_opens_on_YouTube()
+    {
+        // Arrange
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        RememberUpload("clip.mp4", sizeBytes: 32, "abc123", "Clutch ace");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Act
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        library.OpenOnYouTubeCommand.Execute(null);
+
+        // Assert
+        Assert.True(library.Recordings[0].IsOnYouTube);
+        Assert.Equal("On YouTube as \"Clutch ace\"", library.Recordings[0].YouTubeText);
+        Assert.True(library.IsSelectionOnYouTube);
+        Assert.Equal([new Uri("https://youtu.be/abc123")], _dialogs.OpenedPages);
+    }
+
+    [Fact]
+    public async Task Upload_finished_while_the_library_is_open_marks_the_card()
+    {
+        // Arrange
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        bool markedBefore = library.Recordings[0].IsOnYouTube;
+
+        // Act
+        RememberUpload("clip.mp4", sizeBytes: 32, "abc123", "Clutch ace");
+
+        // Assert
+        Assert.False(markedBefore);
+        Assert.True(library.Recordings[0].IsOnYouTube);
+    }
+
+    [Fact]
+    public async Task Uploading_a_recording_again_asks_first()
+    {
+        // Arrange
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        RememberUpload("clip.mp4", sizeBytes: 32, "abc123", "Clutch ace");
+        LibraryViewModel library = CreateLibrary(youTubeAvailable: true);
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        int requested = 0;
+        library.UploadRequested += _ => requested++;
+
+        // Act
+        _dialogs.ConfirmAnswer = false;
+        await library.UploadToYouTubeCommand.ExecuteAsync(null);
+        _dialogs.ConfirmAnswer = true;
+        await library.UploadToYouTubeCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal(1, requested);
+        Assert.Equal(2, _dialogs.Confirmations.Count);
+        Assert.Contains("already on YouTube as \"Clutch ace\"", _dialogs.Confirmations[0]);
+    }
+
+    [Fact]
+    public async Task YouTube_filter_shows_what_is_or_is_not_uploaded()
+    {
+        // Arrange
+        CreateVideo("uploaded.mp4", sizeBytes: 32);
+        CreateVideo("local.mp4", sizeBytes: 32);
+        RememberUpload("uploaded.mp4", sizeBytes: 32, "abc123", "Clutch ace");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Act
+        library.SelectedUploadFilter = library.UploadFilters.Single(option => option.Filter == UploadFilter.OnYouTube);
+        List<string> onYouTube = [.. library.Recordings.Select(item => item.FileName)];
+        library.SelectedUploadFilter = library.UploadFilters.Single(option => option.Filter == UploadFilter.NotOnYouTube);
+        List<string> notOnYouTube = [.. library.Recordings.Select(item => item.FileName)];
+
+        // Assert
+        Assert.Equal(["uploaded.mp4"], onYouTube);
+        Assert.Equal(["local.mp4"], notOnYouTube);
+    }
+
+    private LibraryViewModel CreateLibrary(bool youTubeAvailable = false)
     {
         var mediaLoader = new MediaLoader(_services, new InlineUiDispatcher());
-        var youTube = new YouTubeAccountViewModel(account: null, _ => { });
+        IYouTubeAccount? account = youTubeAvailable ? new FakeYouTubeAccount { IsSignedIn = true } : null;
+        var youTube = new YouTubeAccountViewModel(account, _ => { });
         var library = new LibraryViewModel(
-            _services, mediaLoader, new NoDialogs(), new InlineUiDispatcher(), youTube, uploads: null, TimeSpan.FromMilliseconds(200));
+            _services, mediaLoader, _dialogs, new InlineUiDispatcher(), youTube, uploads: null, TimeSpan.FromMilliseconds(200));
         _libraries.Add(library);
         return library;
+    }
+
+    private void RememberUpload(string relativePath, long sizeBytes, string videoId, string title)
+    {
+        string path = Path.Combine(_services.SessionReplayFolder!, relativePath);
+        _services.UploadHistory.Remember(new UploadRecord(path, sizeBytes, videoId, title, DateTimeOffset.Now));
     }
 
     private void CreateVideo(string relativePath, int sizeBytes = 16)
@@ -214,10 +305,20 @@ public sealed class LibraryViewModelTests : IDisposable
         File.WriteAllBytes(path, new byte[sizeBytes]);
     }
 
-    /// <summary>Dialogs aren't part of these tests; any call would be a mistake.</summary>
-    private sealed class NoDialogs : IDialogService
+    /// <summary>Answers confirmations as told and records opened pages; any other dialog would be a mistake.</summary>
+    private sealed class TestDialogs : IDialogService
     {
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText, bool isDestructive) => throw new NotSupportedException();
+        public bool ConfirmAnswer { get; set; }
+
+        public List<string> Confirmations { get; } = [];
+
+        public List<Uri> OpenedPages { get; } = [];
+
+        public Task<bool> ConfirmAsync(string title, string message, string confirmText, bool isDestructive)
+        {
+            Confirmations.Add(message);
+            return Task.FromResult(ConfirmAnswer);
+        }
 
         public Task<string?> PromptAsync(string title, string message, string initialText) => throw new NotSupportedException();
 
@@ -229,6 +330,6 @@ public sealed class LibraryViewModelTests : IDisposable
 
         public Task<bool> ShowUploadAsync(UploadDialogViewModel upload) => throw new NotSupportedException();
 
-        public void OpenInBrowser(Uri uri) => throw new NotSupportedException();
+        public void OpenInBrowser(Uri uri) => OpenedPages.Add(uri);
     }
 }

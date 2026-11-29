@@ -20,6 +20,7 @@ public sealed class AppServices : IDisposable
         ClipExporter = new MpvClipExporter();
         YouTubeAuthenticator = CreateYouTubeAuthenticator(paths);
         UploadQueue = CreateUploadQueue(paths, YouTubeAuthenticator);
+        UploadHistory = new UploadHistory(Database, UploadQueue);
     }
 
     public AppPaths Paths { get; }
@@ -37,6 +38,9 @@ public sealed class AppServices : IDisposable
 
     /// <summary>Uploads one video after another and resumes them after a restart; null without a YouTube client.</summary>
     public YouTubeUploadQueue? UploadQueue { get; }
+
+    /// <summary>Which files were uploaded with ClipGoblin, so the library can mark them.</summary>
+    public UploadHistory UploadHistory { get; }
 
     /// <summary>
     /// Replay folder from the command line (--folder), used for this session only and never saved.

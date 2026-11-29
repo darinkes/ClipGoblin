@@ -1,6 +1,7 @@
 using Avalonia.Media.Imaging;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.Library;
+using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ClipGoblin.App.ViewModels;
@@ -18,6 +19,15 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
 
     [ObservableProperty]
     public partial Bitmap? Thumbnail { get; set; }
+
+    /// <summary>The upload of this file to YouTube, if ClipGoblin uploaded it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOnYouTube), nameof(YouTubeText))]
+    public partial UploadRecord? Upload { get; set; }
+
+    public bool IsOnYouTube => Upload is not null;
+
+    public string YouTubeText => Upload is null ? "" : $"On YouTube as \"{Upload.Title}\"";
 
     public string FileName => Model.FileName;
 

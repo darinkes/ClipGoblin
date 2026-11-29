@@ -4,6 +4,7 @@ using ClipGoblin.App.Services;
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
 using ClipGoblin.Core.Platform;
+using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -20,6 +21,15 @@ public enum SortOrder
 
 public sealed record SortOption(string Name, SortOrder Order);
 
+public enum UploadFilter
+{
+    All,
+    OnYouTube,
+    NotOnYouTube,
+}
+
+public sealed record UploadFilterOption(string Name, UploadFilter Filter);
+
 /// <summary>
 /// The library page: game sidebar, searchable/sortable recording grid and file actions.
 /// Watches the replay folder and rescans by itself when recordings appear, change or disappear.
@@ -27,6 +37,13 @@ public sealed record SortOption(string Name, SortOrder Order);
 public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 {
     private const string NothingSelectedHint = "Double-click a recording to watch it and cut clips.";
+
+    private static readonly UploadFilterOption[] s_uploadFilters =
+    [
+        new("All recordings", UploadFilter.All),
+        new("On YouTube", UploadFilter.OnYouTube),
+        new("Not on YouTube", UploadFilter.NotOnYouTube),
+    ];
 
     private readonly AppServices _services;
     private readonly MediaLoader _mediaLoader;
@@ -66,6 +83,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         SelectedSort = SortOptions[0];
         SelectedRecordings.CollectionChanged += OnSelectionChanged;
         _mediaLoader.ProgressChanged += OnMediaProgressChanged;
+        _services.UploadHistory.Changed += OnUploadHistoryChanged;
     }
 
     /// <summary>Raised when the user wants to watch a recording.</summary>
@@ -107,6 +125,17 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial SortOption SelectedSort { get; set; }
+
+    public IReadOnlyList<UploadFilterOption> UploadFilters => s_uploadFilters;
+
+    /// <summary>Set by its initializer, so filtering never runs before the filter exists.</summary>
+    [ObservableProperty]
+    public partial UploadFilterOption SelectedUploadFilter { get; set; } = s_uploadFilters[0];
+
+    /// <summary>Exactly one recording is selected and ClipGoblin uploaded it.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenOnYouTubeCommand))]
+    public partial bool IsSelectionOnYouTube { get; private set; }
 
     [ObservableProperty]
     public partial ReplayFolder? Folder { get; set; }
@@ -158,9 +187,23 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     /// <summary>There are recordings, but the search or the chosen game hides all of them.</summary>
     public bool HasNoMatches => _allRecordings.Count > 0 && Recordings.Count == 0;
 
-    public string NoMatchesText => SearchText.Trim().Length > 0
-        ? $"Nothing matches \"{SearchText.Trim()}\"."
-        : "No recordings for this game.";
+    public string NoMatchesText
+    {
+        get
+        {
+            if (SearchText.Trim().Length > 0)
+            {
+                return $"Nothing matches \"{SearchText.Trim()}\".";
+            }
+
+            return SelectedUploadFilter.Filter switch
+            {
+                UploadFilter.OnYouTube => "Nothing here is on YouTube yet.",
+                UploadFilter.NotOnYouTube => "Everything here is already on YouTube.",
+                _ => "No recordings for this game.",
+            };
+        }
+    }
 
     [RelayCommand]
     private async Task RefreshAsync()
@@ -180,6 +223,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         }
         while (_rescanRequested);
 
+        ApplyUploadMarks();
         _hasScanned = true;
         IsScanning = false;
 
@@ -248,8 +292,34 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _services.UploadHistory.Changed -= OnUploadHistoryChanged;
         _watcher?.Dispose();
         _watcher = null;
+    }
+
+    private void OnUploadHistoryChanged(object? sender, EventArgs e)
+    {
+        _uiDispatcher.Post(() =>
+        {
+            ApplyUploadMarks();
+            ApplyFilter();
+        });
+    }
+
+    /// <summary>Marks every recording that ClipGoblin uploaded to YouTube.</summary>
+    private void ApplyUploadMarks()
+    {
+        foreach (RecordingViewModel item in _allRecordings)
+        {
+            item.Upload = _services.UploadHistory.Find(item.Model.Path, item.Model.SizeBytes);
+        }
+
+        UpdateSelectionUploadState();
+    }
+
+    private void UpdateSelectionUploadState()
+    {
+        IsSelectionOnYouTube = SelectedRecordings is [{ IsOnYouTube: true }];
     }
 
     private void OnMediaProgressChanged(int loaded, int total)
@@ -309,9 +379,29 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand(CanExecute = nameof(CanUploadToYouTube))]
-    private void UploadToYouTube()
+    private async Task UploadToYouTubeAsync()
     {
-        UploadRequested?.Invoke(SelectedRecordings[0]);
+        RecordingViewModel item = SelectedRecordings[0];
+        if (item.Upload is { } upload)
+        {
+            // Uploading the same file twice is almost always a mistake, and every upload costs API quota.
+            bool again = await _dialogs.ConfirmAsync(
+                "Already on YouTube",
+                $"\"{item.FileName}\" is already on YouTube as \"{upload.Title}\". Upload it again?",
+                "Upload again");
+            if (!again)
+            {
+                return;
+            }
+        }
+
+        UploadRequested?.Invoke(item);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsSelectionOnYouTube))]
+    private void OpenOnYouTube()
+    {
+        _dialogs.OpenInBrowser(SelectedRecordings[0].Upload!.WatchUri);
     }
 
     private bool CanUploadToYouTube()
@@ -348,9 +438,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         }
 
         _services.Database.MovePath(item.Model.Path, newPath);
+        _services.UploadHistory.MovePath(item.Model.Path, newPath);
 
         // Re-read the file: the new name may mean a different game or date.
         item.Model = LibraryScanner.FromFile(Folder!.Path, new FileInfo(newPath));
+        item.Upload = _services.UploadHistory.Find(item.Model.Path, item.Model.SizeBytes);
         item.Thumbnail = null;
         _ = _mediaLoader.ReloadAsync(item);
 
@@ -416,10 +508,16 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         ApplyFilter();
     }
 
+    partial void OnSelectedUploadFilterChanged(UploadFilterOption value)
+    {
+        ApplyFilter();
+    }
+
     private void OnSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         // First, so the commands below read the new value in their CanExecute.
         HasSelection = SelectedRecordings.Count > 0;
+        UpdateSelectionUploadState();
 
         PlayCommand.NotifyCanExecuteChanged();
         RevealCommand.NotifyCanExecuteChanged();
@@ -476,6 +574,13 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             visible = visible.Where(item => MatchesSearch(item, search));
         }
 
+        visible = SelectedUploadFilter.Filter switch
+        {
+            UploadFilter.OnYouTube => visible.Where(item => item.IsOnYouTube),
+            UploadFilter.NotOnYouTube => visible.Where(item => !item.IsOnYouTube),
+            _ => visible,
+        };
+
         visible = Sort(visible, SelectedSort.Order);
         SyncRecordings([.. visible]);
 
@@ -523,6 +628,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private void ClearSearch()
     {
         SearchText = "";
+        SelectedUploadFilter = UploadFilters[0];
         SelectedGame = Games.FirstOrDefault();
     }
 

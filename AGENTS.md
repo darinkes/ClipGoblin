@@ -34,6 +34,11 @@ Open points from finished phases:
   upload from this project to private, whatever the user chose, and
   sign-ins in test mode expire after 7 days. Both need the audit before
   the release (phase 6).
+- **"On YouTube" marks:** the library marks what ClipGoblin uploaded
+  itself, from a local upload history. Step 2, planned together with the
+  Google review: also check the channel's videos (needs the
+  `youtube.readonly` scope, a consent screen change and a privacy policy
+  update), so deleted videos and uploads made elsewhere show correctly.
 
 UI/UX round (phase 5), once all main features exist:
 
@@ -117,7 +122,9 @@ dotnet format --verify-no-changes
 Debugging playback: set `CLIPGOBLIN_MPV_LOG=<file>` for mpv's verbose log.
 Testing with other files: `ClipGoblin.exe --folder <path>` uses that folder
 for one session without changing the saved settings.
-App data (database, thumbnails, settings) lives in `%LOCALAPPDATA%\ClipGoblin`.
+App data (database, thumbnails, settings) lives in `%LOCALAPPDATA%\ClipGoblin`;
+`--data <path>` uses another folder for it, so tests leave the user's settings,
+upload list and upload history alone.
 
 ## Coding Standards
 

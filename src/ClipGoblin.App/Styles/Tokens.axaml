@@ -21,6 +21,8 @@
   <Color x:Key="ClipBlueColor">#6ec8ff</Color>
   <Color x:Key="DangerColor">#ff7b7b</Color>
   <Color x:Key="DangerSurfaceColor">#4a1f2c</Color>
+  <!-- A darker YouTube red, so white text on the badge keeps AA contrast (5.9:1). -->
+  <Color x:Key="YouTubeRedColor">#cc0000</Color>
 
   <!-- Text. Muted text keeps WCAG AA contrast (about 7:1) on the panel colour. -->
   <Color x:Key="TextColor">#f3eefa</Color>
@@ -36,6 +38,7 @@
   <SolidColorBrush x:Key="ClipBlueBrush" Color="{StaticResource ClipBlueColor}" />
   <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
   <SolidColorBrush x:Key="DangerSurfaceBrush" Color="{StaticResource DangerSurfaceColor}" />
+  <SolidColorBrush x:Key="YouTubeRedBrush" Color="{StaticResource YouTubeRedColor}" />
   <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
   <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource MutedTextColor}" />
 

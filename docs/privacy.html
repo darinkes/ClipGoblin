@@ -25,7 +25,7 @@
 
   <main class="container document">
     <h1>Privacy policy</h1>
-    <p class="updated">Effective 28 November 2026</p>
+    <p class="updated">Effective 29 November 2026</p>
 
     <div class="summary">
       <strong>In short</strong>
@@ -47,6 +47,7 @@
       <li><strong>Library cache:</strong> technical facts about your recordings (length, resolution, frame rate, audio tracks) and small thumbnail images, so the library opens quickly.</li>
       <li><strong>Settings:</strong> for example the location of your replay folder, the player volume and your default upload privacy.</li>
       <li><strong>Upload list:</strong> for each clip you upload, its file path, the title, description, tags and privacy you entered, the progress, the YouTube video ID once finished, and the address of the unfinished upload so it can resume after a restart.</li>
+      <li><strong>Upload history:</strong> for each finished upload, the file's path and size, the title and the YouTube video ID, so the library can mark what is already on YouTube and warn you before uploading the same file again. It is kept when you remove the entry from the upload list.</li>
       <li><strong>YouTube sign-in:</strong> the access token and refresh token Google issues when you sign in, encrypted with Windows data protection so that only your Windows user account can read them.</li>
     </ul>
     <p>ClipGoblin reads your video files to show, play and cut them. Exported clips are written where you choose, by default into a <code>Clips</code> folder next to the recording.</p>
@@ -60,7 +61,7 @@
     <h3>How ClipGoblin uses it</h3>
     <ul>
       <li>It uploads the clips you choose, with the title, description, tags and privacy setting you enter, to your channel.</li>
-      <li>It keeps the video ID that YouTube returns so it can show you a link to the uploaded video.</li>
+      <li>It keeps the video ID that YouTube returns so it can show you a link to the uploaded video and mark the file as uploaded in your library.</li>
       <li>It uses the stored sign-in only to perform uploads you started and to keep you signed in.</li>
     </ul>
 
@@ -82,7 +83,7 @@
     <p>If an update is available, ClipGoblin downloads it from GitHub only after you agree. You can turn the update check off in ClipGoblin's settings; then it contacts GitHub only when you ask it to look for updates. The portable version never checks for updates.</p>
 
     <h2>Storage and deletion</h2>
-    <p>All data described above is kept on your PC until you remove it. Signing out deletes the YouTube sign-in. Removing an entry from the upload list deletes it from the list. To delete everything ClipGoblin has stored, uninstall it and delete the folder <code>%LOCALAPPDATA%\ClipGoblin</code>. Your recordings and exported clips are your own files and are never deleted unless you delete them. Videos you uploaded stay on YouTube until you delete them there.</p>
+    <p>All data described above is kept on your PC until you remove it. Signing out deletes the YouTube sign-in. Removing an entry from the upload list deletes it from the list, but not from the upload history. To delete everything ClipGoblin has stored, uninstall it and delete the folder <code>%LOCALAPPDATA%\ClipGoblin</code>. Your recordings and exported clips are your own files and are never deleted unless you delete them. Videos you uploaded stay on YouTube until you delete them there.</p>
 
     <h2>Children</h2>
     <p>ClipGoblin is not directed at children under 13 and does not knowingly process their data. Using the YouTube features requires a YouTube account in line with YouTube's age requirements.</p>
