@@ -31,6 +31,7 @@ public sealed partial class TranslationTests
         "Clip",
         "Start",
         "Preset",
+        "Uploads",
     };
 
     public static TheoryData<string> ResourceClasses()
