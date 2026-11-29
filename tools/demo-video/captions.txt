@@ -1,0 +1,13 @@
+ClipGoblin – how it uses the YouTube Data API
+ClipGoblin is a free, open-source desktop app for NVIDIA Instant Replay recordings. This is its homepage and privacy policy.
+The app is called ClipGoblin. The library shows the user's recordings.
+Signing in to YouTube is optional and starts here, in Settings > YouTube.
+The sign-in uses ClipGoblin's OAuth client; its ID is shown in the address bar.
+ClipGoblin is not verified yet, so Google shows this warning first.
+ClipGoblin asks for two permissions: uploading videos, and viewing the videos on the user's channel.
+Back in the app, ClipGoblin is signed in and has read the list of videos on the channel.
+youtube.upload is used for one thing: uploading the clip the user picked, with the details the user entered.
+youtube.readonly lets ClipGoblin see the videos on the user's channel. A recording uploaded in YouTube Studio is recognised by its original file name and size.
+When the user deletes a video on YouTube, ClipGoblin no longer marks the recording as uploaded. ClipGoblin only reads; it never changes anything on the channel.
+Signing out deletes the sign-in from the PC and revokes ClipGoblin's access at Google. Users can also remove the access on this page.
+Signing out also deletes everything ClipGoblin got from YouTube.

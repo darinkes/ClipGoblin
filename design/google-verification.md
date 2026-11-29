@@ -116,23 +116,47 @@ address bar, matching the client being verified.
 
 ### Preparation
 
-- Use the release build that will be shipped (it contains the production
-  client ID), not a dev build with environment variables.
-- Use a test Google account with its own small YouTube channel, never the
-  maintainer's real channel, and a temporary library:
-  `ClipGoblin.exe --folder <sample recordings> --data <temp folder>`.
-  The sample folder holds four or five short recordings with real game
-  names.
-- At least one hour before recording, upload one of the sample recordings
-  with ClipGoblin (private). ClipGoblin does not mark a video as gone
-  during the first hour after its upload, because new uploads take a
-  while to appear in the channel list; shot 10 needs an older one.
-- Have a second copy of another sample recording ready to upload through
-  YouTube Studio in shot 9 (same file name and size as in the library).
-- Browser in English, signed in to the test account only. Clear earlier
-  grants of ClipGoblin at myaccount.google.com/permissions so the consent
-  screen shows both scopes.
-- Record at 1920 × 1080 with captions (narration helps, it is optional).
+- `./tools/publish.ps1`, then `./tools/demo-video/start-demo.ps1`. It
+  builds a demo library of hard links to four recordings (real game
+  names, the originals stay untouched) and a fresh data folder with the
+  English UI, starts ClipGoblin on them with `CLIPGOBLIN_LOG` on, and
+  starts the caption bar (`tools/demo-video/caption-bar.ps1`: always on
+  top at the bottom; left click next caption, right click back, middle
+  click close; it never takes the focus).
+- The maintainer's real channel is fine: until the audit, every upload is
+  private anyway, and only the demo's own videos are uploaded and deleted.
+- At least one hour before recording, upload one demo recording in
+  YouTube Studio (private, from the demo library folder so name and size
+  match); shot 10 deletes it. ClipGoblin doesn't count an upload as gone
+  within its first hour, because YouTube can take a while to list it.
+- Right before recording: remove ClipGoblin at
+  myaccount.google.com/permissions (so the consent screen shows both
+  scopes; the normal ClipGoblin loses its sign-in), turn on Windows
+  "Do not disturb", close Discord and private tabs, and open the
+  homepage and YouTube Studio in the browser.
+- Record with the Windows Snipping Tool (Win+Shift+R, whole screen); it
+  can pause, e.g. while YouTube processes an upload.
+
+### Lessons from the first attempt (29 November 2026)
+
+Two shots failed; the causes are not known yet. Next time
+`CLIPGOBLIN_LOG` is on (start-demo.ps1 sets it) and shows what the
+channel check gets from YouTube and why each recording keeps or loses
+its tag. Read it before changing anything.
+
+- Shot 10: the preparation clip, uploaded in YouTube Studio about an
+  hour earlier and deleted there with "Delete forever" (the watch page
+  then said "removed by the uploader"), kept its "On YouTube" tag after
+  "Check now". Unknown: whether YouTube still listed the video, whether
+  the check ran, or whether the one-hour grace period held it back
+  (ClipGoblin takes the upload time from YouTube's publish date).
+- Shot 9: the Battlefield V recording uploaded in YouTube Studio was not
+  recognised by "Check now". Unknown: whether YouTube had the file name
+  yet, or whether the check ran.
+- Settings went on saying "Signed in" after Google had ended the
+  sign-in (access removed on Google's page before recording); fixed in
+  0222c2b. "Sign out" then seemed to do nothing; not yet explained.
+- To zoom on `client_id=` in shot 4: Windows Magnifier (Win+Plus, Win+Esc).
 
 ### Shots
 
@@ -141,12 +165,12 @@ address bar, matching the client being verified.
 | 1 | The homepage https://darinkes.github.io/ClipGoblin/, scroll to "Your clips, your channel", click the privacy policy link | "ClipGoblin is a free, open-source desktop app for NVIDIA Instant Replay recordings. This is its homepage and privacy policy." |
 | 2 | Start ClipGoblin; the library with the sample recordings, the window title "ClipGoblin" and the icon | "The app is called ClipGoblin. The library shows the user's recordings." |
 | 3 | Settings > YouTube: "Not signed in"; click **Sign in** | "Signing in to YouTube is optional and starts here." |
-| 4 | The browser opens Google's sign-in. Zoom in on the address bar until `client_id=…` is readable, hold for three seconds. Pick the test account | "The sign-in uses ClipGoblin's OAuth client, ID shown in the address bar." |
+| 4 | The browser opens Google's sign-in. Zoom in on the address bar until `client_id=…` is readable, hold for three seconds. Pick the account | "The sign-in uses ClipGoblin's OAuth client, ID shown in the address bar." |
 | 5 | While the app is unverified: the warning, "Advanced", "Go to ClipGoblin (unsafe)" | (No caption needed; skip once verified.) |
 | 6 | The consent screen: app name ClipGoblin and both permissions, "Manage your YouTube videos" (youtube.upload) and "View your YouTube account" (youtube.readonly), both ticked. Show the "English" language selector at the bottom left. Click **Continue** | "ClipGoblin asks for two permissions: uploading videos, and viewing the videos on the user's channel." |
 | 7 | The browser tab says "Signed in to YouTube"; back in the app: "Signed in to YouTube", the CHANNEL section with "Channel checked at …: N videos" | "Back in the app, ClipGoblin is signed in and has read the list of videos on the channel." |
 | 8 | **youtube.upload:** in the library, right-click a recording > Upload to YouTube. Enter a title, a description and a tag, choose **Private**, click **Upload**. Show the progress under Uploads until it is done, click the link: the video with the same title opens on YouTube | "youtube.upload is used for one thing: uploading the clip the user picked, with the details the user entered." |
-| 9 | **youtube.readonly, uploads made elsewhere:** in YouTube Studio, upload the prepared copy of another recording. Back in ClipGoblin, Settings > YouTube > **Check now**; the status shows one video more. In the library, filter by the "On YouTube" tag: that recording now has it | "youtube.readonly lets ClipGoblin see the videos on the user's channel. A recording uploaded in YouTube Studio is recognised by its original file name and size." |
+| 9 | **youtube.readonly, uploads made elsewhere:** in YouTube Studio, upload one of the demo recordings (from the demo library folder, so name and size match); pause until it is processed. Back in ClipGoblin, Settings > YouTube > **Check now**; the status shows one video more. In the library, filter by the "On YouTube" tag: that recording now has it | "youtube.readonly lets ClipGoblin see the videos on the user's channel. A recording uploaded in YouTube Studio is recognised by its original file name and size." |
 | 10 | **youtube.readonly, deleted videos:** in YouTube Studio, delete the video uploaded during preparation. In ClipGoblin, **Check now**; that recording loses the "On YouTube" tag | "When the user deletes a video on YouTube, ClipGoblin no longer marks the recording as uploaded. ClipGoblin only reads; it never changes anything on the channel." |
 | 11 | Settings > YouTube > **Sign out**: "Not signed in". Open myaccount.google.com/permissions (security.google.com/settings/security/permissions): ClipGoblin is no longer listed | "Signing out deletes the sign-in from the PC and revokes ClipGoblin's access at Google. Users can also remove the access on this page." |
 | 12 | The library after sign-out: no "On YouTube" tags, the finished upload is gone from the Uploads list | "Signing out also deletes everything ClipGoblin got from YouTube." |
