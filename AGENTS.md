@@ -93,6 +93,8 @@ Release details for phase 6:
 src/
   ClipGoblin.App/        Avalonia UI
     Controls/            MpvVideoView (mpv → OpenGL framebuffer)
+    Resources/           UI texts: <Area>Strings.resx (English) and
+                         <Area>Strings.de.resx (German), Texts helper
     Services/            AppServices (composition), MediaLoader, dialogs,
                          IUiDispatcher, Format
     ViewModels/          MainWindow, Library, Player, Recording, GameGroup
@@ -149,6 +151,20 @@ turns violations into build warnings. **Readable code beats clever code.**
 - Catch specific exceptions (`catch (Exception e) when (e is ...)`), never bare
 - Prefer small named methods over dense one-liners and stacked ternaries
 - File-scoped namespaces, `sealed` classes where possible
+
+### Texts and languages
+
+ClipGoblin speaks English and German; [design/i18n.md](design/i18n.md) has
+the details, the German style guide and the glossary.
+
+- Never hard-code text the user sees. Add it to the area's `*Strings.resx`
+  and `*Strings.de.resx` and use `{x:Static res:LibraryStrings.Key}` in AXAML
+  or `LibraryStrings.Key` in code; `Texts.Format` and `Texts.ForCount` fill in
+  values and counts.
+- Write the German, don't translate it: "du", short, natural for German
+  gamers, keeping the English terms they use (Clip, Upload, Tags…).
+- Check new texts in both languages in the app (`--data` on a folder whose
+  `settings.json` has `"Language": "de"`), at the real widths.
 
 ### MVVM rules
 
