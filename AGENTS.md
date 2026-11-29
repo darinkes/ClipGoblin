@@ -30,10 +30,11 @@ Open points from finished phases:
 - **Phase 4:** YouTube stays hidden unless the build has a Google OAuth
   client (git-ignored `youtube-client.local.props` or
   `CLIPGOBLIN_YOUTUBE_CLIENT_ID`/`_SECRET`). The real end-to-end upload
-  works. Until Google's API audit has passed, YouTube forces every
-  upload from this project to private, whatever the user chose, and
-  sign-ins in test mode expire after 7 days. Both need the audit before
-  the release (phase 6).
+  works. The OAuth app is "In production" since 2026-11-29 but not yet
+  verified: users see Google's "unverified app" warning (at most 100
+  users), and until the YouTube API audit has passed, YouTube forces
+  every upload to private, whatever the user chose. The material for both
+  reviews is in [design/google-verification.md](design/google-verification.md).
 - **Tags:** built-in tags (Replay, Highlight, Clip, On YouTube) are set
   automatically; the user can add or remove any tag on a recording and
   recolour built-in tags, but never delete them (`Core/Tags`). Next: tags
