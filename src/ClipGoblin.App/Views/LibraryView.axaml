@@ -792,7 +792,7 @@
           </StackPanel>
         </Button>
         <!-- Add or remove tags on the selection, built-in ones too: a change here wins over the automatic tag. -->
-        <Button Classes="subtle" ToolTip.Tip="{x:Static res:LibraryStrings.Tags}" AutomationProperties.Name="{x:Static res:LibraryStrings.Tags}">
+        <Button x:Name="TagsButton" Classes="subtle" ToolTip.Tip="{x:Static res:LibraryStrings.Tags}" AutomationProperties.Name="{x:Static res:LibraryStrings.Tags}">
           <ic:SymbolIcon Symbol="Tag" FontSize="18" />
           <Button.Flyout>
             <Flyout Placement="Top">

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -10,6 +11,8 @@ public partial class LibraryView : UserControl
     /// <summary>Wheel movement not yet turned into a card size step; touchpads send many small deltas.</summary>
     private double _wheelRemainder;
 
+    private LibraryViewModel? _viewModel;
+
     public LibraryView()
     {
         InitializeComponent();
@@ -19,6 +22,35 @@ public partial class LibraryView : UserControl
 
         Header.SizeChanged += (_, e) => UpdateHeaderWidthClasses(e.NewSize.Width);
         RecordingArea.SizeChanged += (_, e) => UpdateRecordingAreaWidthClasses(e.NewSize.Width);
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+
+        _viewModel = DataContext as LibraryViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+    }
+
+    /// <summary>
+    /// The tag menu edits the selected recordings and sits on the action bar, which hides with the selection. When
+    /// the selection empties while it is open, e.g. because a tag filter hid the recording, it would stay open
+    /// without its bar and with nothing to edit.
+    /// </summary>
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.HasSelection) && _viewModel is { HasSelection: false })
+        {
+            TagsButton.Flyout?.Hide();
+        }
     }
 
     /// <summary>
