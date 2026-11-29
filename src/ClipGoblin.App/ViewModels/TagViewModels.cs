@@ -1,3 +1,4 @@
+using ClipGoblin.App.Resources;
 using ClipGoblin.Core.Tags;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -86,7 +87,7 @@ public sealed partial class TagSettingViewModel(Tag tag, int recordingCount, ITa
 
     public IReadOnlyList<TagColor> AvailableColors => Colors;
 
-    public string CountText => recordingCount == 1 ? "1 recording" : $"{recordingCount} recordings";
+    public string CountText => Texts.ForCount(recordingCount, LibraryStrings.RecordingCountOne, LibraryStrings.RecordingCountMany);
 
     /// <summary>Renames when the text box loses focus; an empty or taken name falls back to the old one.</summary>
     public string Name

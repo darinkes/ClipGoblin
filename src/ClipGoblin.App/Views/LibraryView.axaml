@@ -266,8 +266,8 @@
 
                 <!-- Not focusable: the keyboard plays the selection with Enter instead of tabbing
                      through a button on every card. -->
-                <Button Classes="playOverlay" Focusable="False" ToolTip.Tip="Play"
-                        AutomationProperties.Name="Play"
+                <Button Classes="playOverlay" Focusable="False" ToolTip.Tip="{x:Static res:LibraryStrings.Play}"
+                        AutomationProperties.Name="{x:Static res:LibraryStrings.Play}"
                         Command="{Binding $parent[ListBox].((vm:LibraryViewModel)DataContext).PlayRecordingCommand}"
                         CommandParameter="{Binding}">
                   <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0" />
@@ -472,13 +472,13 @@
                      Foreground="{StaticResource GoblinGreenBrush}" />
         </StackPanel>
 
-        <TextBlock DockPanel.Dock="Top" Classes="section" Text="LIBRARY" Margin="20,4,20,6" />
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="{x:Static res:LibraryStrings.LibraryHeading}" Margin="20,4,20,6" />
 
         <!-- Settings: replay folder, YouTube and tags on their own page. -->
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBrush}" BorderThickness="0,1,0,0" Padding="12,10">
           <Button Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8"
                   Command="{Binding OpenSettingsCommand}"
-                  ToolTip.Tip="Replay folder, YouTube, tags and updates">
+                  ToolTip.Tip="{x:Static res:LibraryStrings.SettingsTooltip}">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="Settings" />
               <TextBlock Text="{x:Static res:LibraryStrings.Settings}" />
@@ -523,7 +523,7 @@
 
         <!-- Tags as a filter, combined with the chosen game; clicking the chosen tag again clears it. -->
         <StackPanel DockPanel.Dock="Bottom" IsVisible="{Binding HasTagGroups}" Margin="0,8,0,0">
-          <TextBlock Classes="section" Text="TAGS" Margin="20,4,20,6" />
+          <TextBlock Classes="section" Text="{x:Static res:LibraryStrings.TagsHeading}" Margin="20,4,20,6" />
           <ListBox x:Name="TagList" ItemsSource="{Binding TagGroups}" SelectedItem="{Binding SelectedTagGroup}"
                    SelectionMode="Toggle" Background="Transparent" Margin="12,0">
             <ListBox.ItemTemplate>
@@ -596,14 +596,14 @@
           <TextBlock Classes="muted" Text="{Binding LoadingText}" />
           <ProgressBar Minimum="0" Maximum="1" Value="{Binding LoadingFraction}" MinWidth="0" Height="3" />
         </StackPanel>
-        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search games, highlights, files…"
-                 VerticalContentAlignment="Center" AutomationProperties.Name="Search">
+        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
+                 VerticalContentAlignment="Center" AutomationProperties.Name="{x:Static res:LibraryStrings.Search}">
           <TextBox.InnerLeftContent>
             <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="10,0,0,0" Foreground="{StaticResource MutedTextBrush}" />
           </TextBox.InnerLeftContent>
         </TextBox>
         <ComboBox Classes="sort" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"
-                  AutomationProperties.Name="Sort order">
+                  AutomationProperties.Name="{x:Static res:LibraryStrings.SortOrder}">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SortOption">
               <TextBlock Text="{Binding Name}" />
@@ -615,26 +615,26 @@
           <Slider Width="110" Minimum="{x:Static vm:LibraryViewModel.MinCardWidth}"
                   Maximum="{x:Static vm:LibraryViewModel.MaxCardWidth}" SmallChange="20" LargeChange="40"
                   Value="{Binding CardWidth}" IsVisible="{Binding IsCardsLayout}" VerticalAlignment="Center"
-                  ToolTip.Tip="Card size (Ctrl+mouse wheel)" AutomationProperties.Name="Card size" />
+                  ToolTip.Tip="{x:Static res:LibraryStrings.CardSizeTooltip}" AutomationProperties.Name="{x:Static res:LibraryStrings.CardSize}" />
         </Panel>
         <!-- Cards or details list. Each button stays checked while its view is shown. -->
         <StackPanel Orientation="Horizontal" Spacing="2">
           <ToggleButton Classes="viewSwitch" IsChecked="{Binding IsCardsLayout, Mode=OneWay}"
-                        Command="{Binding ShowCardsCommand}" ToolTip.Tip="Cards" AutomationProperties.Name="Cards">
+                        Command="{Binding ShowCardsCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.CardsView}" AutomationProperties.Name="{x:Static res:LibraryStrings.CardsView}">
             <ic:SymbolIcon Symbol="Grid" FontSize="18" />
           </ToggleButton>
           <ToggleButton Classes="viewSwitch" IsChecked="{Binding IsDetailsLayout, Mode=OneWay}"
-                        Command="{Binding ShowDetailsCommand}" ToolTip.Tip="Details list" AutomationProperties.Name="Details list">
+                        Command="{Binding ShowDetailsCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.DetailsView}" AutomationProperties.Name="{x:Static res:LibraryStrings.DetailsView}">
             <ic:SymbolIcon Symbol="TextBulletList" FontSize="18" />
           </ToggleButton>
         </StackPanel>
-        <Button Classes="subtle" Command="{Binding RefreshNowCommand}" ToolTip.Tip="Scan the folder and check YouTube again (F5)"
-                AutomationProperties.Name="Refresh" Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center">
+        <Button Classes="subtle" Command="{Binding RefreshNowCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.RefreshTooltip}"
+                AutomationProperties.Name="{x:Static res:LibraryStrings.Refresh}" Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center">
           <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="18" />
         </Button>
       </StackPanel>
       <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-        <TextBlock Classes="title" Text="{Binding SelectedGame.Name, FallbackValue='All recordings'}"
+        <TextBlock Classes="title" Text="{Binding SelectedGame.Name, FallbackValue={x:Static res:LibraryStrings.AllRecordings}}"
                    TextTrimming="CharacterEllipsis" />
         <TextBlock Classes="muted" Text="{Binding SelectedGame.Description, FallbackValue=''}" />
       </StackPanel>
@@ -649,41 +649,41 @@
       <!-- Same width as the thumbnails below, which shrink in narrow windows. -->
       <Border Grid.Column="0" Classes="rowThumbnail" Height="0" />
       <Button Grid.Column="1" Classes="cell columnHeader" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Title}" ToolTip.Tip="Sort by name; click again for the other way round">
+              CommandParameter="{x:Static vm:DetailsColumn.Title}" ToolTip.Tip="{x:Static res:LibraryStrings.SortByNameTooltip}">
         <StackPanel Orientation="Horizontal" Spacing="4">
-          <TextBlock Text="Name" />
+          <TextBlock Text="{x:Static res:LibraryStrings.ColumnName}" />
           <TextBlock Text="{Binding TitleSortGlyph}" />
         </StackPanel>
       </Button>
       <Button Grid.Column="2" Classes="cell colGame columnHeader" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Game}" ToolTip.Tip="Sort by game; click again for the other way round">
+              CommandParameter="{x:Static vm:DetailsColumn.Game}" ToolTip.Tip="{x:Static res:LibraryStrings.SortByGameTooltip}">
         <StackPanel Orientation="Horizontal" Spacing="4">
-          <TextBlock Text="Game" />
+          <TextBlock Text="{x:Static res:LibraryStrings.ColumnGame}" />
           <TextBlock Text="{Binding GameSortGlyph}" />
         </StackPanel>
       </Button>
       <Button Grid.Column="3" Classes="cell colDate columnHeader" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Date}" ToolTip.Tip="Sort by date; click again for the other way round">
+              CommandParameter="{x:Static vm:DetailsColumn.Date}" ToolTip.Tip="{x:Static res:LibraryStrings.SortByDateTooltip}">
         <StackPanel Orientation="Horizontal" Spacing="4">
-          <TextBlock Text="Date" />
+          <TextBlock Text="{x:Static res:LibraryStrings.ColumnDate}" />
           <TextBlock Text="{Binding DateSortGlyph}" />
         </StackPanel>
       </Button>
       <Button Grid.Column="4" Classes="cell colLength columnHeader alignRight" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Length}" ToolTip.Tip="Sort by length; click again for the other way round">
+              CommandParameter="{x:Static vm:DetailsColumn.Length}" ToolTip.Tip="{x:Static res:LibraryStrings.SortByLengthTooltip}">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBlock Text="{Binding LengthSortGlyph}" />
-          <TextBlock Text="Length" />
+          <TextBlock Text="{x:Static res:LibraryStrings.ColumnLength}" />
         </StackPanel>
       </Button>
       <Button Grid.Column="5" Classes="cell colSize columnHeader alignRight" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Size}" ToolTip.Tip="Sort by size; click again for the other way round">
+              CommandParameter="{x:Static vm:DetailsColumn.Size}" ToolTip.Tip="{x:Static res:LibraryStrings.SortBySizeTooltip}">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBlock Text="{Binding SizeSortGlyph}" />
-          <TextBlock Text="Size" />
+          <TextBlock Text="{x:Static res:LibraryStrings.ColumnSize}" />
         </StackPanel>
       </Button>
-      <TextBlock Grid.Column="6" Classes="cell colResolution" Text="Quality" TextAlignment="Right" />
+      <TextBlock Grid.Column="6" Classes="cell colResolution" Text="{x:Static res:LibraryStrings.ColumnQuality}" TextAlignment="Right" />
     </Grid>
 
     <!-- One menu for both lists: a right-click in either one reaches it here. -->
@@ -691,17 +691,17 @@
       <Panel.ContextMenu>
         <ContextMenu>
           <!-- No InputGesture: Avalonia names the Enter key "Return", which reads wrong on Windows. -->
-          <MenuItem Header="Play" Command="{Binding PlayCommand}" />
-          <MenuItem Header="Upload to YouTube…" Command="{Binding UploadToYouTubeCommand}"
+          <MenuItem Header="{x:Static res:LibraryStrings.Play}" Command="{Binding PlayCommand}" />
+          <MenuItem Header="{x:Static res:LibraryStrings.UploadToYouTubeMenu}" Command="{Binding UploadToYouTubeCommand}"
                     IsVisible="{Binding YouTube.IsAvailable}" />
-          <MenuItem Header="Open on YouTube" Command="{Binding OpenOnYouTubeCommand}"
+          <MenuItem Header="{x:Static res:LibraryStrings.OpenOnYouTube}" Command="{Binding OpenOnYouTubeCommand}"
                     IsVisible="{Binding IsSelectionOnYouTube}" />
-          <MenuItem Header="Copy YouTube link" Command="{Binding CopyYouTubeLinkCommand}"
+          <MenuItem Header="{x:Static res:LibraryStrings.CopyYouTubeLink}" Command="{Binding CopyYouTubeLinkCommand}"
                     IsVisible="{Binding IsSelectionOnYouTube}" />
-          <MenuItem Header="Show in folder" Command="{Binding RevealCommand}" />
-          <MenuItem Header="Rename…" Command="{Binding RenameCommand}" InputGesture="F2" />
+          <MenuItem Header="{x:Static res:LibraryStrings.ShowInFolder}" Command="{Binding RevealCommand}" />
+          <MenuItem Header="{x:Static res:LibraryStrings.RenameMenu}" Command="{Binding RenameCommand}" InputGesture="F2" />
           <Separator />
-          <MenuItem Header="Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+          <MenuItem Header="{x:Static res:CommonStrings.Delete}" Command="{Binding DeleteCommand}" InputGesture="Delete" />
         </ContextMenu>
       </Panel.ContextMenu>
       <ListBox x:Name="RecordingList"
@@ -724,22 +724,22 @@
     <!-- Empty states take the grid's place: say why nothing is shown and offer the next step. -->
     <StackPanel Classes="emptyState" IsVisible="{Binding IsLibraryEmpty}">
       <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="96" Opacity="0.6" />
-      <TextBlock Classes="emptyTitle" Text="No recordings found yet" />
+      <TextBlock Classes="emptyTitle" Text="{x:Static res:LibraryStrings.EmptyTitle}" />
       <TextBlock Classes="emptyText" TextWrapping="Wrap">
-        <Run Text="ClipGoblin looks in" />
+        <Run Text="{x:Static res:LibraryStrings.EmptyLooksIn}" />
         <Run Text="{Binding Folder.Path, FallbackValue=''}" FontWeight="SemiBold" /><Run Text="." />
         <LineBreak />
-        <Run Text="NVIDIA Instant Replay saves to the folder set in the NVIDIA App under Settings → Recordings. Press Alt+F10 in a game to save a replay." />
+        <Run Text="{x:Static res:LibraryStrings.EmptyExplanation}" />
       </TextBlock>
       <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-        <Button Content="Choose folder…" Classes="accent" Command="{Binding ChangeFolderCommand}" />
-        <Button Content="Scan again" Command="{Binding RefreshCommand}" />
+        <Button Content="{x:Static res:LibraryStrings.ChooseFolder}" Classes="accent" Command="{Binding ChangeFolderCommand}" />
+        <Button Content="{x:Static res:LibraryStrings.ScanAgain}" Command="{Binding RefreshCommand}" />
       </StackPanel>
     </StackPanel>
 
     <StackPanel Classes="emptyState" IsVisible="{Binding HasNoMatches}">
       <TextBlock Classes="emptyTitle" Text="{Binding NoMatchesText}" />
-      <Button Content="Show all recordings" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+      <Button Content="{x:Static res:LibraryStrings.ShowAllRecordings}" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
     </StackPanel>
 
     <!-- With nothing selected, a quiet hint says how to start. -->
@@ -758,25 +758,25 @@
     <Border Classes="floating" Padding="18,8,8,8" Background="{StaticResource RaisedBrush}" IsVisible="{Binding HasSelection}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <TextBlock Text="{Binding SelectionSummary}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0" />
-        <Button Classes="accent" Command="{Binding PlayCommand}" ToolTip.Tip="Watch it and cut clips (Enter)">
+        <Button Classes="accent" Command="{Binding PlayCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.PlayTooltip}">
           <StackPanel Classes="iconText">
             <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
-            <TextBlock Text="Play" />
+            <TextBlock Text="{x:Static res:LibraryStrings.Play}" />
           </StackPanel>
         </Button>
         <Button Command="{Binding UploadToYouTubeCommand}" IsVisible="{Binding YouTube.IsAvailable}">
           <StackPanel Classes="iconText">
             <ic:SymbolIcon Symbol="ArrowUpload" />
-            <TextBlock Text="Upload…" />
+            <TextBlock Text="{x:Static res:LibraryStrings.UploadButton}" />
           </StackPanel>
         </Button>
         <!-- Add or remove tags on the selection, built-in ones too: a change here wins over the automatic tag. -->
-        <Button Classes="subtle" ToolTip.Tip="Tags" AutomationProperties.Name="Tags">
+        <Button Classes="subtle" ToolTip.Tip="{x:Static res:LibraryStrings.Tags}" AutomationProperties.Name="{x:Static res:LibraryStrings.Tags}">
           <ic:SymbolIcon Symbol="Tag" FontSize="18" />
           <Button.Flyout>
             <Flyout Placement="Top">
               <StackPanel Spacing="4" MinWidth="180">
-                <TextBlock Classes="section" Text="TAGS" Margin="0,0,0,4" />
+                <TextBlock Classes="section" Text="{x:Static res:LibraryStrings.TagsHeading}" Margin="0,0,0,4" />
                 <ItemsControl ItemsSource="{Binding SelectionTags}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TagOptionViewModel">
@@ -790,8 +790,8 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <!-- A new tag: type and press Enter; it goes straight onto the selection. -->
-                <TextBox Text="{Binding NewTagName}" PlaceholderText="New tag…" Margin="0,6,0,0"
-                         AutomationProperties.Name="New tag">
+                <TextBox Text="{Binding NewTagName}" PlaceholderText="{x:Static res:LibraryStrings.NewTagPlaceholder}" Margin="0,6,0,0"
+                         AutomationProperties.Name="{x:Static res:LibraryStrings.NewTag}">
                   <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding CreateTagCommand}" />
                   </TextBox.KeyBindings>
@@ -801,19 +801,19 @@
           </Button.Flyout>
         </Button>
         <Button Classes="subtle" Command="{Binding OpenOnYouTubeCommand}" IsVisible="{Binding IsSelectionOnYouTube}"
-                ToolTip.Tip="Open on YouTube" AutomationProperties.Name="Open on YouTube">
+                ToolTip.Tip="{x:Static res:LibraryStrings.OpenOnYouTube}" AutomationProperties.Name="{x:Static res:LibraryStrings.OpenOnYouTube}">
           <ic:SymbolIcon Symbol="Open" FontSize="18" />
         </Button>
-        <Button Classes="subtle" Command="{Binding RevealCommand}" ToolTip.Tip="Show in folder"
-                AutomationProperties.Name="Show in folder">
+        <Button Classes="subtle" Command="{Binding RevealCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.ShowInFolder}"
+                AutomationProperties.Name="{x:Static res:LibraryStrings.ShowInFolder}">
           <ic:SymbolIcon Symbol="FolderOpen" FontSize="18" />
         </Button>
-        <Button Classes="subtle" Command="{Binding RenameCommand}" ToolTip.Tip="Rename (F2)"
-                AutomationProperties.Name="Rename">
+        <Button Classes="subtle" Command="{Binding RenameCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.RenameTooltip}"
+                AutomationProperties.Name="{x:Static res:LibraryStrings.Rename}">
           <ic:SymbolIcon Symbol="Edit" FontSize="18" />
         </Button>
-        <Button Classes="subtle danger" Command="{Binding DeleteCommand}" ToolTip.Tip="Move to the Recycle Bin (Del)"
-                AutomationProperties.Name="Delete">
+        <Button Classes="subtle danger" Command="{Binding DeleteCommand}" ToolTip.Tip="{x:Static res:LibraryStrings.DeleteTooltip}"
+                AutomationProperties.Name="{x:Static res:CommonStrings.Delete}">
           <ic:SymbolIcon Symbol="Delete" FontSize="18" />
         </Button>
       </StackPanel>

@@ -1,3 +1,4 @@
+using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core;
 using ClipGoblin.Core.Clips;
@@ -97,7 +98,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception e) when (e is ClipExportException or MpvException or IOException or TimeoutException)
         {
-            await _dialogs.ShowErrorAsync("Export not possible", e.Message);
+            await _dialogs.ShowErrorAsync(LibraryStrings.ExportNotPossible, e.Message);
         }
     }
 
@@ -130,7 +131,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (ArgumentException e)
         {
-            await _dialogs.ShowErrorAsync("Upload not possible", e.Message);
+            await _dialogs.ShowErrorAsync(LibraryStrings.UploadNotPossible, e.Message);
         }
     }
 }

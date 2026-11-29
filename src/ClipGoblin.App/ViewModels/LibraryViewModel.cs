@@ -35,8 +35,8 @@ public sealed record SortOption(string Name, SortOrder Order);
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 {
-    private const string NothingSelectedHint = "Double-click a recording to watch it and cut clips.";
-    private const string LinkCopiedNotice = "YouTube link copied";
+    private static readonly string s_nothingSelectedHint = LibraryStrings.NothingSelectedHint;
+    private static readonly string s_linkCopiedNotice = LibraryStrings.LinkCopied;
 
     private readonly AppServices _services;
     private readonly MediaLoader _mediaLoader;
@@ -110,16 +110,16 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<SortOption> SortOptions { get; } =
     [
-        new("Newest first", SortOrder.Newest),
-        new("Oldest first", SortOrder.Oldest),
-        new("Largest first", SortOrder.Largest),
-        new("Smallest first", SortOrder.Smallest),
-        new("Longest first", SortOrder.Longest),
-        new("Shortest first", SortOrder.Shortest),
-        new("Name A–Z", SortOrder.NameAscending),
-        new("Name Z–A", SortOrder.NameDescending),
-        new("Game A–Z", SortOrder.GameAscending),
-        new("Game Z–A", SortOrder.GameDescending),
+        new(LibraryStrings.SortNewest, SortOrder.Newest),
+        new(LibraryStrings.SortOldest, SortOrder.Oldest),
+        new(LibraryStrings.SortLargest, SortOrder.Largest),
+        new(LibraryStrings.SortSmallest, SortOrder.Smallest),
+        new(LibraryStrings.SortLongest, SortOrder.Longest),
+        new(LibraryStrings.SortShortest, SortOrder.Shortest),
+        new(LibraryStrings.SortNameAscending, SortOrder.NameAscending),
+        new(LibraryStrings.SortNameDescending, SortOrder.NameDescending),
+        new(LibraryStrings.SortGameAscending, SortOrder.GameAscending),
+        new(LibraryStrings.SortGameDescending, SortOrder.GameDescending),
     ];
 
     [ObservableProperty]
@@ -151,7 +151,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     /// <summary>What the action bar says: the selection, or how to get started when nothing is selected.</summary>
     [ObservableProperty]
-    public partial string SelectionSummary { get; set; } = NothingSelectedHint;
+    public partial string SelectionSummary { get; set; } = s_nothingSelectedHint;
 
     /// <summary>True while at least one recording is selected; the actions for it only show then.</summary>
     [ObservableProperty]
@@ -163,14 +163,14 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         {
             if (_services.SessionReplayFolder is not null)
             {
-                return "Only for this session (--folder)";
+                return LibraryStrings.FolderSessionOnly;
             }
 
             return Folder?.Source switch
             {
-                ReplayFolderSource.NvidiaRegistry => "Detected from the NVIDIA App",
-                ReplayFolderSource.UserSetting => "Chosen by you",
-                _ => "Default Videos folder",
+                ReplayFolderSource.NvidiaRegistry => LibraryStrings.FolderFromNvidia,
+                ReplayFolderSource.UserSetting => LibraryStrings.FolderChosen,
+                _ => LibraryStrings.FolderDefault,
             };
         }
     }
@@ -187,15 +187,15 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         {
             if (SearchText.Trim().Length > 0)
             {
-                return $"Nothing matches \"{SearchText.Trim()}\".";
+                return Texts.Format(LibraryStrings.NoMatchesSearch, SearchText.Trim());
             }
 
             if (SelectedTagGroup is { } tag)
             {
-                return $"No recordings tagged \"{tag.Name}\" here.";
+                return Texts.Format(LibraryStrings.NoMatchesTag, tag.Name);
             }
 
-            return "No recordings for this game.";
+            return LibraryStrings.NoMatchesGame;
         }
     }
 
@@ -324,14 +324,14 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             return;
         }
 
-        LoadingText = $"Loading thumbnails {loaded} / {total}";
+        LoadingText = Texts.Format(LibraryStrings.LoadingThumbnails, loaded, total);
         LoadingFraction = (double)loaded / total;
     }
 
     [RelayCommand]
     private async Task ChangeFolderAsync()
     {
-        string? path = await _dialogs.PickFolderAsync("Choose the folder with your recordings", Folder?.Path);
+        string? path = await _dialogs.PickFolderAsync(LibraryStrings.ChooseFolderTitle, Folder?.Path);
         if (path is null)
         {
             return;
@@ -379,9 +379,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         {
             // Uploading the same file twice is almost always a mistake, and every upload costs API quota.
             bool again = await _dialogs.ConfirmAsync(
-                "Already on YouTube",
-                $"\"{item.FileName}\" is already on YouTube as \"{upload.Title}\". Upload it again?",
-                "Upload again");
+                LibraryStrings.AlreadyOnYouTubeTitle,
+                Texts.Format(LibraryStrings.AlreadyOnYouTubeMessage, item.FileName, upload.Title),
+                LibraryStrings.UploadAgain);
             if (!again)
             {
                 return;
@@ -405,10 +405,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private async Task CopyYouTubeLinkAsync()
     {
         await _dialogs.CopyToClipboardAsync(SelectedRecordings[0].Upload!.WatchUri.AbsoluteUri);
-        SelectionSummary = LinkCopiedNotice;
+        SelectionSummary = s_linkCopiedNotice;
 
         await Task.Delay(TimeSpan.FromSeconds(2));
-        if (SelectionSummary == LinkCopiedNotice)
+        if (SelectionSummary == s_linkCopiedNotice)
         {
             UpdateSelectionSummary();
         }
@@ -430,7 +430,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     {
         RecordingViewModel item = SelectedRecordings[0];
         string currentName = Path.GetFileNameWithoutExtension(item.Model.Path);
-        string? newName = await _dialogs.PromptAsync("Rename recording", "New file name:", currentName);
+        string? newName = await _dialogs.PromptAsync(LibraryStrings.RenameTitle, LibraryStrings.RenamePrompt, currentName);
         if (newName is null || newName.Trim() == currentName)
         {
             return;
@@ -443,7 +443,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            await _dialogs.ShowErrorAsync("Couldn't rename", e.Message);
+            await _dialogs.ShowErrorAsync(LibraryStrings.RenameFailed, e.Message);
             return;
         }
 
@@ -466,13 +466,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private async Task DeleteAsync()
     {
         List<RecordingViewModel> toDelete = [.. SelectedRecordings];
-        string what = toDelete.Count == 1 ? $"\"{toDelete[0].FileName}\"" : $"{toDelete.Count} recordings";
-        string size = Format.Size(toDelete.Sum(item => item.Model.SizeBytes));
-        string message = FileActions.HasRecycleBin
-            ? $"Move {what} ({size}) to the Recycle Bin?"
-            : $"Permanently delete {what} ({size})? This can't be undone.";
-
-        bool confirmed = await _dialogs.ConfirmAsync("Delete recordings", message, "Delete", isDestructive: true);
+        string message = DeleteQuestion(toDelete);
+        bool confirmed = await _dialogs.ConfirmAsync(LibraryStrings.DeleteTitle, message, CommonStrings.Delete, isDestructive: true);
         if (!confirmed)
         {
             return;
@@ -485,7 +480,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            await _dialogs.ShowErrorAsync("Couldn't delete", e.Message);
+            await _dialogs.ShowErrorAsync(LibraryStrings.DeleteFailed, e.Message);
         }
 
         // Only drop what is really gone; a failed or partial delete keeps the rest.
@@ -506,6 +501,21 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private bool HasSingleSelection()
     {
         return SelectedRecordings.Count == 1;
+    }
+
+    /// <summary>Names a single recording, counts several; says whether they can come back from the Recycle Bin.</summary>
+    private static string DeleteQuestion(List<RecordingViewModel> toDelete)
+    {
+        string size = Format.Size(toDelete.Sum(item => item.Model.SizeBytes));
+        bool toBin = FileActions.HasRecycleBin;
+        if (toDelete.Count == 1)
+        {
+            string text = toBin ? LibraryStrings.DeleteToBinOne : LibraryStrings.DeletePermanentlyOne;
+            return Texts.Format(text, toDelete[0].FileName, size);
+        }
+
+        string many = toBin ? LibraryStrings.DeleteToBinMany : LibraryStrings.DeletePermanentlyMany;
+        return Texts.Format(many, toDelete.Count, size);
     }
 
     partial void OnSelectedGameChanged(GameGroupViewModel? value)
@@ -542,13 +552,13 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     {
         if (!HasSelection)
         {
-            SelectionSummary = NothingSelectedHint;
+            SelectionSummary = s_nothingSelectedHint;
             return;
         }
 
         long totalBytes = SelectedRecordings.Sum(item => item.Model.SizeBytes);
-        string count = SelectedRecordings.Count == 1 ? "1 recording" : $"{SelectedRecordings.Count} recordings";
-        SelectionSummary = $"{count} selected · {Format.Size(totalBytes)}";
+        SelectionSummary = Texts.ForCount(
+            SelectedRecordings.Count, LibraryStrings.SelectedOne, LibraryStrings.SelectedMany, Format.Size(totalBytes));
     }
 
     /// <summary>Rebuilds the sidebar ("All recordings" plus one entry per game, largest first), keeping the selection.</summary>

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using ClipGoblin.App.Resources;
 
 namespace ClipGoblin.App.Views;
 
@@ -29,12 +30,12 @@ public partial class MessageDialog : Window
 
     public static MessageDialog Prompt(string title, string message, string initialText)
     {
-        return Create(title, message, "OK", showCancel: true, initialText);
+        return Create(title, message, CommonStrings.Ok, showCancel: true, initialText);
     }
 
     public static MessageDialog Error(string title, string message)
     {
-        return Create(title, message, "OK", showCancel: false, initialText: null);
+        return Create(title, message, CommonStrings.Ok, showCancel: false, initialText: null);
     }
 
     protected override void OnOpened(EventArgs e)

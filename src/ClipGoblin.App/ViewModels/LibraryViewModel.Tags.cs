@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using ClipGoblin.App.Resources;
 using ClipGoblin.Core.Tags;
 using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,7 +35,9 @@ public sealed partial class LibraryViewModel : ITagEditor
     /// <summary>More tags are in use than the sidebar shows when collapsed.</summary>
     public bool HasMoreTags => _tagsInUse > CollapsedTagCount;
 
-    public string ShowAllTagsText => IsShowingAllTags ? "Show fewer" : $"Show all {_tagsInUse}";
+    public string ShowAllTagsText => IsShowingAllTags
+        ? LibraryStrings.ShowFewerTags
+        : Texts.Format(LibraryStrings.ShowAllTags, _tagsInUse);
 
     /// <summary>The tag filter; null shows recordings with any tags.</summary>
     [ObservableProperty]
@@ -76,14 +79,14 @@ public sealed partial class LibraryViewModel : ITagEditor
 
     async Task ITagEditor.DeleteAsync(Tag tag, int recordingCount)
     {
-        string usage = recordingCount switch
-        {
-            0 => "No recording has it.",
-            1 => "It comes off 1 recording.",
-            _ => $"It comes off {recordingCount} recordings.",
-        };
+        string usage = recordingCount == 0
+            ? LibraryStrings.DeleteTagUsageNone
+            : Texts.ForCount(recordingCount, LibraryStrings.DeleteTagUsageOne, LibraryStrings.DeleteTagUsageMany);
         bool confirmed = await _dialogs.ConfirmAsync(
-            "Delete tag", $"Delete the tag \"{tag.Name}\"? {usage} The recordings themselves stay.", "Delete", isDestructive: true);
+            LibraryStrings.DeleteTagTitle,
+            Texts.Format(LibraryStrings.DeleteTagMessage, tag.Name, usage),
+            CommonStrings.Delete,
+            isDestructive: true);
         if (confirmed)
         {
             _services.Tags.DeleteTag(tag);
@@ -121,12 +124,12 @@ public sealed partial class LibraryViewModel : ITagEditor
         {
             IReadOnlyList<ChannelVideo> videos = await ChannelReader!.GetVideosAsync(CancellationToken.None);
             _services.UploadHistory.ApplyChannel([.. videos]);
-            ChannelStatusText = $"Channel checked at {now.ToLocalTime():t}: {videos.Count} videos.";
+            ChannelStatusText = Texts.Format(LibraryStrings.ChannelChecked, now.ToLocalTime(), videos.Count);
         }
         catch (Exception e) when (e is YouTubeException or HttpRequestException or TaskCanceledException)
         {
             // Offline or quota used up: the tags stay as they are until the next check.
-            ChannelStatusText = $"Couldn't check the channel: {e.Message}";
+            ChannelStatusText = Texts.Format(LibraryStrings.ChannelCheckFailed, e.Message);
         }
         finally
         {
@@ -188,7 +191,7 @@ public sealed partial class LibraryViewModel : ITagEditor
     private static string? ToolTipFor(Tag tag, UploadRecord? upload)
     {
         bool isUploadTag = tag.Id == BuiltInTags.OnYouTube.Id && upload is not null;
-        return isUploadTag ? $"On YouTube as \"{upload!.Title}\"" : null;
+        return isUploadTag ? Texts.Format(LibraryStrings.OnYouTubeAs, upload!.Title) : null;
     }
 
     /// <summary>

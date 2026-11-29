@@ -18,4 +18,302 @@
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
+  <data name="SettingsTooltip" xml:space="preserve">
+    <value>Replay folder, YouTube, tags and updates</value>
+  </data>
+  <data name="LibraryHeading" xml:space="preserve">
+    <value>LIBRARY</value>
+  </data>
+  <data name="TagsHeading" xml:space="preserve">
+    <value>TAGS</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="PlayTooltip" xml:space="preserve">
+    <value>Watch it and cut clips (Enter)</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search games, highlights, files…</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SortOrder" xml:space="preserve">
+    <value>Sort order</value>
+  </data>
+  <data name="CardSize" xml:space="preserve">
+    <value>Card size</value>
+  </data>
+  <data name="CardSizeTooltip" xml:space="preserve">
+    <value>Card size (Ctrl+mouse wheel)</value>
+  </data>
+  <data name="CardsView" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="DetailsView" xml:space="preserve">
+    <value>Details list</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="RefreshTooltip" xml:space="preserve">
+    <value>Scan the folder and check YouTube again (F5)</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColumnGame" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="ColumnDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="ColumnLength" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="ColumnSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ColumnQuality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="SortByNameTooltip" xml:space="preserve">
+    <value>Sort by name; click again for the other way round</value>
+  </data>
+  <data name="SortByGameTooltip" xml:space="preserve">
+    <value>Sort by game; click again for the other way round</value>
+  </data>
+  <data name="SortByDateTooltip" xml:space="preserve">
+    <value>Sort by date; click again for the other way round</value>
+  </data>
+  <data name="SortByLengthTooltip" xml:space="preserve">
+    <value>Sort by length; click again for the other way round</value>
+  </data>
+  <data name="SortBySizeTooltip" xml:space="preserve">
+    <value>Sort by size; click again for the other way round</value>
+  </data>
+  <data name="SortNewest" xml:space="preserve">
+    <value>Newest first</value>
+  </data>
+  <data name="SortOldest" xml:space="preserve">
+    <value>Oldest first</value>
+  </data>
+  <data name="SortLargest" xml:space="preserve">
+    <value>Largest first</value>
+  </data>
+  <data name="SortSmallest" xml:space="preserve">
+    <value>Smallest first</value>
+  </data>
+  <data name="SortLongest" xml:space="preserve">
+    <value>Longest first</value>
+  </data>
+  <data name="SortShortest" xml:space="preserve">
+    <value>Shortest first</value>
+  </data>
+  <data name="SortNameAscending" xml:space="preserve">
+    <value>Name A–Z</value>
+  </data>
+  <data name="SortNameDescending" xml:space="preserve">
+    <value>Name Z–A</value>
+  </data>
+  <data name="SortGameAscending" xml:space="preserve">
+    <value>Game A–Z</value>
+  </data>
+  <data name="SortGameDescending" xml:space="preserve">
+    <value>Game Z–A</value>
+  </data>
+  <data name="UploadToYouTubeMenu" xml:space="preserve">
+    <value>Upload to YouTube…</value>
+  </data>
+  <data name="UploadButton" xml:space="preserve">
+    <value>Upload…</value>
+  </data>
+  <data name="OpenOnYouTube" xml:space="preserve">
+    <value>Open on YouTube</value>
+  </data>
+  <data name="CopyYouTubeLink" xml:space="preserve">
+    <value>Copy YouTube link</value>
+  </data>
+  <data name="LinkCopied" xml:space="preserve">
+    <value>YouTube link copied</value>
+  </data>
+  <data name="ShowInFolder" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="RenameMenu" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="RenameTooltip" xml:space="preserve">
+    <value>Rename (F2)</value>
+  </data>
+  <data name="DeleteTooltip" xml:space="preserve">
+    <value>Move to the Recycle Bin (Del)</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="NewTag" xml:space="preserve">
+    <value>New tag</value>
+  </data>
+  <data name="NewTagPlaceholder" xml:space="preserve">
+    <value>New tag…</value>
+  </data>
+  <data name="NothingSelectedHint" xml:space="preserve">
+    <value>Double-click a recording to watch it and cut clips.</value>
+  </data>
+  <data name="SelectedOne" xml:space="preserve">
+    <value>{0} recording selected · {1}</value>
+    <comment>{0} is 1, {1} the size, e.g. "1,2 GB".</comment>
+  </data>
+  <data name="SelectedMany" xml:space="preserve">
+    <value>{0} recordings selected · {1}</value>
+    <comment>{1} is the size, e.g. "1,2 GB".</comment>
+  </data>
+  <data name="GroupDescriptionOne" xml:space="preserve">
+    <value>{0} recording · {1}</value>
+    <comment>{0} is 1, {1} the size, e.g. "1,2 GB".</comment>
+  </data>
+  <data name="GroupDescriptionMany" xml:space="preserve">
+    <value>{0} recordings · {1}</value>
+    <comment>{1} is the size, e.g. "1,2 GB".</comment>
+  </data>
+  <data name="RecordingCountOne" xml:space="preserve">
+    <value>{0} recording</value>
+    <comment>{0} is 1.</comment>
+  </data>
+  <data name="RecordingCountMany" xml:space="preserve">
+    <value>{0} recordings</value>
+  </data>
+  <data name="EmptyTitle" xml:space="preserve">
+    <value>No recordings found yet</value>
+  </data>
+  <data name="EmptyLooksIn" xml:space="preserve">
+    <value>ClipGoblin looks in</value>
+    <comment>Followed by the folder path and a full stop.</comment>
+  </data>
+  <data name="EmptyExplanation" xml:space="preserve">
+    <value>NVIDIA Instant Replay saves to the folder set in the NVIDIA App under Settings → Recordings. Press Alt+F10 in a game to save a replay.</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Choose folder…</value>
+  </data>
+  <data name="ChooseFolderTitle" xml:space="preserve">
+    <value>Choose the folder with your recordings</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Scan again</value>
+  </data>
+  <data name="ShowAllRecordings" xml:space="preserve">
+    <value>Show all recordings</value>
+  </data>
+  <data name="NoMatchesSearch" xml:space="preserve">
+    <value>Nothing matches "{0}".</value>
+  </data>
+  <data name="NoMatchesTag" xml:space="preserve">
+    <value>No recordings tagged "{0}" here.</value>
+  </data>
+  <data name="NoMatchesGame" xml:space="preserve">
+    <value>No recordings for this game.</value>
+  </data>
+  <data name="LoadingThumbnails" xml:space="preserve">
+    <value>Loading thumbnails {0} / {1}</value>
+  </data>
+  <data name="FolderSessionOnly" xml:space="preserve">
+    <value>Only for this session (--folder)</value>
+  </data>
+  <data name="FolderFromNvidia" xml:space="preserve">
+    <value>Detected from the NVIDIA App</value>
+  </data>
+  <data name="FolderChosen" xml:space="preserve">
+    <value>Chosen by you</value>
+  </data>
+  <data name="FolderDefault" xml:space="preserve">
+    <value>Default Videos folder</value>
+  </data>
+  <data name="AlreadyOnYouTubeTitle" xml:space="preserve">
+    <value>Already on YouTube</value>
+  </data>
+  <data name="AlreadyOnYouTubeMessage" xml:space="preserve">
+    <value>"{0}" is already on YouTube as "{1}". Upload it again?</value>
+    <comment>{0} is the file name, {1} the video title.</comment>
+  </data>
+  <data name="UploadAgain" xml:space="preserve">
+    <value>Upload again</value>
+  </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Rename recording</value>
+  </data>
+  <data name="RenamePrompt" xml:space="preserve">
+    <value>New file name:</value>
+  </data>
+  <data name="RenameFailed" xml:space="preserve">
+    <value>Couldn't rename</value>
+  </data>
+  <data name="DeleteTitle" xml:space="preserve">
+    <value>Delete recordings</value>
+  </data>
+  <data name="DeleteToBinOne" xml:space="preserve">
+    <value>Move "{0}" ({1}) to the Recycle Bin?</value>
+    <comment>{0} is the file name, {1} the size.</comment>
+  </data>
+  <data name="DeleteToBinMany" xml:space="preserve">
+    <value>Move {0} recordings ({1}) to the Recycle Bin?</value>
+    <comment>{1} is the size.</comment>
+  </data>
+  <data name="DeletePermanentlyOne" xml:space="preserve">
+    <value>Permanently delete "{0}" ({1})? This can't be undone.</value>
+    <comment>{0} is the file name, {1} the size.</comment>
+  </data>
+  <data name="DeletePermanentlyMany" xml:space="preserve">
+    <value>Permanently delete {0} recordings ({1})? This can't be undone.</value>
+    <comment>{1} is the size.</comment>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>Couldn't delete</value>
+  </data>
+  <data name="ShowAllTags" xml:space="preserve">
+    <value>Show all {0}</value>
+  </data>
+  <data name="ShowFewerTags" xml:space="preserve">
+    <value>Show fewer</value>
+  </data>
+  <data name="DeleteTagTitle" xml:space="preserve">
+    <value>Delete tag</value>
+  </data>
+  <data name="DeleteTagMessage" xml:space="preserve">
+    <value>Delete the tag "{0}"? {1} The recordings themselves stay.</value>
+    <comment>{1} is one of the DeleteTagUsage texts.</comment>
+  </data>
+  <data name="DeleteTagUsageNone" xml:space="preserve">
+    <value>No recording has it.</value>
+  </data>
+  <data name="DeleteTagUsageOne" xml:space="preserve">
+    <value>It comes off {0} recording.</value>
+    <comment>{0} is 1.</comment>
+  </data>
+  <data name="DeleteTagUsageMany" xml:space="preserve">
+    <value>It comes off {0} recordings.</value>
+  </data>
+  <data name="ChannelChecked" xml:space="preserve">
+    <value>Channel checked at {0:t}: {1} videos.</value>
+    <comment>{0} is the time.</comment>
+  </data>
+  <data name="ChannelCheckFailed" xml:space="preserve">
+    <value>Couldn't check the channel: {0}</value>
+    <comment>{0} is the error message.</comment>
+  </data>
+  <data name="OnYouTubeAs" xml:space="preserve">
+    <value>On YouTube as "{0}"</value>
+    <comment>{0} is the video title.</comment>
+  </data>
+  <data name="ExportNotPossible" xml:space="preserve">
+    <value>Export not possible</value>
+  </data>
+  <data name="UploadNotPossible" xml:space="preserve">
+    <value>Upload not possible</value>
+  </data>
 </root>
