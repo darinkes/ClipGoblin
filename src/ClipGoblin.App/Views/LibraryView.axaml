@@ -413,6 +413,22 @@
       <Setter Property="Height" Value="32" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <!-- The active view is marked quietly: a raised background and a green icon. Fluent's filled accent
+         made the switch the loudest thing in the header, louder than the recordings. -->
+    <Style Selector="ToggleButton.viewSwitch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.viewSwitch:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.viewSwitch:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#46395d" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
     </Style>
 
     <Style Selector="Button.columnHeader">
