@@ -149,7 +149,7 @@ address bar, matching the client being verified.
 | 9 | **youtube.readonly, uploads made elsewhere:** in YouTube Studio, upload the prepared copy of another recording. Back in ClipGoblin, Settings > YouTube > **Check now**; the status shows one video more. In the library, filter by the "On YouTube" tag: that recording now has it | "youtube.readonly lets ClipGoblin see the videos on the user's channel. A recording uploaded in YouTube Studio is recognised by its original file name and size." |
 | 10 | **youtube.readonly, deleted videos:** in YouTube Studio, delete the video uploaded during preparation. In ClipGoblin, **Check now**; that recording loses the "On YouTube" tag | "When the user deletes a video on YouTube, ClipGoblin no longer marks the recording as uploaded. ClipGoblin only reads; it never changes anything on the channel." |
 | 11 | Settings > YouTube > **Sign out**: "Not signed in". Open myaccount.google.com/permissions (security.google.com/settings/security/permissions): ClipGoblin is no longer listed | "Signing out deletes the sign-in from the PC and revokes ClipGoblin's access at Google. Users can also remove the access on this page." |
-| 12 | If the data-deletion fix below is in: the library after sign-out, without "On YouTube" tags | "Signing out also deletes everything ClipGoblin got from YouTube." |
+| 12 | The library after sign-out: no "On YouTube" tags, the finished upload is gone from the Uploads list | "Signing out also deletes everything ClipGoblin got from YouTube." |
 
 Optional, if the video stays short: sign in again, untick "View your
 YouTube account" and show that uploading still works and Settings offers
@@ -197,11 +197,10 @@ YouTube account" and show that uploading still works and Settings offers
 - ✅ Revoking access, with the link to Google's permissions page.
 - ✅ Contact for privacy questions (GitHub issues).
 - ✅ Data stored on the device is described (no cookies).
-- ❌ Retention has to change with the fix below: it says the upload
-  history is kept after signing out and until the user deletes the data
-  folder.
-- ❌ Small: the channel check also runs on Refresh and "Check now", not
-  only at startup and after library changes.
+- ✅ Retention matches the app: data from YouTube is deleted on sign-out
+  and when Google rejects the sign-in, unconfirmed uploads after 30 days.
+- ✅ Names every trigger of the channel check, Refresh and "Check now"
+  included.
 
 ### The app
 
@@ -211,14 +210,18 @@ YouTube account" and show that uploading still works and Settings offers
 - ✅ Visibility is chosen in the upload dialog ("Who can watch it").
 - ✅ Signing out revokes the token at Google and deletes it locally;
   tokens are encrypted with Windows DPAPI.
-- ❌ **YouTube data is kept after sign-out.** See "Gaps" below.
-- ❌ **No link to the YouTube Terms of Service and the privacy policy in
-  the app.** See "Gaps" below.
-- ❓ "Sign in with Google" on a plain button: Google's branding guidelines
-  govern buttons with that wording. "Sign in to YouTube" (as in Settings)
-  avoids the question.
+- ✅ Data from YouTube is deleted when the sign-in ends. See "Closed
+  gaps" below.
+- ✅ The YouTube Terms of Service and the privacy policy are linked under
+  every sign-in button. See "Closed gaps" below.
+- ✅ The upload dialog says "Sign in to YouTube" like Settings. "Sign in
+  with Google" is the wording of Google's branded button, which comes
+  with its own design rules.
 
-## Gaps to close before submitting
+## Closed gaps
+
+Found while preparing this document; both would have failed the YouTube
+audit.
 
 ### 1. Delete YouTube data when access ends
 
@@ -231,36 +234,37 @@ The YouTube API Services Developer Policies (III.D.2.3, III.E.4) require:
 - stored API data other than the tokens may be kept for at most 30 days
   unless it is refreshed.
 
-ClipGoblin's upload history keeps video IDs, titles and the original file
-names read from the channel, and keeps them after sign-out and after
-Google rejected the refresh token (`invalid_grant`). The privacy policy
-says so openly, but the policy forbids it.
+The upload history kept video IDs, titles and the original file names
+read from the channel forever, also after sign-out. Now:
 
-Proposal (needs the maintainer's decision, it changes what users see):
+- `YouTubeAuthenticator.SignedOut` fires on sign-out and when Google
+  rejects the refresh token (`invalid_grant`, e.g. after the user removed
+  the access on Google's page). `UploadHistory.Forget` then deletes the
+  history and the finished jobs of the upload list (they hold the video
+  IDs too); queued, running and failed uploads stay. Starting signed out
+  does the same, which cleans up after older versions.
+- The "On YouTube" tags disappear with it. After the next sign-in, the
+  forced channel check brings them back for everything still on the
+  channel (with youtube.readonly).
+- Every successful channel check marks the whole history as confirmed
+  (`uploads.refreshed_at`). At startup, uploads unconfirmed for 30 days
+  are dropped, with finished jobs that old. That mostly affects users who
+  unticked the read permission.
+- The privacy policy's "Storage and deletion" section says so.
 
-- On sign-out and on `invalid_grant`, clear the upload history and the
-  video IDs of finished jobs in the upload list. The "On YouTube" tags
-  disappear; after the next sign-in, the channel check brings them back
-  for everything still on the channel (only with youtube.readonly).
-- Remember when the history was last refreshed from the channel; if that
-  is more than 30 days ago (signed in without youtube.readonly, or the app
-  was not opened), drop records older than 30 days that the channel check
-  has not confirmed.
-- Update the privacy policy's retention section to match.
-
-The code is in `Core/YouTube/UploadHistory.cs` and
-`YouTubeAuthenticator.SignOutAsync`; the trigger for the check is in
-`LibraryViewModel.Tags.cs`.
+Not covered: a ClipGoblin that is never started again keeps its data
+until the user deletes the data folder; the uninstaller leaves the data
+folder alone on purpose. The privacy policy explains how to delete it.
 
 ### 2. Terms and privacy links in the app
 
 The Developer Policies (III.A.1, III.A.2) require the API client itself to
 show a link to the YouTube Terms of Service and a privacy policy that
-users agree to before using it. The website has both, the app has
-neither. Proposal: one line under the sign-in buttons in Settings >
-YouTube and in the upload dialog: "By signing in, you agree to the YouTube
-Terms of Service. ClipGoblin's privacy policy explains what it does with
-your data." with both links, opened in the browser.
+users agree to before using it. A note under the sign-in buttons in
+Settings > YouTube and in the upload dialog now says "Signing in means
+you agree to the YouTube Terms of Service. ClipGoblin's privacy policy
+explains what it does with your YouTube data." with both links, opened in
+the browser.
 
 ## Notes for the YouTube audit form
 
@@ -276,7 +280,8 @@ demo video. Points worth stating:
   when the user asks). Estimate users × uploads per day for the quota.
 - Uploads are never automatic, metadata is the user's, visibility is the
   user's choice.
-- How data is deleted: sign-out (with the fix above), uninstall plus
+- How data is deleted: sign-out or an expired sign-in, the 30-day rule
+  for unconfirmed uploads, uninstall plus
   deleting `%LOCALAPPDATA%\ClipGoblin`, and Google's permissions page.
 - The repository is public, so the reviewer can read the code:
   `src/ClipGoblin.Core/YouTube/`.
