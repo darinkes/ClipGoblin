@@ -244,7 +244,7 @@
     <value>Neuer Dateiname:</value>
   </data>
   <data name="RenameFailed" xml:space="preserve">
-    <value>Umbenennen hat nicht geklappt</value>
+    <value>Umbenennen fehlgeschlagen</value>
   </data>
   <data name="DeleteTitle" xml:space="preserve">
     <value>Aufnahmen löschen</value>
@@ -262,7 +262,7 @@
     <value>{0} Aufnahmen ({1}) endgültig löschen? Das lässt sich nicht rückgängig machen.</value>
   </data>
   <data name="DeleteFailed" xml:space="preserve">
-    <value>Löschen hat nicht geklappt</value>
+    <value>Löschen fehlgeschlagen</value>
   </data>
   <data name="ShowAllTags" xml:space="preserve">
     <value>Alle {0} zeigen</value>
@@ -289,7 +289,7 @@
     <value>Kanal um {0:t} Uhr geprüft: {1} Videos.</value>
   </data>
   <data name="ChannelCheckFailed" xml:space="preserve">
-    <value>Kanal-Check hat nicht geklappt: {0}</value>
+    <value>Kanal-Check fehlgeschlagen: {0}</value>
   </data>
   <data name="OnYouTubeAs" xml:space="preserve">
     <value>Auf YouTube als „{0}“</value>
