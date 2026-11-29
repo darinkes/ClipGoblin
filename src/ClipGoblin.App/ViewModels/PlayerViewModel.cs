@@ -15,6 +15,12 @@ public sealed record AudioTrackOption(string Name, IReadOnlyList<int> TrackIds)
     public bool IsMix => TrackIds.Count > 1;
 }
 
+/// <summary>One entry in the playback speed picker, e.g. "1.5×".</summary>
+public sealed record SpeedOption(double Value)
+{
+    public string Text => Value.ToString("0.##", CultureInfo.InvariantCulture) + "×";
+}
+
 /// <summary>
 /// The player page: plays a recording, steps through the recordings it was opened from,
 /// and controls volume, speed, audio tracks and full screen.
@@ -25,7 +31,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private const double SeekStepSeconds = 5;
     private const double LongSeekStepSeconds = 10;
 
-    private static readonly double[] s_speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+    private static readonly SpeedOption[] s_speeds =
+        [new(0.25), new(0.5), new(0.75), new(1), new(1.25), new(1.5), new(2)];
 
     private readonly AppSettings _settings;
     private IReadOnlyList<RecordingViewModel> _playlist = [];
@@ -92,9 +99,18 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsMuted { get; set; }
 
+    /// <summary>Always one of <see cref="SpeedOptions"/>; the shortcuts step through them.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SpeedText))]
+    [NotifyPropertyChangedFor(nameof(SelectedSpeed))]
     public partial double Speed { get; set; }
+
+    public IReadOnlyList<SpeedOption> SpeedOptions => s_speeds;
+
+    public SpeedOption SelectedSpeed
+    {
+        get => s_speeds.FirstOrDefault(option => option.Value == Speed) ?? new SpeedOption(Speed);
+        set => Speed = value.Value;
+    }
 
     [ObservableProperty]
     public partial AudioTrackOption? SelectedAudioTrack { get; set; }
@@ -110,8 +126,6 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     public string PlaylistText => _playlist.Count > 1 ? $"{PlaylistIndex + 1} / {_playlist.Count}" : "";
 
     public string TimeText => $"{Format.Position(Position)} / {Format.Position(Duration)}";
-
-    public string SpeedText => Speed.ToString("0.##", CultureInfo.InvariantCulture) + "×";
 
     public bool HasMultipleAudioTracks => AudioTracks.Count > 1;
 
@@ -235,11 +249,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Faster()
     {
-        foreach (double speed in s_speeds)
+        foreach (SpeedOption option in s_speeds)
         {
-            if (speed > Speed)
+            if (option.Value > Speed)
             {
-                Speed = speed;
+                Speed = option.Value;
                 return;
             }
         }
@@ -249,11 +263,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private void Slower()
     {
         // Enumerable.Reverse explicitly: on arrays, C# 14 would bind .Reverse() to the in-place span overload.
-        foreach (double speed in Enumerable.Reverse(s_speeds))
+        foreach (SpeedOption option in Enumerable.Reverse(s_speeds))
         {
-            if (speed < Speed)
+            if (option.Value < Speed)
             {
-                Speed = speed;
+                Speed = option.Value;
                 return;
             }
         }
@@ -406,22 +420,32 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private void OnAudioTracksChanged(IReadOnlyList<AudioTrack> tracks)
     {
         AudioTracks.Clear();
-        foreach (AudioTrack track in tracks)
-        {
-            AudioTracks.Add(new AudioTrackOption(DescribeTrack(track, AudioTracks.Count + 1), [track.Id]));
-        }
 
+        // NVIDIA records game sound and microphone as separate tracks. Players that only play the first
+        // one make the voice seem missing, so all tracks come first and play by default.
         if (tracks.Count > 1)
         {
-            AudioTracks.Add(new AudioTrackOption("All tracks mixed", [.. tracks.Select(track => track.Id)]));
+            AudioTracks.Add(new AudioTrackOption("All tracks", [.. tracks.Select(track => track.Id)]));
+        }
+
+        for (int index = 0; index < tracks.Count; index++)
+        {
+            AudioTracks.Add(new AudioTrackOption(DescribeTrack(tracks[index], index + 1), [tracks[index].Id]));
         }
 
         OnPropertyChanged(nameof(HasMultipleAudioTracks));
 
-        // Show the track mpv starts with (the first one) without re-applying it.
-        _isApplyingTrackList = true;
-        SelectedAudioTrack = AudioTracks.FirstOrDefault();
-        _isApplyingTrackList = false;
+        if (tracks.Count > 1)
+        {
+            SelectedAudioTrack = AudioTracks[0];
+        }
+        else
+        {
+            // mpv already plays the only track; showing it must not apply it again.
+            _isApplyingTrackList = true;
+            SelectedAudioTrack = AudioTracks.FirstOrDefault();
+            _isApplyingTrackList = false;
+        }
     }
 
     private void OnPlaybackEnded(string? error)

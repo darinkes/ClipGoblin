@@ -134,7 +134,7 @@ public class PlayerViewModelTests
     }
 
     [Fact]
-    public void Two_audio_tracks_offer_each_track_and_a_mix()
+    public void Two_audio_tracks_play_all_tracks_by_default_and_offer_each_track()
     {
         // Arrange
         PlayerViewModel viewModel = CreateViewModel();
@@ -144,28 +144,43 @@ public class PlayerViewModelTests
 
         // Assert
         Assert.True(viewModel.HasMultipleAudioTracks);
-        Assert.Equal(["Game", "Mic (ger)", "All tracks mixed"], viewModel.AudioTracks.Select(option => option.Name));
-        Assert.Equal("Game", viewModel.SelectedAudioTrack?.Name);
-
-        // Showing the initial track must not re-apply it to the player.
-        Assert.Null(_player.SelectedAudioTrack);
+        Assert.Equal(["All tracks", "Game", "Mic (ger)"], viewModel.AudioTracks.Select(option => option.Name));
+        Assert.Equal("All tracks", viewModel.SelectedAudioTrack?.Name);
+        Assert.Equal([1, 2], _player.MixedAudioTracks);
     }
 
     [Fact]
-    public void Choosing_the_mix_mixes_all_tracks_and_choosing_a_track_selects_it()
+    public void Choosing_a_track_plays_only_that_track_and_all_tracks_mixes_them_again()
     {
         // Arrange
         PlayerViewModel viewModel = CreateViewModel();
         _player.RaiseAudioTracksChanged(new AudioTrack(1, null, null, "aac"), new AudioTrack(2, null, null, "aac"));
 
         // Act
-        viewModel.SelectedAudioTrack = viewModel.AudioTracks[^1];
-        IReadOnlyList<int>? mixed = _player.MixedAudioTracks;
-        viewModel.SelectedAudioTrack = viewModel.AudioTracks[1];
+        viewModel.SelectedAudioTrack = viewModel.AudioTracks[2];
+        int? selected = _player.SelectedAudioTrack;
+        viewModel.SelectedAudioTrack = viewModel.AudioTracks[0];
 
         // Assert
-        Assert.Equal([1, 2], mixed);
-        Assert.Equal(2, _player.SelectedAudioTrack);
+        Assert.Equal(2, selected);
+        Assert.Equal([1, 2], _player.MixedAudioTracks);
+    }
+
+    [Fact]
+    public void Picking_a_speed_from_the_list_changes_the_playback_speed()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        string normalSpeed = viewModel.SelectedSpeed.Text;
+
+        // Act
+        viewModel.SelectedSpeed = viewModel.SpeedOptions.Single(option => option.Value == 1.5);
+        viewModel.SlowerCommand.Execute(null);
+
+        // Assert
+        Assert.Equal("1×", normalSpeed);
+        Assert.Equal(1.25, _player.Speed);
+        Assert.Equal("1.25×", viewModel.SelectedSpeed.Text);
     }
 
     [Fact]
