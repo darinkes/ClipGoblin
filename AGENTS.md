@@ -92,7 +92,8 @@ src/
   ClipGoblin.Media/      No UI. libmpv interop + MpvPlayer/MpvGlRenderer,
                          MpvMediaTools (headless probe and thumbnails)
 tests/ClipGoblin.Tests/  xUnit v3 tests for Core and Media
-tools/                   fetch-deps.ps1 (libmpv), publish.ps1 (AOT)
+tools/                   fetch-deps.ps1 (libmpv), publish.ps1 (AOT),
+                         update-screenshot.ps1 (website screenshot)
 assets/icon/             App icon: SVG masters (full, small, 16 px); render.ps1
                          regenerates the PNG, ICO and favicon copies
 assets/mascot/           Goofy mascot for README, website and social preview
@@ -110,6 +111,7 @@ dotnet test
 dotnet run --project src/ClipGoblin.App
 dotnet format --verify-no-changes
 ./tools/publish.ps1                        # Native AOT build into publish/win-x64/
+./tools/update-screenshot.ps1              # website screenshot from the AOT build
 ```
 
 Debugging playback: set `CLIPGOBLIN_MPV_LOG=<file>` for mpv's verbose log.
@@ -149,6 +151,9 @@ turns violations into build warnings. **Readable code beats clever code.**
   compiled bindings only (no `{ReflectionBinding}`)
 - After UI changes, smoke-test the AOT build (`./tools/publish.ps1`), not
   just `dotnet run`
+- After bigger UI changes (layout, colours, anything visible in the library),
+  also refresh the website screenshot with `./tools/update-screenshot.ps1`
+  and look at it before committing: it is published as is
 
 ## Commit Messages
 
