@@ -53,6 +53,7 @@ public partial class App : Application
             var library = new LibraryViewModel(services, mediaLoader, dialogs, uiDispatcher, youTube, uploads)
             {
                 Updates = updates,
+                ChannelReader = services.ChannelReader,
             };
             var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 

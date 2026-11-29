@@ -71,6 +71,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         _services.UploadHistory.Changed += OnTagsChanged;
         _services.Tags.Changed += OnTagsChanged;
         RebuildTagColors();
+        YouTube.SignedIn += OnSignedIn;
     }
 
     /// <summary>Raised when the user wants to watch a recording.</summary>
@@ -216,6 +217,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
                 .OrderByDescending(item => item.Model.RecordedAt),
         ];
         _mediaLoader.Start(loadOrder);
+
+        // Runs on its own; the library is usable meanwhile and the tags follow when the answer comes.
+        _ = CheckChannelAsync(force: false);
     }
 
     /// <summary>
@@ -271,6 +275,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     {
         _services.UploadHistory.Changed -= OnTagsChanged;
         _services.Tags.Changed -= OnTagsChanged;
+        YouTube.SignedIn -= OnSignedIn;
         _watcher?.Dispose();
         _watcher = null;
     }

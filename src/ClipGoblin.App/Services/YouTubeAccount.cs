@@ -7,6 +7,9 @@ public interface IYouTubeAccount
 {
     bool IsSignedIn { get; }
 
+    /// <summary>The sign-in includes read access to the channel, needed to see which videos are still there.</summary>
+    bool CanReadChannel { get; }
+
     /// <summary>Opens Google's sign-in page via <paramref name="openBrowser"/> and waits for the user to finish.</summary>
     Task SignInAsync(Action<Uri> openBrowser, CancellationToken cancellationToken);
 
@@ -17,6 +20,8 @@ public interface IYouTubeAccount
 public sealed class YouTubeAccount(YouTubeAuthenticator authenticator) : IYouTubeAccount
 {
     public bool IsSignedIn => authenticator.IsSignedIn;
+
+    public bool CanReadChannel => authenticator.CanReadChannel;
 
     public Task SignInAsync(Action<Uri> openBrowser, CancellationToken cancellationToken)
     {

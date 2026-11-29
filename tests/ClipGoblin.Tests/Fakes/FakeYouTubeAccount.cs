@@ -10,6 +10,8 @@ internal sealed class FakeYouTubeAccount : IYouTubeAccount
 
     public bool IsSignedIn { get; set; }
 
+    public bool CanReadChannel { get; set; } = true;
+
     public Uri? OpenedUri { get; private set; }
 
     public async Task SignInAsync(Action<Uri> openBrowser, CancellationToken cancellationToken)

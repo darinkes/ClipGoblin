@@ -32,7 +32,7 @@
       <ul>
         <li>ClipGoblin runs entirely on your PC. There is no ClipGoblin server, no account, no analytics, no ads and no tracking.</li>
         <li>Your recordings stay on your PC unless you upload a clip to YouTube yourself.</li>
-        <li>For YouTube, ClipGoblin only asks for permission to upload videos. It stores your sign-in encrypted on your PC and sends it only to Google.</li>
+        <li>For YouTube, ClipGoblin asks for permission to upload videos and to see the list of videos on your channel. It stores your sign-in encrypted on your PC and sends it only to Google.</li>
         <li>An installed ClipGoblin asks GitHub whether a newer version exists. You can turn that off.</li>
       </ul>
     </div>
@@ -48,22 +48,28 @@
       <li><strong>Settings:</strong> for example the location of your replay folder, the player volume and your default upload privacy.</li>
       <li><strong>Tags:</strong> the colours you chose for tags and the tags you added to or removed from single recordings, by file path.</li>
       <li><strong>Upload list:</strong> for each clip you upload, its file path, the title, description, tags and privacy you entered, the progress, the YouTube video ID once finished, and the address of the unfinished upload so it can resume after a restart.</li>
-      <li><strong>Upload history:</strong> for each finished upload, the file's path and size, the title and the YouTube video ID, so the library can mark what is already on YouTube and warn you before uploading the same file again. It is kept when you remove the entry from the upload list.</li>
+      <li><strong>Upload history:</strong> for each finished upload, the file's path and size, the title and the YouTube video ID, so the library can mark what is already on YouTube and warn you before uploading the same file again. It also holds videos found on your channel whose original file name and size match, and notes videos that are no longer on your channel. It is kept when you remove the entry from the upload list.</li>
       <li><strong>YouTube sign-in:</strong> the access token and refresh token Google issues when you sign in, encrypted with Windows data protection so that only your Windows user account can read them.</li>
     </ul>
     <p>ClipGoblin reads your video files to show, play and cut them. Exported clips are written where you choose, by default into a <code>Clips</code> folder next to the recording.</p>
 
     <h2>YouTube and your Google account</h2>
-    <p>The YouTube features are optional. ClipGoblin uses the <a href="https://developers.google.com/youtube">YouTube API Services</a> only when you sign in and upload.</p>
+    <p>The YouTube features are optional. ClipGoblin uses the <a href="https://developers.google.com/youtube">YouTube API Services</a> only while you are signed in: to upload, and to see which of your recordings are on your channel.</p>
 
     <h3>What ClipGoblin accesses</h3>
-    <p>When you sign in, Google asks you to grant ClipGoblin a single permission: <strong>to upload videos to your YouTube channel</strong> (the OAuth scope <code>https://www.googleapis.com/auth/youtube.upload</code>). ClipGoblin does not request access to your email address, your profile, your existing videos, comments, playlists or any other Google data.</p>
+    <p>When you sign in, Google asks you to grant ClipGoblin two permissions:</p>
+    <ul>
+      <li><strong>To upload videos to your YouTube channel</strong> (the OAuth scope <code>https://www.googleapis.com/auth/youtube.upload</code>).</li>
+      <li><strong>To view your YouTube account</strong> (the OAuth scope <code>https://www.googleapis.com/auth/youtube.readonly</code>). ClipGoblin uses it only to read the list of videos on your own channel: their IDs, titles, publishing dates and, for your own videos, the original file names and sizes. You can untick this permission on Google's page; uploading still works, but ClipGoblin then only knows the videos it uploaded itself.</li>
+    </ul>
+    <p>ClipGoblin does not request access to your email address or profile, and does not read your comments, playlists, subscriptions or any other Google data.</p>
 
     <h3>How ClipGoblin uses it</h3>
     <ul>
       <li>It uploads the clips you choose, with the title, description, tags and privacy setting you enter, to your channel.</li>
       <li>It keeps the video ID that YouTube returns so it can show you a link to the uploaded video and mark the file as uploaded in your library.</li>
-      <li>It uses the stored sign-in only to perform uploads you started and to keep you signed in.</li>
+      <li>At startup and when your library changes, at most every ten minutes, it reads the list of videos on your channel to mark the recordings that are on YouTube and to notice videos you deleted there. It keeps only what it needs for this in the upload history described above.</li>
+      <li>It uses the stored sign-in only for these uploads and channel checks, and to keep you signed in.</li>
     </ul>
 
     <h3>Who receives it</h3>

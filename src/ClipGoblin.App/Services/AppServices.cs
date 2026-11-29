@@ -23,6 +23,9 @@ public sealed class AppServices : IDisposable
         UploadQueue = CreateUploadQueue(paths, YouTubeAuthenticator);
         UploadHistory = new UploadHistory(Database, UploadQueue);
         Tags = new TagService(Database);
+        ChannelReader = YouTubeAuthenticator is { } authenticator
+            ? new YouTubeChannelReader(_httpClient, authenticator.GetAccessTokenAsync)
+            : null;
     }
 
     public AppPaths Paths { get; }
@@ -46,6 +49,9 @@ public sealed class AppServices : IDisposable
 
     /// <summary>The tags, their colours and the user's tag changes on single recordings.</summary>
     public TagService Tags { get; }
+
+    /// <summary>Reads the videos on the signed-in channel; null without a YouTube client.</summary>
+    public IChannelReader? ChannelReader { get; }
 
     /// <summary>
     /// Replay folder from the command line (--folder), used for this session only and never saved.

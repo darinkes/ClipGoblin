@@ -32,11 +32,24 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
         };
     }
 
+    /// <summary>Raised after a successful sign-in, e.g. to check the channel right away.</summary>
+    public event Action? SignedIn;
+
     public bool IsAvailable => _account is not null;
 
     public bool IsSignedIn => _account?.IsSignedIn == true;
 
     public bool IsSigningIn => SignInCommand.IsRunning;
+
+    public bool CanReadChannel => _account?.CanReadChannel == true;
+
+    /// <summary>Signed in without read access: an older sign-in, or the user unticked that permission.</summary>
+    public bool NeedsNewSignIn => IsSignedIn && !CanReadChannel;
+
+    /// <summary>The sign-in button: shown signed out, and as "Sign in again" when read access is missing.</summary>
+    public bool ShowsSignIn => !IsSignedIn || NeedsNewSignIn;
+
+    public string SignInText => NeedsNewSignIn ? "Sign in again" : "Sign in";
 
     [ObservableProperty]
     public partial string? ErrorText { get; set; }
@@ -48,6 +61,11 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
             if (IsSigningIn)
             {
                 return "Finish signing in in your browser…";
+            }
+
+            if (NeedsNewSignIn)
+            {
+                return "Signed in. Sign in again and allow viewing your channel, so ClipGoblin sees which videos are still there.";
             }
 
             return IsSignedIn ? "Signed in to YouTube" : "Not signed in";
@@ -62,6 +80,7 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
         try
         {
             await _account!.SignInAsync(_openBrowser, cancellationToken);
+            SignedIn?.Invoke();
         }
         catch (OperationCanceledException)
         {
@@ -97,7 +116,7 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
 
     private bool CanSignIn()
     {
-        return IsAvailable && !IsSignedIn;
+        return IsAvailable && ShowsSignIn;
     }
 
     private bool CanSignOut()
@@ -110,6 +129,10 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsSignedIn));
         OnPropertyChanged(nameof(IsSigningIn));
+        OnPropertyChanged(nameof(CanReadChannel));
+        OnPropertyChanged(nameof(NeedsNewSignIn));
+        OnPropertyChanged(nameof(ShowsSignIn));
+        OnPropertyChanged(nameof(SignInText));
         OnPropertyChanged(nameof(StatusText));
         SignInCommand.NotifyCanExecuteChanged();
         SignOutCommand.NotifyCanExecuteChanged();

@@ -20,6 +20,24 @@ public class YouTubeAccountViewModelTests
     }
 
     [Fact]
+    public void Sign_in_without_read_access_offers_to_sign_in_again()
+    {
+        // Arrange: signed in before ClipGoblin asked for read access.
+        _account.IsSignedIn = true;
+        _account.CanReadChannel = false;
+
+        // Act
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+
+        // Assert
+        Assert.True(viewModel.NeedsNewSignIn);
+        Assert.True(viewModel.ShowsSignIn);
+        Assert.Equal("Sign in again", viewModel.SignInText);
+        Assert.True(viewModel.SignInCommand.CanExecute(null));
+        Assert.StartsWith("Signed in. Sign in again", viewModel.StatusText);
+    }
+
+    [Fact]
     public async Task Sign_in_opens_the_browser_waits_and_then_shows_signed_in()
     {
         // Arrange

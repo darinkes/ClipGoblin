@@ -38,11 +38,10 @@ Open points from finished phases:
   automatically; the user can add or remove any tag on a recording and
   recolour built-in tags, but never delete them (`Core/Tags`). Next: tags
   of the user's own, which plug into `TagService.All` and the same UI.
-- **"On YouTube" tag:** set from a local history of ClipGoblin's own
-  uploads. Step 2, planned together with the Google review: also check
-  the channel's videos (needs the `youtube.readonly` scope, a consent
-  screen change and a privacy policy update), so deleted videos and
-  uploads made elsewhere show correctly.
+- **"On YouTube" tag:** set from a local history of ClipGoblin's uploads,
+  checked against the channel with the `youtube.readonly` scope (added to
+  the consent screen in test mode). The Google review must cover that
+  scope too: justify it and show the channel check in the demo video.
 
 UI/UX round (phase 5), once all main features exist:
 

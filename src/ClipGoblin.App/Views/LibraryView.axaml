@@ -253,9 +253,11 @@
                     <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
                                FontSize="{StaticResource CaptionFontSize}"
                                IsVisible="{Binding YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="muted" Text="{Binding ChannelStatusText}" TextWrapping="Wrap"
+                               IsVisible="{Binding ChannelStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
-                      <Button Content="Sign in" Command="{Binding YouTube.SignInCommand}"
-                              IsVisible="{Binding !YouTube.IsSignedIn}" />
+                      <Button Content="{Binding YouTube.SignInText}" Command="{Binding YouTube.SignInCommand}"
+                              IsVisible="{Binding YouTube.ShowsSignIn}" />
                       <Button Content="Cancel" Command="{Binding YouTube.SignInCancelCommand}"
                               IsVisible="{Binding YouTube.IsSigningIn}" />
                       <Button Content="Sign out" Command="{Binding YouTube.SignOutCommand}"

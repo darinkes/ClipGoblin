@@ -287,6 +287,31 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Channel_check_removes_the_tag_of_a_video_deleted_on_YouTube()
+    {
+        // Arrange: uploaded two days ago, since deleted on the channel.
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        string path = Path.Combine(_services.SessionReplayFolder!, "clip.mp4");
+        _services.UploadHistory.Remember(new UploadRecord(path, 32, "abc123", "Clutch ace", DateTimeOffset.Now.AddDays(-2)));
+        var channel = new FakeChannelReader();
+        channel.Videos.Add(new ChannelVideo("abc123", "Clutch ace", DateTimeOffset.Now.AddDays(-2), FileName: null, FileSizeBytes: null));
+        LibraryViewModel library = CreateLibrary(youTubeAvailable: true, channel);
+
+        // The scan checks the channel by itself; the video is still there then.
+        await library.RefreshCommand.ExecuteAsync(null);
+        bool taggedBefore = library.Recordings[0].HasTag(BuiltInTags.OnYouTube.Id);
+
+        // Act
+        channel.Videos.Clear();
+        await library.CheckChannelAsync(force: true);
+
+        // Assert
+        Assert.True(taggedBefore);
+        Assert.False(library.Recordings[0].HasTag(BuiltInTags.OnYouTube.Id));
+        Assert.StartsWith("Channel checked at", library.ChannelStatusText);
+    }
+
+    [Fact]
     public async Task Tag_in_the_sidebar_filters_and_clearing_it_shows_everything()
     {
         // Arrange
@@ -344,15 +369,29 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Equal(BuiltInTags.All.Count, library.TagColors.Count);
     }
 
-    private LibraryViewModel CreateLibrary(bool youTubeAvailable = false)
+    private LibraryViewModel CreateLibrary(bool youTubeAvailable = false, IChannelReader? channel = null)
     {
         var mediaLoader = new MediaLoader(_services, new InlineUiDispatcher());
         IYouTubeAccount? account = youTubeAvailable ? new FakeYouTubeAccount { IsSignedIn = true } : null;
         var youTube = new YouTubeAccountViewModel(account, _ => { });
         var library = new LibraryViewModel(
-            _services, mediaLoader, _dialogs, new InlineUiDispatcher(), youTube, uploads: null, TimeSpan.FromMilliseconds(200));
+            _services, mediaLoader, _dialogs, new InlineUiDispatcher(), youTube, uploads: null, TimeSpan.FromMilliseconds(200))
+        {
+            ChannelReader = channel,
+        };
         _libraries.Add(library);
         return library;
+    }
+
+    /// <summary>A channel that holds exactly the videos the test puts in.</summary>
+    private sealed class FakeChannelReader : IChannelReader
+    {
+        public List<ChannelVideo> Videos { get; } = [];
+
+        public Task<IReadOnlyList<ChannelVideo>> GetVideosAsync(CancellationToken cancellationToken)
+        {
+            return Task.FromResult<IReadOnlyList<ChannelVideo>>([.. Videos]);
+        }
     }
 
     private void RememberUpload(string relativePath, long sizeBytes, string videoId, string title)
