@@ -12,6 +12,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
+  <data name="BackTooltip" xml:space="preserve">
+    <value>Zurück zur Bibliothek (Esc)</value>
+  </data>
   <data name="SectionGeneral" xml:space="preserve">
     <value>Allgemein</value>
   </data>
@@ -32,5 +38,77 @@
   </data>
   <data name="LanguageRestartNow" xml:space="preserve">
     <value>Jetzt neu starten</value>
+  </data>
+  <data name="ReplayFolderHeading" xml:space="preserve">
+    <value>AUFNAHMEORDNER</value>
+  </data>
+  <data name="ChangeFolder" xml:space="preserve">
+    <value>Ändern…</value>
+  </data>
+  <data name="AutoDetect" xml:space="preserve">
+    <value>Automatisch erkennen</value>
+  </data>
+  <data name="AutoDetectTooltip" xml:space="preserve">
+    <value>Den Ordner aus der NVIDIA App verwenden</value>
+  </data>
+  <data name="UpdatesHeading" xml:space="preserve">
+    <value>UPDATES</value>
+  </data>
+  <data name="CheckForUpdatesAtStartup" xml:space="preserve">
+    <value>Beim Start nach Updates suchen</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Jetzt prüfen</value>
+  </data>
+  <data name="NewVersionsOnGitHub" xml:space="preserve">
+    <value>Neue Versionen auf GitHub</value>
+  </data>
+  <data name="AccountHeading" xml:space="preserve">
+    <value>KONTO</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Abmelden</value>
+  </data>
+  <data name="SignOutHint" xml:space="preserve">
+    <value>Beim Abmelden verschwinden auch die „Auf YouTube“-Tags und die fertigen Uploads aus der Liste – das verlangen die Regeln von YouTube. Sobald du dich wieder anmeldest, holt der Kanal-Check die Tags für alle Videos zurück, die noch auf deinem Kanal sind.</value>
+  </data>
+  <data name="ChannelHeading" xml:space="preserve">
+    <value>KANAL</value>
+  </data>
+  <data name="ChannelHint" xml:space="preserve">
+    <value>ClipGoblin gleicht deine Aufnahmen mit den Videos auf deinem Kanal ab: Gelöschte Videos verlieren den Tag „Auf YouTube“, und Videos, die du anders hochgeladen hast, bekommen ihn, sobald YouTube ihre Datei kennt. Geprüft wird beim Start, beim Aktualisieren und nach Änderungen im Ordner höchstens alle zehn Minuten.</value>
+  </data>
+  <data name="TagsHint" xml:space="preserve">
+    <value>Eingebaute Tags setzt ClipGoblin von selbst, du kannst nur ihre Farbe ändern. Eigene Tags legst du im Tag-Menü einer ausgewählten Aufnahme an – umbenennen oder löschen kannst du sie hier.</value>
+  </data>
+  <data name="BuiltInTagTooltip" xml:space="preserve">
+    <value>Eingebauter Tag: wird automatisch gesetzt, lässt sich nicht umbenennen oder löschen</value>
+  </data>
+  <data name="TagName" xml:space="preserve">
+    <value>Tag-Name</value>
+  </data>
+  <data name="TagColor" xml:space="preserve">
+    <value>Tag-Farbe</value>
+  </data>
+  <data name="DeleteTag" xml:space="preserve">
+    <value>Tag löschen</value>
+  </data>
+  <data name="ColorGreen" xml:space="preserve">
+    <value>Grün</value>
+  </data>
+  <data name="ColorGold" xml:space="preserve">
+    <value>Gold</value>
+  </data>
+  <data name="ColorBlue" xml:space="preserve">
+    <value>Blau</value>
+  </data>
+  <data name="ColorRed" xml:space="preserve">
+    <value>Rot</value>
+  </data>
+  <data name="ColorPurple" xml:space="preserve">
+    <value>Lila</value>
+  </data>
+  <data name="ColorGrey" xml:space="preserve">
+    <value>Grau</value>
   </data>
 </root>

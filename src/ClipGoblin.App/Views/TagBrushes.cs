@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using ClipGoblin.App.Resources;
 using ClipGoblin.Core.Tags;
 
 namespace ClipGoblin.App.Views;
@@ -16,6 +17,17 @@ public static class TagBrushes
     public static FuncValueConverter<TagColor, IBrush?> Foreground { get; } = new(color => color == TagColor.Red
         ? Brushes.White
         : Find("WindowBackgroundBrush"));
+
+    /// <summary>The colour's name in the user's language, for the colour menu.</summary>
+    public static FuncValueConverter<TagColor, string> Name { get; } = new(color => color switch
+    {
+        TagColor.Gold => SettingsStrings.ColorGold,
+        TagColor.Blue => SettingsStrings.ColorBlue,
+        TagColor.Red => SettingsStrings.ColorRed,
+        TagColor.Purple => SettingsStrings.ColorPurple,
+        TagColor.Grey => SettingsStrings.ColorGrey,
+        _ => SettingsStrings.ColorGreen,
+    });
 
     private static string BackgroundKey(TagColor color)
     {
