@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -32,10 +34,10 @@ public sealed partial class UploadJobViewModel(UploadJob job) : ObservableObject
 
     public string StatusText => Job.State switch
     {
-        UploadState.Queued => "Waiting…",
+        UploadState.Queued => UploadStrings.Waiting,
         UploadState.Uploading => DescribeProgress(Job),
-        UploadState.Completed => "Uploaded",
-        UploadState.Cancelled => "Cancelled",
+        UploadState.Completed => UploadStrings.Uploaded,
+        UploadState.Cancelled => UploadStrings.Cancelled,
         _ => DescribeError(Job),
     };
 
@@ -43,8 +45,8 @@ public sealed partial class UploadJobViewModel(UploadJob job) : ObservableObject
     {
         string percent = $"{job.Progress:P0}";
         return job.Remaining is { } remaining
-            ? $"Uploading… {percent}, {Format.Duration(remaining.TotalSeconds)} left"
-            : $"Uploading… {percent}";
+            ? string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingPercentLeft, percent, Format.Duration(remaining.TotalSeconds))
+            : string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingPercent, percent);
     }
 
     /// <summary>Turns the error codes the user can act on into advice; anything else shows YouTube's message.</summary>
@@ -52,10 +54,10 @@ public sealed partial class UploadJobViewModel(UploadJob job) : ObservableObject
     {
         return job.ErrorCode switch
         {
-            "notSignedIn" => "Sign in to YouTube, then retry.",
-            "quotaExceeded" => "YouTube's daily upload quota for ClipGoblin is used up. Try again tomorrow.",
-            "uploadLimitExceeded" => "Your channel has reached YouTube's upload limit for today.",
-            _ => $"Failed: {job.Error}",
+            "notSignedIn" => UploadStrings.ErrorNotSignedIn,
+            "quotaExceeded" => UploadStrings.ErrorQuota,
+            "uploadLimitExceeded" => UploadStrings.ErrorUploadLimit,
+            _ => string.Format(CultureInfo.CurrentCulture, UploadStrings.Failed, job.Error),
         };
     }
 }
@@ -94,7 +96,12 @@ public sealed partial class UploadsViewModel : ObservableObject
 
     public int ActiveCount => Jobs.Count(job => job.IsActive);
 
-    public string HeaderText => ActiveCount > 0 ? $"Uploads ({ActiveCount} running)" : "Uploads";
+    public string HeaderText => ActiveCount switch
+    {
+        0 => UploadStrings.Header,
+        1 => UploadStrings.HeaderRunningOne,
+        _ => string.Format(CultureInfo.CurrentCulture, UploadStrings.HeaderRunningMany, ActiveCount),
+    };
 
     public bool IsUploading => ActiveCount > 0;
 
@@ -112,11 +119,13 @@ public sealed partial class UploadsViewModel : ObservableObject
             UploadJobViewModel? current = Jobs.FirstOrDefault(job => job.Job.State == UploadState.Uploading);
             if (current is null)
             {
-                return active == 1 ? "1 upload waiting" : $"{active} uploads waiting";
+                return active == 1 ? UploadStrings.WaitingOne : string.Format(CultureInfo.CurrentCulture, UploadStrings.WaitingMany, active);
             }
 
-            string what = active == 1 ? $"\"{current.Title}\"" : $"{active} clips";
-            return $"Uploading {what} · {current.Progress:P0}";
+            string percent = current.Progress.ToString("P0", CultureInfo.CurrentCulture);
+            return active == 1
+                ? string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingOne, current.Title, percent)
+                : string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingMany, active, percent);
         }
     }
 

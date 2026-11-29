@@ -1,3 +1,4 @@
+using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -55,7 +56,7 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
     /// <summary>The sign-in button: shown signed out, and as "Sign in again" when read access is missing.</summary>
     public bool ShowsSignIn => !IsSignedIn || NeedsNewSignIn;
 
-    public string SignInText => NeedsNewSignIn ? "Sign in again" : "Sign in";
+    public string SignInText => NeedsNewSignIn ? UploadStrings.SignInAgain : UploadStrings.SignIn;
 
     [ObservableProperty]
     public partial string? ErrorText { get; set; }
@@ -66,15 +67,15 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
         {
             if (IsSigningIn)
             {
-                return "Finish signing in in your browser…";
+                return UploadStrings.StatusSigningIn;
             }
 
             if (NeedsNewSignIn)
             {
-                return "Signed in. Sign in again and allow viewing your channel, so ClipGoblin sees which videos are still there.";
+                return UploadStrings.StatusNeedsReadAccess;
             }
 
-            return IsSignedIn ? "Signed in to YouTube" : "Not signed in";
+            return IsSignedIn ? UploadStrings.StatusSignedIn : UploadStrings.StatusNotSignedIn;
         }
     }
 

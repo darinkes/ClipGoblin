@@ -500,16 +500,16 @@
                       <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4" IsVisible="{Binding IsActive}" />
                       <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap" />
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                        <Button Content="Open" FontSize="12" Padding="8,2" IsVisible="{Binding HasLink}"
+                        <Button Content="{x:Static res:UploadStrings.Open}" FontSize="12" Padding="8,2" IsVisible="{Binding HasLink}"
                                 Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).OpenLinkCommand}"
-                                CommandParameter="{Binding}" ToolTip.Tip="Watch it on YouTube" />
-                        <Button Content="Retry" FontSize="12" Padding="8,2" IsVisible="{Binding CanRetry}"
+                                CommandParameter="{Binding}" ToolTip.Tip="{x:Static res:UploadStrings.OpenTooltip}" />
+                        <Button Content="{x:Static res:CommonStrings.Retry}" FontSize="12" Padding="8,2" IsVisible="{Binding CanRetry}"
                                 Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).RetryCommand}"
                                 CommandParameter="{Binding}" />
-                        <Button Content="Cancel" FontSize="12" Padding="8,2" IsVisible="{Binding IsActive}"
+                        <Button Content="{x:Static res:CommonStrings.Cancel}" FontSize="12" Padding="8,2" IsVisible="{Binding IsActive}"
                                 Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).CancelCommand}"
                                 CommandParameter="{Binding}" />
-                        <Button Content="Remove" FontSize="12" Padding="8,2" IsVisible="{Binding CanRemove}"
+                        <Button Content="{x:Static res:CommonStrings.Remove}" FontSize="12" Padding="8,2" IsVisible="{Binding CanRemove}"
                                 Command="{Binding $parent[ItemsControl].((vm:UploadsViewModel)DataContext).RemoveCommand}"
                                 CommandParameter="{Binding}" />
                       </StackPanel>

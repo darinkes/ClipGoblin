@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ClipGoblin.App.ViewModels"
+        xmlns:res="using:ClipGoblin.App.Resources"
         xmlns:views="using:ClipGoblin.App.Views"
         x:Class="ClipGoblin.App.Views.UploadWindow"
         x:DataType="vm:UploadDialogViewModel"
-        Title="Upload to YouTube"
+        Title="{x:Static res:UploadStrings.WindowTitle}"
         Width="560"
         SizeToContent="Height"
         CanResize="False"
@@ -23,7 +24,7 @@
 
   <StackPanel Margin="20" Spacing="8">
     <StackPanel Spacing="2">
-      <TextBlock Text="Upload to YouTube" FontSize="18" FontWeight="Bold" />
+      <TextBlock Text="{x:Static res:UploadStrings.WindowTitle}" FontSize="18" FontWeight="Bold" />
       <TextBlock Classes="muted" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
     </StackPanel>
 
@@ -33,9 +34,9 @@
       <StackPanel Spacing="8">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <Button Content="Sign in to YouTube" Classes="accent" Command="{Binding Account.SignInCommand}"
+            <Button Content="{x:Static res:UploadStrings.SignInToYouTube}" Classes="accent" Command="{Binding Account.SignInCommand}"
                     IsVisible="{Binding !Account.IsSigningIn}" />
-            <Button Content="Cancel" Command="{Binding Account.SignInCancelCommand}" IsVisible="{Binding Account.IsSigningIn}" />
+            <Button Content="{x:Static res:CommonStrings.Cancel}" Command="{Binding Account.SignInCancelCommand}" IsVisible="{Binding Account.IsSigningIn}" />
           </StackPanel>
           <StackPanel Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="{Binding Account.StatusText}" TextWrapping="Wrap" />
@@ -49,18 +50,18 @@
 
     <DockPanel Margin="0,6,0,0">
       <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding TitleCounter}" VerticalAlignment="Bottom" />
-      <TextBlock Classes="label" Text="Title" Margin="0" />
+      <TextBlock Classes="label" Text="{x:Static res:UploadStrings.TitleLabel}" Margin="0" />
     </DockPanel>
     <TextBox Text="{Binding Title}" />
 
-    <TextBlock Classes="label" Text="Description" />
+    <TextBlock Classes="label" Text="{x:Static res:UploadStrings.DescriptionLabel}" />
     <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" MaxHeight="160"
-             PlaceholderText="Optional" />
+             PlaceholderText="{x:Static res:UploadStrings.DescriptionPlaceholder}" />
 
-    <TextBlock Classes="label" Text="Tags" />
-    <TextBox Text="{Binding TagsText}" PlaceholderText="Separate tags with commas" />
+    <TextBlock Classes="label" Text="{x:Static res:UploadStrings.TagsLabel}" />
+    <TextBox Text="{Binding TagsText}" PlaceholderText="{x:Static res:UploadStrings.TagsPlaceholder}" />
 
-    <TextBlock Classes="label" Text="Who can watch it" />
+    <TextBlock Classes="label" Text="{x:Static res:UploadStrings.PrivacyLabel}" />
     <ComboBox ItemsSource="{Binding PrivacyOptions}" SelectedItem="{Binding SelectedPrivacy}" HorizontalAlignment="Stretch">
       <ComboBox.ItemTemplate>
         <DataTemplate x:DataType="vm:PrivacyOption">
@@ -76,11 +77,11 @@
                IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
     <TextBlock Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0"
-               Text="The upload runs in the background; you can keep using ClipGoblin. Progress shows under Uploads in the library." />
+               Text="{x:Static res:UploadStrings.BackgroundHint}" />
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
-      <Button Content="Upload" Classes="accent" IsDefault="True" Command="{Binding ConfirmCommand}" />
-      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" />
+      <Button Content="{x:Static res:UploadStrings.Upload}" Classes="accent" IsDefault="True" Command="{Binding ConfirmCommand}" />
+      <Button Content="{x:Static res:CommonStrings.Cancel}" IsCancel="True" Click="OnCancelClick" />
     </StackPanel>
   </StackPanel>
 </Window>

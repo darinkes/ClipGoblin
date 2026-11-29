@@ -1,17 +1,18 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ClipGoblin.App.ViewModels"
+             xmlns:res="using:ClipGoblin.App.Resources"
              x:Class="ClipGoblin.App.Views.YouTubeTermsNote"
              x:DataType="vm:YouTubeAccountViewModel">
 
   <!-- YouTube's API rules: the app links YouTube's terms and its privacy policy where users sign in. -->
   <StackPanel Spacing="2">
     <TextBlock Classes="muted" TextWrapping="Wrap"
-               Text="Signing in means you agree to the YouTube Terms of Service. ClipGoblin's privacy policy explains what it does with your YouTube data." />
+               Text="{x:Static res:UploadStrings.TermsNote}" />
     <StackPanel Orientation="Horizontal" Spacing="16">
-      <Button Classes="link" Content="YouTube Terms of Service" FontSize="{StaticResource CaptionFontSize}"
+      <Button Classes="link" Content="{x:Static res:UploadStrings.TermsLink}" FontSize="{StaticResource CaptionFontSize}"
               Command="{Binding OpenTermsOfServiceCommand}" />
-      <Button Classes="link" Content="Privacy policy" FontSize="{StaticResource CaptionFontSize}"
+      <Button Classes="link" Content="{x:Static res:UploadStrings.PrivacyLink}" FontSize="{StaticResource CaptionFontSize}"
               Command="{Binding OpenPrivacyPolicyCommand}" />
     </StackPanel>
   </StackPanel>

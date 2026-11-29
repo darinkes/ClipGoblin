@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Auf YouTube hochladen</value>
+  </data>
+  <data name="SignInToYouTube" xml:space="preserve">
+    <value>Bei YouTube anmelden</value>
+  </data>
+  <data name="TitleLabel" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="DescriptionLabel" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="DescriptionPlaceholder" xml:space="preserve">
+    <value>Kann leer bleiben</value>
+  </data>
+  <data name="TagsLabel" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="TagsPlaceholder" xml:space="preserve">
+    <value>Tags mit Kommas trennen</value>
+  </data>
+  <data name="PrivacyLabel" xml:space="preserve">
+    <value>Sichtbarkeit</value>
+  </data>
+  <data name="BackgroundHint" xml:space="preserve">
+    <value>Der Upload läuft im Hintergrund, du kannst ClipGoblin weiter nutzen. Den Fortschritt siehst du in der Bibliothek unter Uploads.</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Hochladen</value>
+  </data>
+  <data name="Unlisted" xml:space="preserve">
+    <value>Nicht gelistet</value>
+  </data>
+  <data name="UnlistedHint" xml:space="preserve">
+    <value>Nur wer den Link hat, kann es sehen.</value>
+  </data>
+  <data name="Private" xml:space="preserve">
+    <value>Privat</value>
+  </data>
+  <data name="PrivateHint" xml:space="preserve">
+    <value>Nur du kannst es sehen.</value>
+  </data>
+  <data name="Public" xml:space="preserve">
+    <value>Öffentlich</value>
+  </data>
+  <data name="PublicHint" xml:space="preserve">
+    <value>Alle können es finden und ansehen.</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="SignInAgain" xml:space="preserve">
+    <value>Neu anmelden</value>
+  </data>
+  <data name="StatusSigningIn" xml:space="preserve">
+    <value>Schließ die Anmeldung im Browser ab…</value>
+  </data>
+  <data name="StatusNeedsReadAccess" xml:space="preserve">
+    <value>Angemeldet. Melde dich neu an und erlaube den Zugriff auf deinen Kanal, damit ClipGoblin sieht, welche Videos noch da sind.</value>
+  </data>
+  <data name="StatusSignedIn" xml:space="preserve">
+    <value>Bei YouTube angemeldet</value>
+  </data>
+  <data name="StatusNotSignedIn" xml:space="preserve">
+    <value>Nicht angemeldet</value>
+  </data>
+  <data name="TermsNote" xml:space="preserve">
+    <value>Mit der Anmeldung stimmst du den Nutzungsbedingungen von YouTube zu. Was ClipGoblin mit deinen YouTube-Daten macht, steht in der Datenschutzerklärung.</value>
+  </data>
+  <data name="TermsLink" xml:space="preserve">
+    <value>YouTube-Nutzungsbedingungen</value>
+  </data>
+  <data name="PrivacyLink" xml:space="preserve">
+    <value>Datenschutzerklärung</value>
+  </data>
+  <data name="Header" xml:space="preserve">
+    <value>Uploads</value>
+  </data>
+  <data name="HeaderRunningOne" xml:space="preserve">
+    <value>Uploads (1 läuft)</value>
+  </data>
+  <data name="HeaderRunningMany" xml:space="preserve">
+    <value>Uploads ({0} laufen)</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Öffnen</value>
+  </data>
+  <data name="OpenTooltip" xml:space="preserve">
+    <value>Auf YouTube ansehen</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Wartet…</value>
+  </data>
+  <data name="Uploaded" xml:space="preserve">
+    <value>Hochgeladen</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Abgebrochen</value>
+  </data>
+  <data name="UploadingPercent" xml:space="preserve">
+    <value>Wird hochgeladen… {0}</value>
+  </data>
+  <data name="UploadingPercentLeft" xml:space="preserve">
+    <value>Wird hochgeladen… {0}, noch {1}</value>
+  </data>
+  <data name="ErrorNotSignedIn" xml:space="preserve">
+    <value>Melde dich bei YouTube an und versuch es dann noch mal.</value>
+  </data>
+  <data name="ErrorQuota" xml:space="preserve">
+    <value>Das tägliche YouTube-Kontingent von ClipGoblin ist aufgebraucht. Versuch es morgen wieder.</value>
+  </data>
+  <data name="ErrorUploadLimit" xml:space="preserve">
+    <value>Dein Kanal hat das Upload-Limit von YouTube für heute erreicht.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Fehlgeschlagen: {0}</value>
+  </data>
+  <data name="WaitingOne" xml:space="preserve">
+    <value>1 Upload wartet</value>
+  </data>
+  <data name="WaitingMany" xml:space="preserve">
+    <value>{0} Uploads warten</value>
+  </data>
+  <data name="UploadingOne" xml:space="preserve">
+    <value>„{0}“ wird hochgeladen · {1}</value>
+  </data>
+  <data name="UploadingMany" xml:space="preserve">
+    <value>{0} Clips werden hochgeladen · {1}</value>
+  </data>
+</root>

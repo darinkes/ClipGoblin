@@ -1,4 +1,5 @@
 using System.Globalization;
+using ClipGoblin.App.Resources;
 using ClipGoblin.Core.Library;
 using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -38,9 +39,9 @@ public sealed partial class UploadDialogViewModel : ObservableObject
 
     public IReadOnlyList<PrivacyOption> PrivacyOptions { get; } =
     [
-        new(VideoPrivacy.Unlisted, "Unlisted", "Only people with the link can watch it."),
-        new(VideoPrivacy.Private, "Private", "Only you can watch it."),
-        new(VideoPrivacy.Public, "Public", "Everyone can find and watch it."),
+        new(VideoPrivacy.Unlisted, UploadStrings.Unlisted, UploadStrings.UnlistedHint),
+        new(VideoPrivacy.Private, UploadStrings.Private, UploadStrings.PrivateHint),
+        new(VideoPrivacy.Public, UploadStrings.Public, UploadStrings.PublicHint),
     ];
 
     [ObservableProperty]
