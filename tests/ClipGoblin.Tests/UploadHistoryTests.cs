@@ -158,19 +158,37 @@ public sealed class UploadHistoryTests : IDisposable
     }
 
     [Fact]
-    public void Fresh_upload_missing_from_the_channel_list_is_not_gone_yet()
+    public void Fresh_upload_not_listed_yet_comes_back_once_YouTube_lists_it()
     {
-        // Arrange: YouTube can take a while to list a new upload.
+        // Arrange: just uploaded; YouTube can take a moment to list a new upload.
         string clip = CreateFile("clip.mp4", sizeBytes: 100);
         UploadHistory history = CreateHistory();
         UploadJob job = _queue.Enqueue(clip, s_metadata);
         _queue.Update(job with { State = UploadState.Completed, VideoId = "abc123" });
 
-        // Act
+        // Act: one check before YouTube lists it, one after.
+        history.ApplyChannel([]);
+        UploadRecord? beforeListed = history.Find(clip, 100);
+        history.ApplyChannel([new ChannelVideo("abc123", "Clutch ace", DateTimeOffset.Now, FileName: null, FileSizeBytes: null)]);
+
+        // Assert: the channel decides, and the tag follows it both ways.
+        Assert.Null(beforeListed);
+        Assert.Equal("abc123", history.Find(clip, 100)?.VideoId);
+    }
+
+    [Fact]
+    public void Video_uploaded_elsewhere_and_deleted_soon_after_is_gone_at_once()
+    {
+        // Arrange: uploaded in YouTube Studio ten minutes ago; ClipGoblin found it in the channel list.
+        string clip = CreateFile("Fortnite 2026.11.29 - 10.00.00.01.DVR.mp4", sizeBytes: 100);
+        UploadHistory history = CreateHistory();
+        history.ApplyChannel([new ChannelVideo("web1", "Studio upload", DateTimeOffset.Now.AddMinutes(-10), Path.GetFileName(clip), 100)]);
+
+        // Act: deleted in YouTube Studio; the next check no longer lists it.
         history.ApplyChannel([]);
 
-        // Assert
-        Assert.NotNull(history.Find(clip, 100));
+        // Assert: no grace period, it was listed already.
+        Assert.Null(history.Find(clip, 100));
     }
 
     [Fact]

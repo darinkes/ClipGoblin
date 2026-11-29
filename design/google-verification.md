@@ -125,10 +125,8 @@ address bar, matching the client being verified.
   click close; it never takes the focus).
 - The maintainer's real channel is fine: until the audit, every upload is
   private anyway, and only the demo's own videos are uploaded and deleted.
-- At least one hour before recording, upload one demo recording in
-  YouTube Studio (private, from the demo library folder so name and size
-  match); shot 10 deletes it. ClipGoblin doesn't count an upload as gone
-  within its first hour, because YouTube can take a while to list it.
+- No upload ahead of time is needed: shot 10 deletes the video uploaded
+  in YouTube Studio in shot 9.
 - Right before recording: remove ClipGoblin at
   myaccount.google.com/permissions (so the consent screen shows both
   scopes; the normal ClipGoblin loses its sign-in), turn on Windows
@@ -139,20 +137,20 @@ address bar, matching the client being verified.
 
 ### Lessons from the first attempt (29 November 2026)
 
-Two shots failed; the causes are not known yet. Next time
-`CLIPGOBLIN_LOG` is on (start-demo.ps1 sets it) and shows what the
-channel check gets from YouTube and why each recording keeps or loses
-its tag. Read it before changing anything.
+`CLIPGOBLIN_LOG` (start-demo.ps1 sets it) shows what the channel check
+gets from YouTube and why each recording keeps or loses its tag. Read it
+before changing anything when a shot doesn't behave.
 
-- Shot 10: the preparation clip, uploaded in YouTube Studio about an
-  hour earlier and deleted there with "Delete forever" (the watch page
-  then said "removed by the uploader"), kept its "On YouTube" tag after
-  "Check now". Unknown: whether YouTube still listed the video, whether
-  the check ran, or whether the one-hour grace period held it back
-  (ClipGoblin takes the upload time from YouTube's publish date).
+- Shot 10: the deleted preparation clip kept its "On YouTube" tag. The
+  log showed the cause: ClipGoblin gave every upload an hour before
+  counting it as gone, and the clip was less than an hour old. That grace
+  period is removed: a video YouTube no longer lists loses its tag at the
+  next check. Also seen in the log: for about 20 seconds after deleting,
+  YouTube still lists the video as "Deleted video", so wait a moment
+  before "Check now".
 - Shot 9: the Battlefield V recording uploaded in YouTube Studio was not
-  recognised by "Check now". Unknown: whether YouTube had the file name
-  yet, or whether the check ran.
+  recognised by "Check now". Not yet explained; the log will show whether
+  YouTube had the file name yet.
 - Settings went on saying "Signed in" after Google had ended the
   sign-in (access removed on Google's page before recording); fixed in
   0222c2b. "Sign out" then seemed to do nothing; not yet explained.
@@ -171,7 +169,7 @@ its tag. Read it before changing anything.
 | 7 | The browser tab says "Signed in to YouTube"; back in the app: "Signed in to YouTube", the CHANNEL section with "Channel checked at …: N videos" | "Back in the app, ClipGoblin is signed in and has read the list of videos on the channel." |
 | 8 | **youtube.upload:** in the library, right-click a recording > Upload to YouTube. Enter a title, a description and a tag, choose **Private**, click **Upload**. Show the progress under Uploads until it is done, click the link: the video with the same title opens on YouTube | "youtube.upload is used for one thing: uploading the clip the user picked, with the details the user entered." |
 | 9 | **youtube.readonly, uploads made elsewhere:** in YouTube Studio, upload one of the demo recordings (from the demo library folder, so name and size match); pause until it is processed. Back in ClipGoblin, Settings > YouTube > **Check now**; the status shows one video more. In the library, filter by the "On YouTube" tag: that recording now has it | "youtube.readonly lets ClipGoblin see the videos on the user's channel. A recording uploaded in YouTube Studio is recognised by its original file name and size." |
-| 10 | **youtube.readonly, deleted videos:** in YouTube Studio, delete the video uploaded during preparation. In ClipGoblin, **Check now**; that recording loses the "On YouTube" tag | "When the user deletes a video on YouTube, ClipGoblin no longer marks the recording as uploaded. ClipGoblin only reads; it never changes anything on the channel." |
+| 10 | **youtube.readonly, deleted videos:** in YouTube Studio, delete the video uploaded in shot 9 and wait a few seconds. In ClipGoblin, **Check now**; that recording loses the "On YouTube" tag | "When the user deletes a video on YouTube, ClipGoblin no longer marks the recording as uploaded. ClipGoblin only reads; it never changes anything on the channel." |
 | 11 | Settings > YouTube > **Sign out**: "Not signed in". Open myaccount.google.com/permissions (security.google.com/settings/security/permissions): ClipGoblin is no longer listed | "Signing out deletes the sign-in from the PC and revokes ClipGoblin's access at Google. Users can also remove the access on this page." |
 | 12 | The library after sign-out: no "On YouTube" tags, the finished upload is gone from the Uploads list | "Signing out also deletes everything ClipGoblin got from YouTube." |
 

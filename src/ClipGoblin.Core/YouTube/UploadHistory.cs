@@ -154,10 +154,8 @@ public sealed class UploadHistory
             {
                 UploadRecord record = _records[index];
                 bool isOnChannel = onChannel.Contains(record.VideoId);
-                bool isJustUploaded = IsJustUploaded(record);
-                bool isGone = !isOnChannel && !isJustUploaded;
-                DiagnosticLog.Write(
-                    $"  History {record.VideoId} \"{record.Title}\": on channel {isOnChannel}, uploaded within the hour {isJustUploaded}, gone {isGone}");
+                bool isGone = !isOnChannel;
+                DiagnosticLog.Write($"  History {record.VideoId} \"{record.Title}\": on channel {isOnChannel}");
                 if (record.IsGone != isGone)
                 {
                     _records[index] = record with { IsGone = isGone };
@@ -244,14 +242,6 @@ public sealed class UploadHistory
         {
             Remember(new UploadRecord(file.FullName, file.Length, job.VideoId, job.Metadata.Title, uploadedAt));
         }
-    }
-
-    /// <summary>
-    /// A fresh upload can take a while to appear in the channel's list; until then it isn't counted as gone.
-    /// </summary>
-    private bool IsJustUploaded(UploadRecord record)
-    {
-        return _timeProvider.GetUtcNow() - record.UploadedAt < TimeSpan.FromHours(1);
     }
 
     private static UploadRecord Latest(UploadRecord? current, UploadRecord candidate)
