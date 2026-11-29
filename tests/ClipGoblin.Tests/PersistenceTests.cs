@@ -1,5 +1,6 @@
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
+using ClipGoblin.Core.YouTube;
 using Microsoft.Data.Sqlite;
 
 namespace ClipGoblin.Tests;
@@ -30,6 +31,34 @@ public sealed class PersistenceTests : IDisposable
         {
             Assert.Equal(s_info, database.TryGetMediaInfo(CreateRecording(@"C:\v\a.mp4")));
         }
+    }
+
+    [Fact]
+    public void Database_from_before_the_upload_history_gets_it_and_keeps_its_cache()
+    {
+        // Arrange: a version 1 database, as written by ClipGoblin before the upload history.
+        string databasePath = Path.Combine(_directory, "v1.db");
+        using (var database = new LibraryDatabase(databasePath))
+        {
+            database.SaveMediaInfo(CreateRecording(@"C:\v\a.mp4"), s_info);
+        }
+
+        using (var connection = new SqliteConnection($"Data Source={databasePath};Pooling=False"))
+        {
+            connection.Open();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "DROP TABLE uploads; PRAGMA user_version = 1;";
+            command.ExecuteNonQuery();
+        }
+
+        // Act
+        using var upgraded = new LibraryDatabase(databasePath);
+        bool added = upgraded.AddUpload(new UploadRecord(@"C:\v\a.mp4", 100, "abc123", "Clutch ace", DateTimeOffset.UnixEpoch));
+
+        // Assert
+        Assert.True(added);
+        Assert.Equal("abc123", Assert.Single(upgraded.GetUploads()).VideoId);
+        Assert.Equal(s_info, upgraded.TryGetMediaInfo(CreateRecording(@"C:\v\a.mp4")));
     }
 
     [Fact]
