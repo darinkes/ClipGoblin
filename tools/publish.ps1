@@ -23,7 +23,9 @@ if ($IsWindows -or $env:OS -eq 'Windows_NT') {
 }
 
 $out = Join-Path $root "publish/$Runtime"
-$versionArgument = if ($Version) { @("-p:Version=$Version") } else { @() }
+# Typed as an array: an if-expression unrolls a one-element array into a plain string, and
+# splatting a string passes it to dotnet one character at a time.
+[string[]]$versionArgument = if ($Version) { "-p:Version=$Version" } else { @() }
 dotnet publish (Join-Path $root 'src/ClipGoblin.App') -c $Configuration -r $Runtime -o $out -p:DebugType=none -nologo @versionArgument
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 Get-ChildItem $out -Filter *.pdb | Remove-Item
