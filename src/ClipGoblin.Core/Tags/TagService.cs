@@ -3,17 +3,25 @@ using ClipGoblin.Core.Library;
 namespace ClipGoblin.Core.Tags;
 
 /// <summary>
-/// The tags of the library: which tags exist (with the colours the user chose) and which tags each recording
-/// has. Built-in tags are set automatically from what is known about a recording; the user can add or remove
-/// any tag on a single recording, and that change wins over the automatic one. Built-in tags can be
-/// recoloured but never deleted. Tags the user creates will be added to <see cref="All"/> later.
+/// The tags of the library: which tags exist and which tags each recording has. Built-in tags are set
+/// automatically from what is known about a recording and can be recoloured but never renamed or deleted.
+/// The user can make tags of their own and rename, recolour or delete them. Any tag can be added to or
+/// removed from a single recording, and that change wins over the automatic one.
 /// Thread-safe; changes are saved right away.
 /// </summary>
 public sealed class TagService
 {
+    /// <summary>The colours new tags get in turn, so a few new tags don't all look the same.</summary>
+    private static readonly TagColor[] s_newTagColors =
+        [TagColor.Purple, TagColor.Blue, TagColor.Gold, TagColor.Green, TagColor.Grey, TagColor.Red];
+
     private readonly LibraryDatabase _database;
     private readonly Lock _lock = new();
-    private readonly Dictionary<string, TagColor> _colors = [];
+
+    /// <summary>Colours the user chose for built-in tags.</summary>
+    private readonly Dictionary<string, TagColor> _builtInColors = [];
+
+    private readonly List<Tag> _userTags = [];
 
     /// <summary>Per normalized path: the tags added (true) or removed (false) by the user.</summary>
     private readonly Dictionary<string, Dictionary<string, bool>> _changes = [];
@@ -25,8 +33,14 @@ public sealed class TagService
         {
             if (Enum.TryParse(colorName, out TagColor color))
             {
-                _colors[tagId] = color;
+                _builtInColors[tagId] = color;
             }
+        }
+
+        foreach ((string id, string name, string colorName) in database.GetUserTags())
+        {
+            TagColor color = Enum.TryParse(colorName, out TagColor parsed) ? parsed : TagColor.Grey;
+            _userTags.Add(new Tag(id, name, color, IsBuiltIn: false));
         }
 
         foreach ((string path, string tagId, bool assigned) in database.GetTagChanges())
@@ -35,17 +49,17 @@ public sealed class TagService
         }
     }
 
-    /// <summary>Raised after a tag's colour or a recording's tags changed, on the thread that changed them.</summary>
+    /// <summary>Raised after tags or a recording's tags changed, on the thread that changed them.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Every tag in display order, with the colours the user chose.</summary>
+    /// <summary>Every tag in display order: the built-in ones first, then the user's alphabetically.</summary>
     public IReadOnlyList<Tag> All
     {
         get
         {
             lock (_lock)
             {
-                return [.. BuiltInTags.All.Select(WithChosenColor)];
+                return AllUnlocked();
             }
         }
     }
@@ -59,19 +73,94 @@ public sealed class TagService
         {
             Dictionary<string, bool>? changes = _changes.GetValueOrDefault(path);
             List<Tag> tags = [];
-            foreach (Tag tag in BuiltInTags.All)
+            foreach (Tag tag in AllUnlocked())
             {
                 bool hasTag = changes is not null && changes.TryGetValue(tag.Id, out bool assigned)
                     ? assigned
                     : automatic.Contains(tag.Id);
                 if (hasTag)
                 {
-                    tags.Add(WithChosenColor(tag));
+                    tags.Add(tag);
                 }
             }
 
             return tags;
         }
+    }
+
+    /// <summary>
+    /// Makes a tag of the user's. A name that already exists, also as a built-in tag, returns that tag instead
+    /// of a second one with the same name.
+    /// </summary>
+    public Tag CreateTag(string name)
+    {
+        string trimmed = name.Trim();
+        if (trimmed.Length == 0)
+        {
+            throw new ArgumentException("A tag needs a name.", nameof(name));
+        }
+
+        Tag tag;
+        lock (_lock)
+        {
+            Tag? existing = AllUnlocked().FirstOrDefault(other => NamesEqual(other.Name, trimmed));
+            if (existing is not null)
+            {
+                return existing;
+            }
+
+            TagColor color = s_newTagColors[_userTags.Count % s_newTagColors.Length];
+            tag = new Tag($"user:{Guid.NewGuid():N}", trimmed, color, IsBuiltIn: false);
+            _userTags.Add(tag);
+        }
+
+        _database.SaveUserTag(tag.Id, tag.Name, tag.Color.ToString());
+        Changed?.Invoke(this, EventArgs.Empty);
+        return tag;
+    }
+
+    /// <summary>Renames a tag of the user's; built-in tags keep their names. False when the name is empty or taken.</summary>
+    public bool RenameTag(Tag tag, string newName)
+    {
+        string trimmed = newName.Trim();
+        Tag renamed;
+        lock (_lock)
+        {
+            int index = _userTags.FindIndex(userTag => userTag.Id == tag.Id);
+            bool isTaken = AllUnlocked().Any(other => other.Id != tag.Id && NamesEqual(other.Name, trimmed));
+            if (index < 0 || trimmed.Length == 0 || isTaken)
+            {
+                return false;
+            }
+
+            renamed = _userTags[index] with { Name = trimmed };
+            _userTags[index] = renamed;
+        }
+
+        _database.SaveUserTag(renamed.Id, renamed.Name, renamed.Color.ToString());
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>Deletes a tag of the user's and takes it off every recording; built-in tags can't be deleted.</summary>
+    public bool DeleteTag(Tag tag)
+    {
+        lock (_lock)
+        {
+            if (_userTags.RemoveAll(userTag => userTag.Id == tag.Id) == 0)
+            {
+                return false;
+            }
+
+            foreach (Dictionary<string, bool> changes in _changes.Values)
+            {
+                changes.Remove(tag.Id);
+            }
+        }
+
+        _database.DeleteUserTag(tag.Id);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>Adds or removes a tag on one recording. Matching the automatic choice again forgets the change.</summary>
@@ -96,15 +185,33 @@ public sealed class TagService
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Gives a tag another colour; built-in tags too.</summary>
+    /// <summary>Gives a tag another colour, built-in or not.</summary>
     public void SetColor(Tag tag, TagColor color)
     {
+        Tag? userTag = null;
         lock (_lock)
         {
-            _colors[tag.Id] = color;
+            int index = _userTags.FindIndex(other => other.Id == tag.Id);
+            if (index >= 0)
+            {
+                userTag = _userTags[index] with { Color = color };
+                _userTags[index] = userTag;
+            }
+            else
+            {
+                _builtInColors[tag.Id] = color;
+            }
         }
 
-        _database.SetTagColor(tag.Id, color.ToString());
+        if (userTag is not null)
+        {
+            _database.SaveUserTag(userTag.Id, userTag.Name, color.ToString());
+        }
+        else
+        {
+            _database.SetTagColor(tag.Id, color.ToString());
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -135,9 +242,17 @@ public sealed class TagService
         _database.MoveTagChanges(path, newPath: null);
     }
 
+    /// <summary>Call with the lock held.</summary>
+    private List<Tag> AllUnlocked()
+    {
+        List<Tag> tags = [.. BuiltInTags.All.Select(WithChosenColor)];
+        tags.AddRange(_userTags.OrderBy(tag => tag.Name, StringComparer.CurrentCultureIgnoreCase));
+        return tags;
+    }
+
     private Tag WithChosenColor(Tag tag)
     {
-        return _colors.TryGetValue(tag.Id, out TagColor color) ? tag with { Color = color } : tag;
+        return _builtInColors.TryGetValue(tag.Id, out TagColor color) ? tag with { Color = color } : tag;
     }
 
     private Dictionary<string, bool> ChangesFor(string normalizedPath)
@@ -149,5 +264,10 @@ public sealed class TagService
         }
 
         return changes;
+    }
+
+    private static bool NamesEqual(string first, string second)
+    {
+        return string.Equals(first, second, StringComparison.CurrentCultureIgnoreCase);
     }
 }

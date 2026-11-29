@@ -4,13 +4,13 @@ using Microsoft.Data.Sqlite;
 namespace ClipGoblin.Core.Library;
 
 /// <summary>
-/// Local SQLite store: cached probe results, the upload history and tag changes.
+/// Local SQLite store: cached probe results, the upload history, user tags and tag changes.
 /// A cached entry is only valid while the file's size and modification time are unchanged.
 /// Thread-safe: all access goes through one connection guarded by a lock.
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _lock = new();
@@ -214,6 +214,54 @@ public sealed class LibraryDatabase : IDisposable
         }
     }
 
+    /// <summary>The tags the user made: ID, name and colour.</summary>
+    public IReadOnlyList<(string Id, string Name, string Color)> GetUserTags()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT id, name, color FROM user_tags";
+
+            List<(string, string, string)> tags = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                tags.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+            }
+
+            return tags;
+        }
+    }
+
+    /// <summary>Adds a tag of the user's, or saves its new name or colour.</summary>
+    public void SaveUserTag(string id, string name, string color)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "INSERT OR REPLACE INTO user_tags (id, name, color) VALUES ($id, $name, $color)";
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$color", color);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Deletes a tag of the user's and takes it off every recording.</summary>
+    public void DeleteUserTag(string id)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                DELETE FROM user_tags WHERE id = $id;
+                DELETE FROM recording_tags WHERE tag_id = $id;
+                """;
+            command.Parameters.AddWithValue("$id", id);
+            command.ExecuteNonQuery();
+        }
+    }
+
     /// <summary>Every per-file tag change: the file's normalized path, the tag and whether it was added or removed.</summary>
     public IReadOnlyList<(string Path, string TagId, bool Assigned)> GetTagChanges()
     {
@@ -330,6 +378,18 @@ public sealed class LibraryDatabase : IDisposable
         {
             // Uploads deleted on YouTube stay known, so the upload list can't bring them back at the next start.
             Execute("ALTER TABLE uploads ADD COLUMN gone INTEGER NOT NULL DEFAULT 0;");
+        }
+
+        if (version < 5)
+        {
+            // Tags the user made; their colour lives here too, built-in colours stay in tag_colors.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS user_tags (
+                    id    TEXT PRIMARY KEY,
+                    name  TEXT NOT NULL,
+                    color TEXT NOT NULL
+                );
+                """);
         }
 
         Execute($"PRAGMA user_version = {SchemaVersion};");

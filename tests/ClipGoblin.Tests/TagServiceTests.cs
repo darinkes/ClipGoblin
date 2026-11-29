@@ -111,6 +111,90 @@ public sealed class TagServiceTests : IDisposable
         Assert.Empty(CreateService(databasePath).TagsFor(renamed, isOnYouTube: false));
     }
 
+    [Fact]
+    public void User_tag_can_be_made_put_on_a_recording_and_kept()
+    {
+        // Arrange
+        string databasePath = Path.Combine(_directory, "library.db");
+        TagService tags = CreateService(databasePath);
+        Recording recording = CreateRecording(@"C:\v\a.mp4", RecordingKind.InstantReplay);
+
+        // Act
+        Tag funny = tags.CreateTag("  Funny  ");
+        tags.SetTag(recording, isOnYouTube: false, funny, assigned: true);
+        TagService reopened = CreateService(databasePath);
+
+        // Assert
+        Assert.Equal("Funny", funny.Name);
+        Assert.False(funny.IsBuiltIn);
+        Assert.Equal(["Replay", "Funny"], reopened.TagsFor(recording, isOnYouTube: false).Select(tag => tag.Name));
+        Assert.Equal(BuiltInTags.All.Count + 1, reopened.All.Count);
+    }
+
+    [Fact]
+    public void Same_name_twice_gives_the_existing_tag()
+    {
+        // Arrange
+        TagService tags = CreateService();
+        Tag first = tags.CreateTag("Funny");
+
+        // Act
+        Tag again = tags.CreateTag("funny");
+        Tag builtIn = tags.CreateTag("highlight");
+
+        // Assert
+        Assert.Equal(first.Id, again.Id);
+        Assert.Equal(BuiltInTags.Highlight.Id, builtIn.Id);
+        Assert.Equal(BuiltInTags.All.Count + 1, tags.All.Count);
+    }
+
+    [Fact]
+    public void User_tags_can_be_renamed_and_deleted_but_built_in_ones_not()
+    {
+        // Arrange
+        string databasePath = Path.Combine(_directory, "library.db");
+        TagService tags = CreateService(databasePath);
+        Recording recording = CreateRecording(@"C:\v\a.mp4", RecordingKind.Recording);
+        Tag funny = tags.CreateTag("Funny");
+        Tag fail = tags.CreateTag("Fail");
+        tags.SetTag(recording, isOnYouTube: false, fail, assigned: true);
+
+        // Act
+        bool renamed = tags.RenameTag(funny, "Clutch");
+        bool renamedToTaken = tags.RenameTag(funny, "Fail");
+        bool renamedBuiltIn = tags.RenameTag(BuiltInTags.Replay, "Replays");
+        bool deleted = tags.DeleteTag(fail);
+        bool deletedBuiltIn = tags.DeleteTag(BuiltInTags.Replay);
+        TagService reopened = CreateService(databasePath);
+
+        // Assert
+        Assert.True(renamed);
+        Assert.False(renamedToTaken);
+        Assert.False(renamedBuiltIn);
+        Assert.True(deleted);
+        Assert.False(deletedBuiltIn);
+        Assert.Equal(["Replay", "Highlight", "Clip", "On YouTube", "Clutch"], reopened.All.Select(tag => tag.Name));
+        Assert.Empty(reopened.TagsFor(recording, isOnYouTube: false));
+    }
+
+    [Fact]
+    public void New_tags_get_different_colours_and_can_be_recoloured()
+    {
+        // Arrange
+        string databasePath = Path.Combine(_directory, "library.db");
+        TagService tags = CreateService(databasePath);
+
+        // Act
+        Tag first = tags.CreateTag("One");
+        Tag second = tags.CreateTag("Two");
+        tags.SetColor(second, TagColor.Red);
+        TagService reopened = CreateService(databasePath);
+
+        // Assert
+        Assert.NotEqual(first.Color, second.Color);
+        Assert.Equal(TagColor.Red, reopened.All.Single(tag => tag.Id == second.Id).Color);
+    }
+
     private TagService CreateService(string? databasePath = null)
     {
         var database = new LibraryDatabase(databasePath ?? Path.Combine(_directory, "library.db"));
