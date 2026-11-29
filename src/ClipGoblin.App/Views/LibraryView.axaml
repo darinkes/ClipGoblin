@@ -570,10 +570,10 @@
           <Button Classes="accent" Command="{Binding DownloadAndRestartCommand}">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="ArrowDownload" />
-              <TextBlock Text="Download and restart" />
+              <TextBlock Text="{x:Static res:UpdateStrings.DownloadAndRestart}" />
             </StackPanel>
           </Button>
-          <Button Classes="subtle" Content="Later" Command="{Binding LaterCommand}" />
+          <Button Classes="subtle" Content="{x:Static res:UpdateStrings.Later}" Command="{Binding LaterCommand}" />
         </StackPanel>
         <StackPanel Classes="iconText">
           <ic:SymbolIcon Symbol="Gift" Foreground="{StaticResource TreasureGoldBrush}" />

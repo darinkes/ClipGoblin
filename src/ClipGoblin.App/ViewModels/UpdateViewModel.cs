@@ -1,3 +1,4 @@
+using ClipGoblin.App.Resources;
 using ClipGoblin.Core;
 using ClipGoblin.Core.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -52,7 +53,7 @@ public sealed partial class UpdateViewModel : ObservableObject
 
     /// <summary>Warns before restarting that a running upload pauses; null when there is nothing to warn about.</summary>
     public string? RestartHint => _uploads?.IsUploading == true
-        ? "An upload is running. It will continue after the restart."
+        ? UpdateStrings.RestartHint
         : null;
 
     /// <summary>False for the portable zip and development builds; they get a link to the releases page instead.</summary>
@@ -84,7 +85,7 @@ public sealed partial class UpdateViewModel : ObservableObject
 
     public bool IsUpdateAvailable => Available is not null;
 
-    public string AvailableText => Available is null ? "" : $"ClipGoblin {Available.Version} is available.";
+    public string AvailableText => Available is null ? "" : Texts.Format(UpdateStrings.Available, Available.Version);
 
     /// <summary>Download progress from 0 to 1.</summary>
     [ObservableProperty]
@@ -110,15 +111,15 @@ public sealed partial class UpdateViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckNowAsync()
     {
-        StatusText = "Checking for updates…";
+        StatusText = UpdateStrings.Checking;
         try
         {
             Available = await _updates.CheckNowAsync(CancellationToken.None);
-            StatusText = Available is null ? "You have the latest version." : null;
+            StatusText = Available is null ? UpdateStrings.UpToDate : null;
         }
         catch (UpdateException e)
         {
-            StatusText = $"Couldn't check for updates: {e.Message}";
+            StatusText = Texts.Format(UpdateStrings.CheckFailed, e.Message);
         }
     }
 
@@ -139,7 +140,7 @@ public sealed partial class UpdateViewModel : ObservableObject
         }
         catch (UpdateException e)
         {
-            StatusText = $"The download failed: {e.Message}";
+            StatusText = Texts.Format(UpdateStrings.DownloadFailed, e.Message);
             return;
         }
 
@@ -150,7 +151,7 @@ public sealed partial class UpdateViewModel : ObservableObject
         }
         catch (UpdateException e)
         {
-            StatusText = $"The update couldn't be installed: {e.Message}";
+            StatusText = Texts.Format(UpdateStrings.InstallFailed, e.Message);
             return;
         }
 
