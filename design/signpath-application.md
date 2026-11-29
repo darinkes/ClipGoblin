@@ -24,15 +24,15 @@ match them to the actual fields.
 | No proprietary components | ✅ The YouTube OAuth client ID baked into release builds is configuration, not code |
 | Actively maintained | ✅ Daily commits since 28 November 2026 |
 | Already released in the form to be signed | ✅ 0.1.0 (pre-release, 29 November 2026) has Setup.exe and the portable zip |
-| Functionality described on the download page | ✅ Website and README. ⚠️ The GitHub release notes are empty so far; give them a short description and the code signing policy link |
+| Functionality described on the download page | ✅ Website, README and the 0.1.0 release notes. Add the code signing policy link to the notes of the first signed release |
 | Sign only own projects and binaries | ✅ for ClipGoblin.exe and its resources. ⚠️ Setup.exe, see "Open questions" |
 | No hacking tools | ✅ |
-| Privacy: data sent to systems the user didn't choose is described, shown during installation, and can be disabled at installation | ⚠️ The update check, see "Open questions" |
+| Privacy: data sent to systems the user didn't choose is described, shown during installation, and can be disabled at installation | ✅ with a note: the update check is announced on first start and runs only after the user answered (OK / Turn off); see "Open questions" |
 | Announce system changes | ✅ Per-user install into `%LOCALAPPDATA%\ClipGoblin.App`, Start menu and desktop shortcuts, no admin rights, no services, no autostart |
 | Uninstallation | ✅ Windows "Installed apps" entry; uninstall removes the program and keeps the user's data folder |
 | MFA on GitHub and SignPath for every team member | ❌ for the maintainer to confirm, see checklist |
 | Code signing policy on the home page, with the SignPath statement, roles and privacy link | ✅ `docs/code-signing.html`, linked from the home page, every footer and the README |
-| File metadata restricted: product name = project name, same product version in each build | ⚠️ Product name is "ClipGoblin" everywhere. The product version of ClipGoblin.exe is "0.1.0+<commit>"; set `IncludeSourceRevisionInInformationalVersion` to `false` so it is plain "0.1.0" |
+| File metadata restricted: product name = project name, same product version in each build | ✅ Product name "ClipGoblin", product version exactly the release version (`IncludeSourceRevisionInInformationalVersion` is `false` since 4ca1805) |
 | Built from source in a verifiable way | ✅ `release.yml` on GitHub-hosted runners, from the tag |
 | Every release approved by hand | ✅ Manual approval in the signing policy |
 | Help with investigating complaints | ✅ |
@@ -54,12 +54,11 @@ match them to the actual fields.
      GitHub releases at startup; nothing about the user is sent beyond what
      any download involves (IP address);
    - on first start, a notice in the library explains the check, with a
-     button to open the setting; Settings > General turns it off;
+     OK and Turn off buttons, and the first check only runs after the user
+     answered (consent first); Settings > General changes it later;
    - the portable version never checks.
 
-   Ask whether this is enough. If not, the simplest fix is to make the
-   first check wait until the user has seen the notice (consent first),
-   and to say so in the installer's description.
+   Ask whether this is enough, since Setup.exe itself has no pages.
 
 ## Answers for the form
 
