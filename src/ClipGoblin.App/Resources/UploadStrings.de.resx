@@ -141,4 +141,7 @@
   <data name="UploadingMany" xml:space="preserve">
     <value>{0} Clips werden hochgeladen · {1}</value>
   </data>
+  <data name="PlayerPillTooltip" xml:space="preserve">
+    <value>Uploads laufen im Hintergrund weiter. Die Liste findest du in der Bibliothek.</value>
+  </data>
 </root>

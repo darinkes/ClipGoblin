@@ -152,4 +152,7 @@
     <value>Uploading {0} clips · {1}</value>
     <comment>{0} is a number above 1, {1} a percentage.</comment>
   </data>
+  <data name="PlayerPillTooltip" xml:space="preserve">
+    <value>Uploads continue in the background. The list is in the library.</value>
+  </data>
 </root>

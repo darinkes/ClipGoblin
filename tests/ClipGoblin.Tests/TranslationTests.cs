@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Resources;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 namespace ClipGoblin.Tests;
@@ -103,6 +104,37 @@ public sealed partial class TranslationTests
         Assert.Empty(untranslated);
     }
 
+    [Fact]
+    public void Views_take_their_texts_from_the_resources()
+    {
+        // Arrange
+        string views = Path.Combine(RepositoryRoot(), "src", "ClipGoblin.App", "Views");
+
+        // Act: a text attribute with a real word in it, not a binding or x:Static. Key letters ("I / O") are fine.
+        string[] literals =
+        [
+            .. Directory.EnumerateFiles(views, "*.axaml")
+                .SelectMany(file => LiteralText().Matches(File.ReadAllText(file))
+                    .Where(match => !s_untranslatedOnPurpose.Contains(match.Groups["text"].Value))
+                    .Select(match => $"{Path.GetFileName(file)}: {match.Value}")),
+        ];
+
+        // Assert
+        Assert.Empty(literals);
+    }
+
+    /// <summary>Texts in views that are the same in every language.</summary>
+    private static readonly HashSet<string> s_untranslatedOnPurpose = new(StringComparer.Ordinal)
+    {
+        "ClipGoblin",
+        "Esc",
+    };
+
+    private static string RepositoryRoot([CallerFilePath] string thisFile = "")
+    {
+        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", ".."));
+    }
+
     private static IEnumerable<Type> FindResourceClasses()
     {
         // Found through ordinary types: dotnet format can't see the generated text classes from this project.
@@ -146,6 +178,9 @@ public sealed partial class TranslationTests
 
     [GeneratedRegex(@"\{(\d+)[^}]*\}")]
     private static partial Regex PlaceholderPattern();
+
+    [GeneratedRegex("""\b(Text|Header|Content|ToolTip\.Tip|PlaceholderText|Title|AutomationProperties\.Name|FallbackValue)=["'](?<text>(?!\{)[^"']*[A-Za-z]{3,}[^"']*)["']""")]
+    private static partial Regex LiteralText();
 
     [GeneratedRegex(@"\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b")]
     private static partial Regex FormalAddress();
