@@ -62,20 +62,22 @@ Priority: **P1** fix in this round (blocks or confuses a journey),
 
 ## Visual pass ("playful goblin")
 
-One purple surface scale, goblin green as the only accent, gold and
-blue only for the highlight and clip badges. Buttons follow one
-hierarchy: filled green for the main action, subtle for secondary ones,
-red for destructive ones and filled red to confirm a delete.
+One surface scale (near-black with a purple tint since round 2), goblin
+green as the only accent, gold and blue only for the highlight and clip
+badges. Buttons follow one hierarchy: filled green for the main action,
+subtle for secondary ones, red for destructive ones and filled red to
+confirm a delete.
 
-Contrast (WCAG 2.1, AA needs 4.5 for normal text):
+Contrast (WCAG 2.1, AA needs 4.5 for normal text), for the round 2
+colours:
 
 | Pair | Ratio |
 |------|-------|
-| Text on window | 16.3 |
-| Muted text on card / hover / selected item | 6.3 / 5.4 / 4.8 |
-| Danger text on panel / on danger hover | 7.1 / 5.5 |
-| Dark text on green / red buttons | 11.8 / 7.4 |
-| Gold / blue / green badge text | 12.8 / 9.6 / 11.3 |
+| Text on window | 16.9 |
+| Muted text on panel / card / hover / selected item | 7.1 / 6.6 / 5.9 / 5.1 |
+| Danger text on panel / on danger hover | 7.3 / 5.5 |
+| Dark text on green / red buttons | 12.3 / 7.7 |
+| Dark text on gold / blue / green badges | 14.0 / 10.5 / 12.3 |
 
 Keyboard focus is visible everywhere it was checked: a white frame on
 list items and buttons, the green border on text boxes.
@@ -90,3 +92,31 @@ stretching the cards.
 Still open: watching a few real gamers walk through the journeys while
 thinking aloud. The review above is a heuristic one and can't replace
 that.
+
+## Round 2 (maintainer feedback, 29 Nov 2026)
+
+The first real use brought four findings: the icon is hard to read,
+the player's controls sit on different heights, a recording should
+play all its audio tracks by default, and the "1x" button does nothing.
+Research on current launcher and dark-mode design (layered dark
+surfaces instead of shadows, content first, restrained motion) set
+the direction for a wider rework:
+
+- R1 Player: one bar row with a shared 36 px height; clip tools between
+  playback and sound; a speed list instead of the reset-only "1x"
+  button; "All tracks" first and on by default. Narrow windows move the
+  clip tools to a second row instead of cutting off Export.
+- R2 Library: page header with title and size, search with icon and
+  clear button, settings (folder, YouTube, updates) in a panel instead
+  of the crowded sidebar bottom, a floating action bar that appears
+  only for a selection, cards that lift on hover and glow when
+  selected, filled badges.
+- R3 Theme: near-black surfaces, 8 px control corners, section labels
+  in spaced capitals.
+- R4 Icon: a simpler, bolder icon that reads at 16 px (done separately).
+
+A full walk through every function on a test copy of the library
+found no broken feature beyond the speed button: search, game filter,
+sort, multi-select, rename, delete dialog, context menu, upload dialog,
+folder picker, every player shortcut, speed, audio tracks, marks,
+export (also in the AOT build), help, full screen and previous/next.
