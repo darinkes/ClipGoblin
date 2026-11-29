@@ -17,6 +17,7 @@ public sealed partial class TranslationTests
     /// <summary>Texts that are the same in both languages on purpose: names and terms German gamers use as they are.</summary>
     private static readonly HashSet<string> s_sameInGerman = new(StringComparer.Ordinal)
     {
+        "OK",
         "YouTube",
         "Tags",
     };
