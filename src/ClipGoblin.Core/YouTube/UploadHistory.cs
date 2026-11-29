@@ -153,7 +153,11 @@ public sealed class UploadHistory
             for (int index = 0; index < _records.Count; index++)
             {
                 UploadRecord record = _records[index];
-                bool isGone = !onChannel.Contains(record.VideoId) && !IsJustUploaded(record);
+                bool isOnChannel = onChannel.Contains(record.VideoId);
+                bool isJustUploaded = IsJustUploaded(record);
+                bool isGone = !isOnChannel && !isJustUploaded;
+                DiagnosticLog.Write(
+                    $"  History {record.VideoId} \"{record.Title}\": on channel {isOnChannel}, uploaded within the hour {isJustUploaded}, gone {isGone}");
                 if (record.IsGone != isGone)
                 {
                     _records[index] = record with { IsGone = isGone };
@@ -171,6 +175,7 @@ public sealed class UploadHistory
                 }
 
                 var record = new UploadRecord(Path.GetFileName(video.FileName), size, video.VideoId, video.Title, video.PublishedAt);
+                DiagnosticLog.Write($"  History {video.VideoId}: added from the channel as \"{record.FilePath}\", {size} bytes");
                 _records.Add(record);
                 _database.AddUpload(record);
                 changed = true;

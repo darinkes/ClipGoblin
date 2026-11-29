@@ -47,6 +47,7 @@ public sealed class YouTubeChannelReader(HttpClient httpClient, Func<Cancellatio
 
         List<PlaylistItem> items = await GetPlaylistItemsAsync(uploadsPlaylist, cancellationToken).ConfigureAwait(false);
         Dictionary<string, FileDetails> files = await GetFileDetailsAsync(items, cancellationToken).ConfigureAwait(false);
+        DiagnosticLog.Write($"Channel check: {items.Count} videos in the uploads playlist, {files.Count} with file details.");
 
         List<ChannelVideo> videos = [];
         foreach (PlaylistItem item in items)
@@ -57,6 +58,7 @@ public sealed class YouTubeChannelReader(HttpClient httpClient, Func<Cancellatio
                 continue;
             }
 
+            DiagnosticLog.Write($"  Playlist {videoId} \"{item.Snippet?.Title}\", published {item.Snippet?.PublishedAt:u}");
             FileDetails? file = files.GetValueOrDefault(videoId);
             videos.Add(new ChannelVideo(
                 videoId,
@@ -100,11 +102,14 @@ public sealed class YouTubeChannelReader(HttpClient httpClient, Func<Cancellatio
         {
             string ids = string.Join(",", batch);
             VideoListResponse page = await GetAsync(
-                $"{ApiBase}/videos?part=fileDetails&maxResults={PageSize}&id={Uri.EscapeDataString(ids)}",
+                $"{ApiBase}/videos?part=fileDetails,status&maxResults={PageSize}&id={Uri.EscapeDataString(ids)}",
                 YouTubeJsonContext.Default.VideoListResponse,
                 cancellationToken).ConfigureAwait(false);
+            DiagnosticLog.Write($"  videos.list: asked for {batch.Length}, got {page.Items?.Count ?? 0}");
             foreach (VideoFileItem video in page.Items ?? [])
             {
+                DiagnosticLog.Write(
+                    $"  Video {video.Id}: upload status {video.Status?.UploadStatus ?? "none"}, file \"{video.FileDetails?.FileName}\", {video.FileDetails?.FileSize ?? "no"} bytes");
                 if (video.Id is not null && video.FileDetails is not null)
                 {
                     files[video.Id] = video.FileDetails;
@@ -194,7 +199,11 @@ internal sealed record VideoListResponse([property: JsonPropertyName("items")] I
 
 internal sealed record VideoFileItem(
     [property: JsonPropertyName("id")] string? Id,
-    [property: JsonPropertyName("fileDetails")] FileDetails? FileDetails);
+    [property: JsonPropertyName("fileDetails")] FileDetails? FileDetails,
+    [property: JsonPropertyName("status")] VideoUploadState? Status);
+
+/// <summary>Only written to the diagnostic log so far.</summary>
+internal sealed record VideoUploadState([property: JsonPropertyName("uploadStatus")] string? UploadStatus);
 
 /// <summary>The size comes as a string, because it is a 64-bit number.</summary>
 internal sealed record FileDetails(

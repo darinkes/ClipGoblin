@@ -130,6 +130,9 @@ dotnet format --verify-no-changes
 ```
 
 Debugging playback: set `CLIPGOBLIN_MPV_LOG=<file>` for mpv's verbose log.
+Debugging the app's decisions (e.g. what the YouTube channel check got and why
+a recording keeps or loses "On YouTube"): set `CLIPGOBLIN_LOG=<file>`. It is
+off by default because the log can hold YouTube data.
 Testing with other files: `ClipGoblin.exe --folder <path>` uses that folder
 for one session without changing the saved settings.
 App data (database, thumbnails, settings) lives in `%LOCALAPPDATA%\ClipGoblin`;
