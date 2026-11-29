@@ -29,8 +29,11 @@ if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
     throw 'vpk not found. Install it once with: dotnet tool install -g vpk --version 1.2.161'
 }
 
+# Velopack installs into %LOCALAPPDATA%\<packId> and deletes that folder on uninstall, so the ID must
+# differ from the app's data folder %LOCALAPPDATA%\ClipGoblin. Never change it after the first release:
+# installed copies find their updates by this ID.
 vpk pack `
-    --packId ClipGoblin `
+    --packId ClipGoblin.App `
     --packVersion $Version `
     --packTitle ClipGoblin `
     --packAuthors 'ClipGoblin contributors' `
