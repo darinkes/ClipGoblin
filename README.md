@@ -4,8 +4,19 @@
 
 A small, fast desktop app that hoards your NVIDIA Instant Replays: browse and clean up recordings, cut clips, upload to YouTube.
 
-> Status: **early development**. The library works (browse, play, rename,
-> delete); clip editing and YouTube upload are planned.
+> Status: **early releases**. Library, player, clip export and YouTube
+> upload work; feedback is welcome in the issues.
+
+## Download
+
+Get the Windows installer or the portable zip from the
+[releases page](https://github.com/darinkes/ClipGoblin/releases). The
+installer is per-user (no admin rights) and updates itself. More on the
+[website](https://darinkes.github.io/ClipGoblin/).
+
+[Code signing policy](https://darinkes.github.io/ClipGoblin/code-signing.html):
+free code signing provided by [SignPath.io](https://about.signpath.io),
+certificate by [SignPath Foundation](https://signpath.org).
 
 ## Build
 
