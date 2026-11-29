@@ -301,9 +301,11 @@
       </Setter>
     </Style>
 
-    <!-- The recordings as a details list: one row each, virtualized for big libraries. Selection, context
-         menu, double-click and keys stay the same, because it is the same ListBox. -->
-    <Style Selector="ListBox#RecordingList.details">
+    <!-- The recordings as a details list: one row each, virtualized for big libraries. A list of its own
+         beside the cards, sharing their items and selection: switching the view only shows one and hides
+         the other. Swapping template and panel on one list rebuilt every item and blocked the window for
+         seconds with a hundred recordings. -->
+    <Style Selector="ListBox#RecordingDetails">
       <Setter Property="Padding" Value="20,0,20,96" />
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>
@@ -346,22 +348,19 @@
     </Style>
 
     <!-- Rows: no lift and no glow like the cards, but the sidebar's green bar on selected rows. -->
-    <Style Selector="ListBox#RecordingList.details > ListBoxItem">
+    <Style Selector="ListBox#RecordingDetails > ListBoxItem">
       <Setter Property="Margin" Value="0,1" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="8" />
     </Style>
-    <Style Selector="ListBox#RecordingList.details > ListBoxItem:pointerover">
-      <Setter Property="RenderTransform" Value="scale(1)" />
-    </Style>
-    <Style Selector="ListBox#RecordingList.details > ListBoxItem /template/ ContentPresenter">
+    <Style Selector="ListBox#RecordingDetails > ListBoxItem /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="CornerRadius" Value="8" />
     </Style>
-    <Style Selector="ListBox#RecordingList.details > ListBoxItem:pointerover /template/ ContentPresenter">
+    <Style Selector="ListBox#RecordingDetails > ListBoxItem:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardBrush}" />
     </Style>
-    <Style Selector="ListBox#RecordingList.details > ListBoxItem:selected /template/ ContentPresenter">
+    <Style Selector="ListBox#RecordingDetails > ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
       <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
     </Style>
@@ -690,14 +689,9 @@
       <TextBlock Grid.Column="6" Classes="cell colResolution" Text="Quality" TextAlignment="Right" />
     </Grid>
 
-    <ListBox x:Name="RecordingList"
-             Classes.details="{Binding IsDetailsLayout}"
-             ItemsSource="{Binding Recordings}"
-             SelectedItems="{Binding SelectedRecordings}"
-             SelectionMode="Multiple"
-             Background="Transparent"
-             DoubleTapped="OnRecordingDoubleTapped">
-      <ListBox.ContextMenu>
+    <!-- One menu for both lists: a right-click in either one reaches it here. -->
+    <Panel>
+      <Panel.ContextMenu>
         <ContextMenu>
           <!-- No InputGesture: Avalonia names the Enter key "Return", which reads wrong on Windows. -->
           <MenuItem Header="Play" Command="{Binding PlayCommand}" />
@@ -710,8 +704,22 @@
           <Separator />
           <MenuItem Header="Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
         </ContextMenu>
-      </ListBox.ContextMenu>
-    </ListBox>
+      </Panel.ContextMenu>
+      <ListBox x:Name="RecordingList"
+               IsVisible="{Binding IsCardsLayout}"
+               ItemsSource="{Binding Recordings}"
+               SelectedItems="{Binding SelectedRecordings}"
+               SelectionMode="Multiple"
+               Background="Transparent"
+               DoubleTapped="OnRecordingDoubleTapped" />
+      <ListBox x:Name="RecordingDetails"
+               IsVisible="{Binding IsDetailsLayout}"
+               ItemsSource="{Binding Recordings}"
+               SelectedItems="{Binding SelectedRecordings}"
+               SelectionMode="Multiple"
+               Background="Transparent"
+               DoubleTapped="OnRecordingDoubleTapped" />
+    </Panel>
     </DockPanel>
 
     <!-- Empty states take the grid's place: say why nothing is shown and offer the next step. -->
