@@ -16,6 +16,27 @@ public partial class LibraryView : UserControl
 
         // Tunnel, so Ctrl+wheel resizes the cards before the list's scroll viewer scrolls with it.
         RecordingList.AddHandler(PointerWheelChangedEvent, OnRecordingListWheel, RoutingStrategies.Tunnel);
+
+        Header.SizeChanged += (_, e) => UpdateHeaderWidthClasses(e.NewSize.Width);
+        RecordingArea.SizeChanged += (_, e) => UpdateRecordingAreaWidthClasses(e.NewSize.Width);
+    }
+
+    /// <summary>
+    /// Narrow headers move search and sort below the title and drop the card size slider. Classes set here
+    /// instead of container queries: those made Avalonia watch every element of every card.
+    /// </summary>
+    private void UpdateHeaderWidthClasses(double width)
+    {
+        Header.Classes.Set("narrow", width <= 820);
+        Header.Classes.Set("tiny", width <= 600);
+    }
+
+    /// <summary>Narrow lists drop the details columns that matter least, so the names keep their room.</summary>
+    private void UpdateRecordingAreaWidthClasses(double width)
+    {
+        RecordingArea.Classes.Set("hideGame", width <= 900);
+        RecordingArea.Classes.Set("compact", width <= 700);
+        RecordingArea.Classes.Set("hideLength", width <= 620);
     }
 
     /// <summary>Double-clicking a card plays it (the first click already selected it).</summary>

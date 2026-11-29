@@ -191,6 +191,13 @@ Match the maintainer's style:
   (REG_BINARY, UTF-16, null-terminated); undocumented, so the user setting wins.
 - **Avalonia 12:** `TextBox.PlaceholderText` (not `Watermark`),
   `TopLevel.GetTopLevel(control)` for platform services.
+- **Slow lists from styles:** no `ContainerQuery` and no `:is(Control).x`
+  selectors where they reach the library's cards or rows. Avalonia then
+  watches every element of every item, and with a hundred recordings a
+  filter or sort froze the window for seconds. Name the control type
+  (`TextBlock.x`) and set width classes from code-behind instead. Measure
+  with 100+ recordings (`--folder` on a real library, `--data` on a temp
+  folder) after list changes; `dotnet-trace` finds such hot spots.
 - **Velopack package ID is `ClipGoblin.App`:** Setup installs into
   `%LOCALAPPDATA%\<packId>` and uninstall deletes that folder, so it must
   not be `ClipGoblin` (the data folder). Never change it after the first

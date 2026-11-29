@@ -198,11 +198,15 @@
       <Setter Property="Background" Value="Transparent" />
     </Style>
 
+    <!--
+      Narrow windows: the code-behind puts "narrow" and "tiny" on the header and "hideGame", "compact" and
+      "hideLength" on the recording area when their width crosses a limit. Container queries did this before,
+      but Avalonia watched every element of every card and row with them, and removing a hundred recordings
+      (filtering, sorting) took seconds. Every selector below names its control type for the same reason:
+      ":is(Control)" with a class made Avalonia check every element on the page.
+    -->
+
     <!-- Header: search and sort shrink in narrow windows, so the page title stays readable. -->
-    <Style Selector="DockPanel#Header">
-      <Setter Property="Container.Name" Value="header" />
-      <Setter Property="Container.Sizing" Value="Width" />
-    </Style>
     <Style Selector="TextBox.search">
       <Setter Property="Width" Value="260" />
     </Style>
@@ -217,26 +221,22 @@
     <Style Selector="StackPanel.headerTools > :is(Control)">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <ContainerQuery Name="header" Query="max-width:820">
-      <!-- The tools move below the title, so the title keeps the full width. -->
-      <Style Selector="StackPanel.headerTools">
-        <Setter Property="DockPanel.Dock" Value="Bottom" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="Margin" Value="0,10,0,0" />
-      </Style>
-      <Style Selector="TextBox.search">
-        <Setter Property="Width" Value="200" />
-      </Style>
-      <Style Selector="ComboBox.sort">
-        <Setter Property="MinWidth" Value="0" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="header" Query="max-width:600">
-      <!-- Ctrl+mouse wheel still resizes the cards when the slider has no room. -->
-      <Style Selector="Panel.cardSize">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
+    <!-- The tools move below the title, so the title keeps the full width. -->
+    <Style Selector="DockPanel#Header.narrow > StackPanel.headerTools">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <Style Selector="DockPanel#Header.narrow TextBox.search">
+      <Setter Property="Width" Value="200" />
+    </Style>
+    <Style Selector="DockPanel#Header.narrow ComboBox.sort">
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <!-- Ctrl+mouse wheel still resizes the cards when the slider has no room. -->
+    <Style Selector="DockPanel#Header.tiny Panel.cardSize">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
 
     <!-- The recordings as cards. Panel and template are set by styles rather than on the ListBox, so the
          details style below can replace them and removing its class brings the cards back. -->
@@ -374,26 +374,26 @@
       <Setter Property="ClipToBounds" Value="True" />
       <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
-    <Style Selector=":is(Control).cell">
+    <Style Selector="TextBlock.cell, Button.cell, StackPanel.cell">
       <Setter Property="Margin" Value="16,0,0,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.cell">
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <Style Selector=":is(Control).colGame">
+    <Style Selector="TextBlock.colGame, Button.colGame">
       <Setter Property="Width" Value="150" />
     </Style>
-    <Style Selector=":is(Control).colDate">
+    <Style Selector="TextBlock.colDate, Button.colDate">
       <Setter Property="Width" Value="130" />
     </Style>
-    <Style Selector=":is(Control).colLength">
+    <Style Selector="TextBlock.colLength, Button.colLength">
       <Setter Property="Width" Value="64" />
     </Style>
-    <Style Selector=":is(Control).colSize">
+    <Style Selector="TextBlock.colSize, Button.colSize">
       <Setter Property="Width" Value="76" />
     </Style>
-    <Style Selector=":is(Control).colResolution">
+    <Style Selector="TextBlock.colResolution, Button.colResolution">
       <Setter Property="Width" Value="64" />
     </Style>
     <!-- Numbers line up on the right, as in Explorer. -->
@@ -446,29 +446,19 @@
     </Style>
 
     <!-- Narrow windows drop the least important columns, so the title keeps its room. -->
-    <Style Selector="Panel#RecordingArea">
-      <Setter Property="Container.Name" Value="recordings" />
-      <Setter Property="Container.Sizing" Value="Width" />
+    <Style Selector="Panel#RecordingArea.hideGame TextBlock.colGame, Panel#RecordingArea.hideGame Button.colGame">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
-    <ContainerQuery Name="recordings" Query="max-width:900">
-      <Style Selector=":is(Control).colGame">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="recordings" Query="max-width:700">
-      <Style Selector=":is(Control).colResolution">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-      <Style Selector="Border.rowThumbnail">
-        <Setter Property="Width" Value="72" />
-        <Setter Property="Height" Value="40" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="recordings" Query="max-width:620">
-      <Style Selector=":is(Control).colLength">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
+    <Style Selector="Panel#RecordingArea.compact TextBlock.colResolution">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel#RecordingArea.compact Border.rowThumbnail">
+      <Setter Property="Width" Value="72" />
+      <Setter Property="Height" Value="40" />
+    </Style>
+    <Style Selector="Panel#RecordingArea.hideLength TextBlock.colLength, Panel#RecordingArea.hideLength Button.colLength">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
   </UserControl.Styles>
 
   <DockPanel>
