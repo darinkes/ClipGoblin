@@ -459,13 +459,13 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     {
         if (error is not null)
         {
-            ErrorText = string.Format(CultureInfo.CurrentCulture, PlayerStrings.PlaybackError, error);
+            ErrorText = Texts.Format(PlayerStrings.PlaybackError, error);
         }
     }
 
     private static string DescribeTrack(AudioTrack track, int number)
     {
-        string name = !string.IsNullOrWhiteSpace(track.Title) ? track.Title : string.Format(CultureInfo.CurrentCulture, PlayerStrings.TrackNumber, number);
+        string name = !string.IsNullOrWhiteSpace(track.Title) ? track.Title : Texts.Format(PlayerStrings.TrackNumber, number);
         return string.IsNullOrWhiteSpace(track.Language) ? name : $"{name} ({track.Language})";
     }
 

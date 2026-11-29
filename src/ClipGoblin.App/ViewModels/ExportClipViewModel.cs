@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.Clips;
@@ -112,7 +111,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
 
     public string OutputFolder => Path.GetDirectoryName(OutputPath) ?? "";
 
-    public string OutputFolderText => FormatText(ExportStrings.InFolder, OutputFolder);
+    public string OutputFolderText => Texts.Format(ExportStrings.InFolder, OutputFolder);
 
     /// <summary>For lossless clips: where the clip really starts, if that differs noticeably from the in-mark.</summary>
     [ObservableProperty]
@@ -145,7 +144,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         get
         {
             long? bytes = EstimateSizeBytes();
-            return bytes is null ? "" : FormatText(ExportStrings.SizeEstimate, Format.Size(bytes.Value));
+            return bytes is null ? "" : Texts.Format(ExportStrings.SizeEstimate, Format.Size(bytes.Value));
         }
     }
 
@@ -210,7 +209,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
             await _exporter.ExportAsync(request, progress, cancellationToken);
             State = ExportState.Done;
             ProgressFraction = 1;
-            StatusText = FormatText(ExportStrings.SavedAs, Path.GetFileName(request.OutputPath));
+            StatusText = Texts.Format(ExportStrings.SavedAs, Path.GetFileName(request.OutputPath));
             Exported?.Invoke(request.OutputPath);
         }
         catch (OperationCanceledException)
@@ -221,7 +220,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         catch (Exception e) when (e is ClipExportException or ArgumentException)
         {
             State = ExportState.Failed;
-            StatusText = FormatText(ExportStrings.Failed, e.Message);
+            StatusText = Texts.Format(ExportStrings.Failed, e.Message);
         }
     }
 
@@ -261,8 +260,8 @@ public sealed partial class ExportClipViewModel : ObservableObject
         ProgressFraction = progress.Fraction;
         string percent = $"{progress.Fraction:P0}";
         StatusText = progress.Remaining is { } remaining
-            ? FormatText(ExportStrings.ExportingPercentLeft, percent, Format.Duration(remaining.TotalSeconds))
-            : FormatText(ExportStrings.ExportingPercent, percent);
+            ? Texts.Format(ExportStrings.ExportingPercentLeft, percent, Format.Duration(remaining.TotalSeconds))
+            : Texts.Format(ExportStrings.ExportingPercent, percent);
     }
 
     private ExportRequest CreateRequest()
@@ -288,7 +287,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         {
             double maxSeconds = ClipBitrate.MaxDurationSeconds(targetBytes, preset.AudioBitrateKbps);
             return new PresetOption(preset, IsAvailable: false,
-                FormatText(ExportStrings.HintTooLong, Format.Size(targetBytes), Format.Duration(maxSeconds)));
+                Texts.Format(ExportStrings.HintTooLong, Format.Size(targetBytes), Format.Duration(maxSeconds)));
         }
 
         if (capabilities.IsSlow(preset))
@@ -334,7 +333,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
                 : new AudioChoice(ExportStrings.AllTracksMixed, ClipAudio.Mixed, null));
             foreach (ClipAudioTrack track in _audioTracks)
             {
-                AudioChoices.Add(new AudioChoice(FormatText(ExportStrings.OnlyTrack, track.Name), ClipAudio.SingleTrack, track.Id));
+                AudioChoices.Add(new AudioChoice(Texts.Format(ExportStrings.OnlyTrack, track.Name), ClipAudio.SingleTrack, track.Id));
             }
         }
 
@@ -371,7 +370,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         // Differences below a frame or two aren't visible, so the hint only appears when the start moves noticeably.
         if (Range.StartSeconds - actualStart > 0.05)
         {
-            KeyframeHint = FormatText(ExportStrings.KeyframeHint, Format.Position(actualStart));
+            KeyframeHint = Texts.Format(ExportStrings.KeyframeHint, Format.Position(actualStart));
         }
     }
 
@@ -393,10 +392,5 @@ public sealed partial class ExportClipViewModel : ObservableObject
         // Copying keeps the original bitrate, so the clip is the same share of the file as of the duration.
         double recordingSeconds = Recording.Info?.DurationSeconds ?? 0;
         return recordingSeconds > 0 ? (long)(Recording.Model.SizeBytes * seconds / recordingSeconds) : null;
-    }
-
-    private static string FormatText(string format, params object?[] values)
-    {
-        return string.Format(CultureInfo.CurrentCulture, format, values);
     }
 }

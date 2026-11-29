@@ -91,7 +91,7 @@
     <value>Uploads</value>
   </data>
   <data name="HeaderRunningOne" xml:space="preserve">
-    <value>Uploads (1 läuft)</value>
+    <value>Uploads ({0} läuft)</value>
   </data>
   <data name="HeaderRunningMany" xml:space="preserve">
     <value>Uploads ({0} laufen)</value>
@@ -130,7 +130,7 @@
     <value>Fehlgeschlagen: {0}</value>
   </data>
   <data name="WaitingOne" xml:space="preserve">
-    <value>1 Upload wartet</value>
+    <value>{0} Upload wartet</value>
   </data>
   <data name="WaitingMany" xml:space="preserve">
     <value>{0} Uploads warten</value>

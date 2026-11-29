@@ -93,7 +93,8 @@
     <comment>Section title above the upload list.</comment>
   </data>
   <data name="HeaderRunningOne" xml:space="preserve">
-    <value>Uploads (1 running)</value>
+    <value>Uploads ({0} running)</value>
+    <comment>{0} is 1.</comment>
   </data>
   <data name="HeaderRunningMany" xml:space="preserve">
     <value>Uploads ({0} running)</value>
@@ -136,7 +137,8 @@
     <comment>{0} is the reason, often YouTube&apos;s own message.</comment>
   </data>
   <data name="WaitingOne" xml:space="preserve">
-    <value>1 upload waiting</value>
+    <value>{0} upload waiting</value>
+    <comment>{0} is 1.</comment>
   </data>
   <data name="WaitingMany" xml:space="preserve">
     <value>{0} uploads waiting</value>

@@ -45,8 +45,8 @@ public sealed partial class UploadJobViewModel(UploadJob job) : ObservableObject
     {
         string percent = $"{job.Progress:P0}";
         return job.Remaining is { } remaining
-            ? string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingPercentLeft, percent, Format.Duration(remaining.TotalSeconds))
-            : string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingPercent, percent);
+            ? Texts.Format(UploadStrings.UploadingPercentLeft, percent, Format.Duration(remaining.TotalSeconds))
+            : Texts.Format(UploadStrings.UploadingPercent, percent);
     }
 
     /// <summary>Turns the error codes the user can act on into advice; anything else shows YouTube's message.</summary>
@@ -57,7 +57,7 @@ public sealed partial class UploadJobViewModel(UploadJob job) : ObservableObject
             "notSignedIn" => UploadStrings.ErrorNotSignedIn,
             "quotaExceeded" => UploadStrings.ErrorQuota,
             "uploadLimitExceeded" => UploadStrings.ErrorUploadLimit,
-            _ => string.Format(CultureInfo.CurrentCulture, UploadStrings.Failed, job.Error),
+            _ => Texts.Format(UploadStrings.Failed, job.Error),
         };
     }
 }
@@ -99,8 +99,7 @@ public sealed partial class UploadsViewModel : ObservableObject
     public string HeaderText => ActiveCount switch
     {
         0 => UploadStrings.Header,
-        1 => UploadStrings.HeaderRunningOne,
-        _ => string.Format(CultureInfo.CurrentCulture, UploadStrings.HeaderRunningMany, ActiveCount),
+        _ => Texts.ForCount(ActiveCount, UploadStrings.HeaderRunningOne, UploadStrings.HeaderRunningMany),
     };
 
     public bool IsUploading => ActiveCount > 0;
@@ -119,13 +118,13 @@ public sealed partial class UploadsViewModel : ObservableObject
             UploadJobViewModel? current = Jobs.FirstOrDefault(job => job.Job.State == UploadState.Uploading);
             if (current is null)
             {
-                return active == 1 ? UploadStrings.WaitingOne : string.Format(CultureInfo.CurrentCulture, UploadStrings.WaitingMany, active);
+                return Texts.ForCount(active, UploadStrings.WaitingOne, UploadStrings.WaitingMany);
             }
 
             string percent = current.Progress.ToString("P0", CultureInfo.CurrentCulture);
             return active == 1
-                ? string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingOne, current.Title, percent)
-                : string.Format(CultureInfo.CurrentCulture, UploadStrings.UploadingMany, active, percent);
+                ? Texts.Format(UploadStrings.UploadingOne, current.Title, percent)
+                : Texts.Format(UploadStrings.UploadingMany, active, percent);
         }
     }
 
