@@ -34,27 +34,54 @@
       <Setter Property="LineHeight" Value="22" />
     </Style>
 
+    <!-- Sidebar entries: rounded, with a green bar on the left of the selected game. -->
+    <Style Selector="ListBox#GameList > ListBoxItem">
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#GameList > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#GameList > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+    <Style Selector="ListBox#GameList > ListBoxItem:selected TextBlock.gameName">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
     <!-- Recording cards: no default list highlight, our own hover and selection look. -->
     <!-- Same border width in every state, so selecting a card doesn't shift the layout. -->
     <Style Selector="ListBox#RecordingList > ListBoxItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="6" />
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Margin" Value="7" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
       <Setter Property="BorderThickness" Value="2" />
       <Setter Property="BorderBrush" Value="Transparent" />
+      <!-- Cards lift a little under the mouse; quick enough not to feel sluggish. -->
+      <Setter Property="RenderTransform" Value="scale(1)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox#RecordingList > ListBoxItem:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.03)" />
     </Style>
     <Style Selector="ListBox#RecordingList > ListBoxItem:selected">
       <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
     </Style>
     <Style Selector="ListBox#RecordingList > ListBoxItem /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardBrush}" />
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
     </Style>
     <Style Selector="ListBox#RecordingList > ListBoxItem:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
     </Style>
     <Style Selector="ListBox#RecordingList > ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BoxShadow" Value="0 0 18 0 #559be15d" />
     </Style>
 
     <!-- Thumbnails fade in instead of popping in one by one while they are generated. -->
@@ -81,69 +108,119 @@
     <Style Selector="ListBox#RecordingList > ListBoxItem:pointerover Border.playOverlay">
       <Setter Property="Opacity" Value="1" />
     </Style>
+
+    <!-- Kind badges: filled pills, readable on any thumbnail. Colour only from styles: a local value
+         would override them. -->
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="Border.badge.highlight">
+      <Setter Property="Background" Value="{StaticResource TreasureGoldBrush}" />
+    </Style>
+    <Style Selector="Border.badge.clip">
+      <Setter Property="Background" Value="{StaticResource ClipBlueBrush}" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+
+    <!-- Pop-ups over the grid: the selection's actions and the start hint. -->
+    <Style Selector="Border.floating">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="16,0,16,20" />
+      <Setter Property="CornerRadius" Value="{StaticResource FloatingCornerRadius}" />
+      <Setter Property="BoxShadow" Value="0 8 28 0 #99000000" />
+    </Style>
+    <Style Selector="Border.floating Button">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
   </UserControl.Styles>
 
   <DockPanel>
-    <!-- Sidebar: games with disk usage, replay folder at the bottom. -->
-    <Border DockPanel.Dock="Left" Width="260" Background="{StaticResource PanelBrush}">
+    <!-- Sidebar: games with disk usage; uploads and settings at the bottom. -->
+    <Border DockPanel.Dock="Left" Width="256" Background="{StaticResource PanelBrush}">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="16,14">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="20,18,20,18">
           <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="36" Height="36" />
           <TextBlock Text="ClipGoblin" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"
                      Foreground="{StaticResource GoblinGreenBrush}" />
         </StackPanel>
 
-        <!-- Version and updates, the lowest section. Portable copies can't update; they get a link instead. -->
-        <StackPanel DockPanel.Dock="Bottom" Margin="16,0,16,12" Spacing="4"
-                    DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
-                    IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
-          <TextBlock Classes="muted" Text="{Binding VersionText}" />
-          <StackPanel Spacing="4" IsVisible="{Binding CanUpdate}">
-            <CheckBox Content="Check for updates at startup" IsChecked="{Binding CheckAtStartup}" />
-            <Button Classes="subtle" Content="Check now" Command="{Binding CheckNowCommand}" Padding="6,2" />
-            <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap"
-                       IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-          <Button Classes="subtle" Content="New versions on GitHub" Command="{Binding OpenReleasesPageCommand}"
-                  Padding="6,2" IsVisible="{Binding !CanUpdate}" />
-        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="LIBRARY" Margin="20,4,20,6" />
 
-        <StackPanel DockPanel.Dock="Bottom" Margin="16,12" Spacing="6">
-          <TextBlock Classes="muted" Text="Replay folder" />
-          <TextBlock Text="{Binding Folder.Path, FallbackValue=''}" TextTrimming="PathSegmentEllipsis"
-                     ToolTip.Tip="{Binding Folder.Path, FallbackValue=''}" />
-          <TextBlock Classes="muted" Text="{Binding FolderSourceText}" />
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Button Content="Change…" Command="{Binding ChangeFolderCommand}" />
-            <Button Content="Auto-detect" Command="{Binding UseDetectedFolderCommand}"
-                    ToolTip.Tip="Use the folder configured in the NVIDIA App" />
-          </StackPanel>
-        </StackPanel>
+        <!-- Settings: replay folder, YouTube account and updates, out of the way until needed. -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBrush}" BorderThickness="0,1,0,0" Padding="12,10">
+          <Button Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8"
+                  ToolTip.Tip="Replay folder, YouTube account and updates">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="Settings" />
+              <TextBlock Text="Settings" />
+            </StackPanel>
+            <Button.Flyout>
+              <Flyout Placement="RightEdgeAlignedBottom">
+                <StackPanel Width="320" Spacing="18" Margin="4">
+                  <TextBlock Text="Settings" FontSize="{StaticResource TitleFontSize}" FontWeight="Bold" />
 
-        <!-- YouTube: account and uploads. Hidden entirely when no YouTube client is configured. -->
-        <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,0" Spacing="6" IsVisible="{Binding YouTube.IsAvailable}">
-          <TextBlock Classes="muted" Text="YouTube" />
-          <TextBlock Text="{Binding YouTube.StatusText}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" FontSize="12"
-                     IsVisible="{Binding YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Button Content="Sign in" Command="{Binding YouTube.SignInCommand}"
-                    IsVisible="{Binding !YouTube.IsSignedIn}" />
-            <Button Content="Cancel" Command="{Binding YouTube.SignInCancelCommand}"
-                    IsVisible="{Binding YouTube.IsSigningIn}" />
-            <Button Content="Sign out" Command="{Binding YouTube.SignOutCommand}"
-                    IsVisible="{Binding YouTube.IsSignedIn}" />
-          </StackPanel>
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="section" Text="REPLAY FOLDER" />
+                    <TextBlock Text="{Binding Folder.Path, FallbackValue=''}" TextTrimming="PathSegmentEllipsis"
+                               ToolTip.Tip="{Binding Folder.Path, FallbackValue=''}" />
+                    <TextBlock Classes="muted" Text="{Binding FolderSourceText}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                      <Button Content="Change…" Command="{Binding ChangeFolderCommand}" />
+                      <Button Content="Auto-detect" Command="{Binding UseDetectedFolderCommand}"
+                              ToolTip.Tip="Use the folder configured in the NVIDIA App" />
+                    </StackPanel>
+                  </StackPanel>
 
-          <!-- The outer panel switches the DataContext to the uploads; inside, bindings target UploadsViewModel. -->
-          <Panel DataContext="{Binding Uploads}" IsVisible="{Binding HasJobs, FallbackValue=False}">
-          <StackPanel x:DataType="vm:UploadsViewModel" Spacing="6" Margin="0,6,0,0">
-            <TextBlock Classes="muted" Text="{Binding HeaderText}" />
+                  <!-- Hidden entirely when no YouTube client is configured. -->
+                  <StackPanel Spacing="6" IsVisible="{Binding YouTube.IsAvailable}">
+                    <TextBlock Classes="section" Text="YOUTUBE" />
+                    <TextBlock Text="{Binding YouTube.StatusText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                               FontSize="{StaticResource CaptionFontSize}"
+                               IsVisible="{Binding YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                      <Button Content="Sign in" Command="{Binding YouTube.SignInCommand}"
+                              IsVisible="{Binding !YouTube.IsSignedIn}" />
+                      <Button Content="Cancel" Command="{Binding YouTube.SignInCancelCommand}"
+                              IsVisible="{Binding YouTube.IsSigningIn}" />
+                      <Button Content="Sign out" Command="{Binding YouTube.SignOutCommand}"
+                              IsVisible="{Binding YouTube.IsSignedIn}" />
+                    </StackPanel>
+                  </StackPanel>
+
+                  <!-- Portable copies can't update themselves; they get a link instead. -->
+                  <StackPanel Spacing="6" DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
+                              IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                    <TextBlock Classes="section" Text="UPDATES" />
+                    <TextBlock Text="{Binding VersionText}" />
+                    <StackPanel Spacing="6" IsVisible="{Binding CanUpdate}">
+                      <CheckBox Content="Check for updates at startup" IsChecked="{Binding CheckAtStartup}" />
+                      <Button Content="Check now" Command="{Binding CheckNowCommand}" />
+                      <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap"
+                                 IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <Button Content="New versions on GitHub" Command="{Binding OpenReleasesPageCommand}"
+                            IsVisible="{Binding !CanUpdate}" />
+                  </StackPanel>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </Border>
+
+        <!-- Uploads keep their list in the sidebar while there are any. Uploads is null without YouTube. -->
+        <Panel DockPanel.Dock="Bottom" DataContext="{Binding Uploads}" IsVisible="{Binding HasJobs, FallbackValue=False}">
+          <StackPanel x:DataType="vm:UploadsViewModel" Spacing="6" Margin="20,12,20,8">
+            <TextBlock Classes="section" Text="{Binding HeaderText}" />
             <ItemsControl ItemsSource="{Binding Jobs}" MaxHeight="220">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:UploadJobViewModel">
-                  <Border Background="{StaticResource CardBrush}" CornerRadius="6" Padding="8,6" Margin="0,0,0,4">
-                    <StackPanel Spacing="3">
+                  <Border Background="{StaticResource CardBrush}" CornerRadius="8" Padding="10,8" Margin="0,0,0,4">
+                    <StackPanel Spacing="4">
                       <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
                                  ToolTip.Tip="{Binding Title}" />
                       <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4" IsVisible="{Binding IsActive}" />
@@ -168,17 +245,17 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-          </Panel>
-        </StackPanel>
+        </Panel>
 
-        <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}" Background="Transparent" Margin="8,0">
+        <ListBox x:Name="GameList" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}"
+                 Background="Transparent" Margin="12,0">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:GameGroupViewModel">
               <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Summary}"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
-                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           ToolTip.Tip="{Binding Name}" />
+                <TextBlock Classes="gameName" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" />
               </DockPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
@@ -187,7 +264,7 @@
     </Border>
 
     <!-- A newer version: nothing is downloaded until the user clicks "Download and restart". -->
-    <Border DockPanel.Dock="Top" Padding="16,8" Background="{StaticResource RaisedBrush}"
+    <Border DockPanel.Dock="Top" Padding="20,10" Background="{StaticResource RaisedBrush}"
             BorderBrush="{StaticResource GoblinGreenBrush}" BorderThickness="0,0,0,2"
             DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
             IsVisible="{Binding IsUpdateAvailable, FallbackValue=False}">
@@ -214,87 +291,49 @@
       </DockPanel>
     </Border>
 
-    <!-- Toolbar: search, sort, refresh. -->
-    <Border DockPanel.Dock="Top" Padding="16,10" Background="{StaticResource PanelBrush}">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <!-- A first scan of a big library takes a while; show that something is happening and how far. -->
-          <StackPanel IsVisible="{Binding IsLoadingMedia}" VerticalAlignment="Center" Spacing="3" Margin="0,0,8,0">
-            <TextBlock Classes="muted" Text="{Binding LoadingText}" />
-            <ProgressBar Minimum="0" Maximum="1" Value="{Binding LoadingFraction}" MinWidth="0" Height="3" />
-          </StackPanel>
-          <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="150">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:SortOption">
-                <TextBlock Text="{Binding Name}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)">
-            <StackPanel Classes="iconText">
-              <ic:SymbolIcon Symbol="ArrowClockwise" />
-              <TextBlock Text="Refresh" />
-            </StackPanel>
-          </Button>
+    <!-- Page header: what is shown and how much of it, then search, sort and refresh. -->
+    <DockPanel DockPanel.Dock="Top" Margin="28,20,28,8">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <!-- A first scan of a big library takes a while; show that something is happening and how far. -->
+        <StackPanel IsVisible="{Binding IsLoadingMedia}" VerticalAlignment="Center" Spacing="3" Margin="0,0,8,0">
+          <TextBlock Classes="muted" Text="{Binding LoadingText}" />
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding LoadingFraction}" MinWidth="0" Height="3" />
         </StackPanel>
-        <!-- The search box fills the free space up to 420 px; a left-aligned box would shrink to its text. -->
-        <Grid Margin="0,0,12,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="420" />
-            <ColumnDefinition Width="0*" />
-          </Grid.ColumnDefinitions>
-          <TextBox Text="{Binding SearchText}" PlaceholderText="Search games, highlights, file names…" />
-        </Grid>
-      </DockPanel>
-    </Border>
-
-    <!-- Action bar for the selection. -->
-    <Border DockPanel.Dock="Bottom" Padding="16,8" Background="{StaticResource PanelBrush}">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <Button Classes="accent" Command="{Binding PlayCommand}" ToolTip.Tip="Watch it and cut clips (Enter)">
-            <StackPanel Classes="iconText">
-              <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
-              <TextBlock Text="Play" />
-            </StackPanel>
-          </Button>
-          <Button Command="{Binding UploadToYouTubeCommand}" IsVisible="{Binding YouTube.IsAvailable}">
-            <StackPanel Classes="iconText">
-              <ic:SymbolIcon Symbol="ArrowUpload" />
-              <TextBlock Text="Upload to YouTube…" />
-            </StackPanel>
-          </Button>
-          <Button Classes="subtle" Command="{Binding RevealCommand}">
-            <StackPanel Classes="iconText">
-              <ic:SymbolIcon Symbol="FolderOpen" />
-              <TextBlock Text="Show in folder" />
-            </StackPanel>
-          </Button>
-          <Button Classes="subtle" Command="{Binding RenameCommand}" ToolTip.Tip="F2">
-            <StackPanel Classes="iconText">
-              <ic:SymbolIcon Symbol="Rename" />
-              <TextBlock Text="Rename…" />
-            </StackPanel>
-          </Button>
-          <Button Classes="subtle danger" Command="{Binding DeleteCommand}" ToolTip.Tip="Move to the Recycle Bin (Del)">
-            <StackPanel Classes="iconText">
-              <ic:SymbolIcon Symbol="Delete" />
-              <TextBlock Text="Delete" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-        <TextBlock Text="{Binding SelectionSummary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      </DockPanel>
-    </Border>
+        <TextBox Classes="clearButton" Width="260" Text="{Binding SearchText}" PlaceholderText="Search games, highlights, files…"
+                 VerticalContentAlignment="Center" AutomationProperties.Name="Search">
+          <TextBox.InnerLeftContent>
+            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="10,0,0,0" Foreground="{StaticResource MutedTextBrush}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+        <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="150"
+                  AutomationProperties.Name="Sort order">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SortOption">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Classes="subtle" Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)"
+                AutomationProperties.Name="Refresh" Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center">
+          <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="18" />
+        </Button>
+      </StackPanel>
+      <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+        <TextBlock Classes="title" Text="{Binding SelectedGame.Name, FallbackValue='All recordings'}"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock Classes="muted" Text="{Binding SelectedGame.Description, FallbackValue=''}" />
+      </StackPanel>
+    </DockPanel>
 
     <!-- The recording grid, or an empty state in its place. -->
     <Panel>
+    <!-- Extra room at the bottom, so the floating bar never hides the last row. -->
     <ListBox x:Name="RecordingList"
              ItemsSource="{Binding Recordings}"
              SelectedItems="{Binding SelectedRecordings}"
              SelectionMode="Multiple"
              Background="Transparent"
-             Padding="10"
+             Padding="12,4,12,96"
              DoubleTapped="OnRecordingDoubleTapped">
       <ListBox.ContextMenu>
         <ContextMenu>
@@ -318,48 +357,37 @@
         <DataTemplate x:DataType="vm:RecordingViewModel">
           <StackPanel Width="256">
             <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
-            <Border Height="144" CornerRadius="8,8,0,0" ClipToBounds="True">
+            <Border Height="144" CornerRadius="10,10,0,0" ClipToBounds="True" Background="{StaticResource WindowBackgroundBrush}">
               <Panel>
                 <!-- Placeholder goblin until the thumbnail is ready. -->
-                <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="64" Opacity="0.25"
+                <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="56" Opacity="0.2"
                        IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
                 <Image Classes="thumbnail" Source="{Binding Thumbnail}" Stretch="UniformToFill"
                        Classes.loaded="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
-  
+
                 <!-- Shown on hover so the card reads as something that plays. -->
                 <Border Classes="playOverlay" IsHitTestVisible="False"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Width="48" Height="48" CornerRadius="24" Background="#cc16101f">
-                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24"
-                                 Foreground="{StaticResource GoblinGreenBrush}" />
+                        Width="52" Height="52" CornerRadius="26" Background="{StaticResource GoblinGreenBrush}">
+                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0"
+                                 Foreground="{StaticResource WindowBackgroundBrush}" />
                 </Border>
-  
-                <!-- Badge colour comes only from styles: a local Foreground would override them. -->
-                <Border IsVisible="{Binding HasKind}" Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
-                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
-                        Padding="6,2" CornerRadius="4" Background="#cc1d1429">
-                  <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold" />
-                  <Border.Styles>
-                    <Style Selector="Border > TextBlock">
-                      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
-                    </Style>
-                    <Style Selector="Border.highlight > TextBlock">
-                      <Setter Property="Foreground" Value="{StaticResource TreasureGoldBrush}" />
-                    </Style>
-                    <Style Selector="Border.clip > TextBlock">
-                      <Setter Property="Foreground" Value="{StaticResource ClipBlueBrush}" />
-                    </Style>
-                  </Border.Styles>
+
+                <Border Classes="badge" IsVisible="{Binding HasKind}"
+                        Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                        Padding="7,2" CornerRadius="6">
+                  <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="Bold" />
                 </Border>
-  
-                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
-                        Padding="5,1" CornerRadius="4" Background="#cc000000"
+
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
+                        Padding="6,2" CornerRadius="6" Background="#d9000000"
                         IsVisible="{Binding DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Text="{Binding DurationText}" FontSize="11" />
+                  <TextBlock Text="{Binding DurationText}" FontSize="11" FontWeight="SemiBold" />
                 </Border>
               </Panel>
             </Border>
-            <StackPanel Margin="10,8,10,10" Spacing="2">
+            <StackPanel Margin="12,10,12,12" Spacing="3">
               <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                          ToolTip.Tip="{Binding FileName}" />
               <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
@@ -389,6 +417,49 @@
       <TextBlock Classes="emptyTitle" Text="{Binding NoMatchesText}" />
       <Button Content="Show all recordings" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
     </StackPanel>
+
+    <!-- With nothing selected, a quiet hint says how to start. -->
+    <Border Classes="floating" Padding="16,9" Background="{StaticResource PanelBrush}" IsHitTestVisible="False">
+      <Border.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="!HasSelection" />
+          <Binding Path="!IsLibraryEmpty" />
+          <Binding Path="!HasNoMatches" />
+        </MultiBinding>
+      </Border.IsVisible>
+      <TextBlock Classes="muted" Text="{Binding SelectionSummary}" />
+    </Border>
+
+    <!-- The actions for the selection float above the grid while something is selected. -->
+    <Border Classes="floating" Padding="18,8,8,8" Background="{StaticResource RaisedBrush}" IsVisible="{Binding HasSelection}">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <TextBlock Text="{Binding SelectionSummary}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0" />
+        <Button Classes="accent" Command="{Binding PlayCommand}" ToolTip.Tip="Watch it and cut clips (Enter)">
+          <StackPanel Classes="iconText">
+            <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
+            <TextBlock Text="Play" />
+          </StackPanel>
+        </Button>
+        <Button Command="{Binding UploadToYouTubeCommand}" IsVisible="{Binding YouTube.IsAvailable}">
+          <StackPanel Classes="iconText">
+            <ic:SymbolIcon Symbol="ArrowUpload" />
+            <TextBlock Text="Upload…" />
+          </StackPanel>
+        </Button>
+        <Button Classes="subtle" Command="{Binding RevealCommand}" ToolTip.Tip="Show in folder"
+                AutomationProperties.Name="Show in folder">
+          <ic:SymbolIcon Symbol="FolderOpen" FontSize="18" />
+        </Button>
+        <Button Classes="subtle" Command="{Binding RenameCommand}" ToolTip.Tip="Rename (F2)"
+                AutomationProperties.Name="Rename">
+          <ic:SymbolIcon Symbol="Rename" FontSize="18" />
+        </Button>
+        <Button Classes="subtle danger" Command="{Binding DeleteCommand}" ToolTip.Tip="Move to the Recycle Bin (Del)"
+                AutomationProperties.Name="Delete">
+          <ic:SymbolIcon Symbol="Delete" FontSize="18" />
+        </Button>
+      </StackPanel>
+    </Border>
     </Panel>
   </DockPanel>
 </UserControl>

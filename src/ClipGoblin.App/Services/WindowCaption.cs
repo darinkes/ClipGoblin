@@ -31,8 +31,8 @@ public static partial class WindowCaption
         }
 
         // Same values as PanelColor and TextColor in Styles/Tokens.axaml.
-        SetColor(handle, DwmwaCaptionColor, red: 0x1d, green: 0x14, blue: 0x29);
-        SetColor(handle, DwmwaBorderColor, red: 0x1d, green: 0x14, blue: 0x29);
+        SetColor(handle, DwmwaCaptionColor, red: 0x17, green: 0x12, blue: 0x21);
+        SetColor(handle, DwmwaBorderColor, red: 0x17, green: 0x12, blue: 0x21);
         SetColor(handle, DwmwaTextColor, red: 0xf3, green: 0xee, blue: 0xfa);
     }
 

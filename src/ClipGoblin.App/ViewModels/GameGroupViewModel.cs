@@ -11,4 +11,9 @@ public sealed class GameGroupViewModel(string name, int count, long sizeBytes, b
     public bool IsAll { get; } = isAll;
 
     public string Summary => $"{Count} · {Format.Size(SizeBytes)}";
+
+    /// <summary>The longer form for the page header, e.g. "23 recordings · 6.1 GB".</summary>
+    public string Description => Count == 1
+        ? $"1 recording · {Format.Size(SizeBytes)}"
+        : $"{Count} recordings · {Format.Size(SizeBytes)}";
 }

@@ -130,6 +130,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string SelectionSummary { get; set; } = NothingSelectedHint;
 
+    /// <summary>True while at least one recording is selected; the actions for it only show then.</summary>
+    [ObservableProperty]
+    public partial bool HasSelection { get; private set; }
+
     public string FolderSourceText
     {
         get
@@ -380,11 +384,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         ApplyFilter();
     }
 
-    private bool HasSelection()
-    {
-        return SelectedRecordings.Count > 0;
-    }
-
     private bool HasSingleSelection()
     {
         return SelectedRecordings.Count == 1;
@@ -407,13 +406,16 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     private void OnSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        // First, so the commands below read the new value in their CanExecute.
+        HasSelection = SelectedRecordings.Count > 0;
+
         PlayCommand.NotifyCanExecuteChanged();
         RevealCommand.NotifyCanExecuteChanged();
         RenameCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
         UploadToYouTubeCommand.NotifyCanExecuteChanged();
 
-        if (SelectedRecordings.Count == 0)
+        if (!HasSelection)
         {
             SelectionSummary = NothingSelectedHint;
             return;
