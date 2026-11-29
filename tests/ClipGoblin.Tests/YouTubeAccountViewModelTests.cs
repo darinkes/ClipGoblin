@@ -20,6 +20,26 @@ public class YouTubeAccountViewModelTests
     }
 
     [Fact]
+    public void Sign_in_that_Google_ends_in_the_background_shows_as_signed_out()
+    {
+        // Arrange: signed in, then the access is removed on Google's page.
+        _account.IsSignedIn = true;
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+        List<string?> changed = [];
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        // Act: the next request to Google notices it.
+        _account.ExpireSignIn();
+
+        // Assert
+        Assert.False(viewModel.IsSignedIn);
+        Assert.Equal("Not signed in", viewModel.StatusText);
+        Assert.Contains(nameof(YouTubeAccountViewModel.StatusText), changed);
+        Assert.False(viewModel.SignOutCommand.CanExecute(null));
+        Assert.True(viewModel.SignInCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Sign_in_without_read_access_offers_to_sign_in_again()
     {
         // Arrange: signed in before ClipGoblin asked for read access.

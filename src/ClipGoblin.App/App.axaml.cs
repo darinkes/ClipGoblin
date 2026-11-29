@@ -56,7 +56,7 @@ public partial class App : Application
 
             // Without a configured YouTube client both stay hidden (account null, uploads null).
             IYouTubeAccount? account = services.YouTubeAuthenticator is { } authenticator ? new YouTubeAccount(authenticator) : null;
-            var youTube = new YouTubeAccountViewModel(account, dialogs.OpenInBrowser);
+            var youTube = new YouTubeAccountViewModel(account, dialogs.OpenInBrowser, uiDispatcher);
             UploadsViewModel? uploads = services.UploadQueue is { } queue
                 ? new UploadsViewModel(queue, uiDispatcher, dialogs.OpenInBrowser)
                 : null;

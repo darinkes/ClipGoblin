@@ -27,10 +27,20 @@ internal sealed class FakeYouTubeAccount : IYouTubeAccount
         IsSignedIn = true;
     }
 
+    public event EventHandler? SignedOut;
+
     public Task SignOutAsync(CancellationToken cancellationToken)
     {
         IsSignedIn = false;
+        SignedOut?.Invoke(this, EventArgs.Empty);
         return Task.CompletedTask;
+    }
+
+    /// <summary>Google no longer accepts the sign-in, noticed on some request in the background.</summary>
+    public void ExpireSignIn()
+    {
+        IsSignedIn = false;
+        SignedOut?.Invoke(this, EventArgs.Empty);
     }
 
     public void CompleteSignIn()

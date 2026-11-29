@@ -23,10 +23,28 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
 
     /// <param name="account">Null when no YouTube client is configured; then all YouTube features stay hidden.</param>
     /// <param name="openBrowser">Opens a web page in the user's browser.</param>
-    public YouTubeAccountViewModel(IYouTubeAccount? account, Action<Uri> openBrowser)
+    /// <param name="uiDispatcher">Runs the update after a sign-in ended in the background; null runs it inline (tests).</param>
+    public YouTubeAccountViewModel(IYouTubeAccount? account, Action<Uri> openBrowser, IUiDispatcher? uiDispatcher = null)
     {
         _account = account;
         _openBrowser = openBrowser;
+
+        // Google can end the sign-in at any time, e.g. after the user removed the access on Google's page; the
+        // app only notices on its next request. Without this, the settings still said "Signed in".
+        if (_account is not null)
+        {
+            _account.SignedOut += (_, _) =>
+            {
+                if (uiDispatcher is null)
+                {
+                    RaiseStateChanged();
+                }
+                else
+                {
+                    uiDispatcher.Post(RaiseStateChanged);
+                }
+            };
+        }
 
         // IsRunning only turns false after SignInAsync's task has completed, i.e. after its finally block.
         // Refreshing on that change is the only point where the final state ("Signed in") is visible.

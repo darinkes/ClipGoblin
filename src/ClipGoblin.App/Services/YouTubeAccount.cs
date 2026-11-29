@@ -14,11 +14,23 @@ public interface IYouTubeAccount
     Task SignInAsync(Action<Uri> openBrowser, CancellationToken cancellationToken);
 
     Task SignOutAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The sign-in ended: the user signed out, or Google no longer accepts it (e.g. access removed on Google's
+    /// page). May be raised on a background thread.
+    /// </summary>
+    event EventHandler? SignedOut;
 }
 
 /// <summary>Adapts <see cref="YouTubeAuthenticator"/> to <see cref="IYouTubeAccount"/>.</summary>
 public sealed class YouTubeAccount(YouTubeAuthenticator authenticator) : IYouTubeAccount
 {
+    public event EventHandler? SignedOut
+    {
+        add => authenticator.SignedOut += value;
+        remove => authenticator.SignedOut -= value;
+    }
+
     public bool IsSignedIn => authenticator.IsSignedIn;
 
     public bool CanReadChannel => authenticator.CanReadChannel;
