@@ -11,7 +11,7 @@
     <KeyBinding Gesture="Enter" Command="{Binding PlayCommand}" />
     <KeyBinding Gesture="Delete" Command="{Binding DeleteCommand}" />
     <KeyBinding Gesture="F2" Command="{Binding RenameCommand}" />
-    <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
+    <KeyBinding Gesture="F5" Command="{Binding RefreshNowCommand}" />
   </UserControl.KeyBindings>
 
   <UserControl.Styles>
@@ -221,92 +221,15 @@
 
         <TextBlock DockPanel.Dock="Top" Classes="section" Text="LIBRARY" Margin="20,4,20,6" />
 
-        <!-- Settings: replay folder, YouTube account and updates, out of the way until needed. -->
+        <!-- Settings: replay folder, YouTube and tags on their own page. -->
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBrush}" BorderThickness="0,1,0,0" Padding="12,10">
           <Button Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8"
-                  ToolTip.Tip="Replay folder, YouTube account and updates">
+                  Command="{Binding OpenSettingsCommand}"
+                  ToolTip.Tip="Replay folder, YouTube, tags and updates">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="Settings" />
               <TextBlock Text="Settings" />
             </StackPanel>
-            <Button.Flyout>
-              <Flyout Placement="RightEdgeAlignedBottom">
-                <StackPanel Width="320" Spacing="18" Margin="4">
-                  <TextBlock Text="Settings" FontSize="{StaticResource TitleFontSize}" FontWeight="Bold" />
-
-                  <StackPanel Spacing="6">
-                    <TextBlock Classes="section" Text="REPLAY FOLDER" />
-                    <TextBlock Text="{Binding Folder.Path, FallbackValue=''}" TextTrimming="PathSegmentEllipsis"
-                               ToolTip.Tip="{Binding Folder.Path, FallbackValue=''}" />
-                    <TextBlock Classes="muted" Text="{Binding FolderSourceText}" />
-                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
-                      <Button Content="Change…" Command="{Binding ChangeFolderCommand}" />
-                      <Button Content="Auto-detect" Command="{Binding UseDetectedFolderCommand}"
-                              ToolTip.Tip="Use the folder configured in the NVIDIA App" />
-                    </StackPanel>
-                  </StackPanel>
-
-                  <!-- Hidden entirely when no YouTube client is configured. -->
-                  <StackPanel Spacing="6" IsVisible="{Binding YouTube.IsAvailable}">
-                    <TextBlock Classes="section" Text="YOUTUBE" />
-                    <TextBlock Text="{Binding YouTube.StatusText}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding YouTube.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
-                               FontSize="{StaticResource CaptionFontSize}"
-                               IsVisible="{Binding YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Classes="muted" Text="{Binding ChannelStatusText}" TextWrapping="Wrap"
-                               IsVisible="{Binding ChannelStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
-                      <Button Content="{Binding YouTube.SignInText}" Command="{Binding YouTube.SignInCommand}"
-                              IsVisible="{Binding YouTube.ShowsSignIn}" />
-                      <Button Content="Cancel" Command="{Binding YouTube.SignInCancelCommand}"
-                              IsVisible="{Binding YouTube.IsSigningIn}" />
-                      <Button Content="Sign out" Command="{Binding YouTube.SignOutCommand}"
-                              IsVisible="{Binding YouTube.IsSignedIn}" />
-                    </StackPanel>
-                  </StackPanel>
-
-                  <!-- Built-in tags can be recoloured but not deleted; tags of your own will come later. -->
-                  <StackPanel Spacing="6">
-                    <TextBlock Classes="section" Text="TAGS" />
-                    <ItemsControl ItemsSource="{Binding TagColors}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TagColorViewModel">
-                          <DockPanel Margin="0,2">
-                            <ComboBox DockPanel.Dock="Right" Width="130" ItemsSource="{Binding AvailableColors}"
-                                      SelectedItem="{Binding Color}" AutomationProperties.Name="{Binding Name}">
-                              <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="tags:TagColor">
-                                  <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Ellipse Classes="tagDot" Fill="{Binding Converter={x:Static views:TagBrushes.Background}}" />
-                                    <TextBlock Text="{Binding}" />
-                                  </StackPanel>
-                                </DataTemplate>
-                              </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                          </DockPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-
-                  <!-- Portable copies can't update themselves; they get a link instead. -->
-                  <StackPanel Spacing="6" DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
-                              IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
-                    <TextBlock Classes="section" Text="UPDATES" />
-                    <TextBlock Text="{Binding VersionText}" />
-                    <StackPanel Spacing="6" IsVisible="{Binding CanUpdate}">
-                      <CheckBox Content="Check for updates at startup" IsChecked="{Binding CheckAtStartup}" />
-                      <Button Content="Check now" Command="{Binding CheckNowCommand}" />
-                      <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap"
-                                 IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <Button Content="New versions on GitHub" Command="{Binding OpenReleasesPageCommand}"
-                            IsVisible="{Binding !CanUpdate}" />
-                  </StackPanel>
-                </StackPanel>
-              </Flyout>
-            </Button.Flyout>
           </Button>
         </Border>
 
@@ -362,6 +285,10 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <!-- With many tags the sidebar would push out the games; the rest waits behind this link. -->
+          <Button Classes="subtle" Content="{Binding ShowAllTagsText}" Command="{Binding ToggleShowAllTagsCommand}"
+                  IsVisible="{Binding HasMoreTags}" Margin="20,2,20,0" Padding="4,2"
+                  Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource CaptionFontSize}" />
         </StackPanel>
 
         <ListBox x:Name="GameList" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}"
@@ -430,7 +357,7 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <Button Classes="subtle" Command="{Binding RefreshCommand}" ToolTip.Tip="Scan the folder again (F5)"
+        <Button Classes="subtle" Command="{Binding RefreshNowCommand}" ToolTip.Tip="Scan the folder and check YouTube again (F5)"
                 AutomationProperties.Name="Refresh" Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center">
           <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="18" />
         </Button>
@@ -597,6 +524,13 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <!-- A new tag: type and press Enter; it goes straight onto the selection. -->
+                <TextBox Text="{Binding NewTagName}" PlaceholderText="New tag…" Margin="0,6,0,0"
+                         AutomationProperties.Name="New tag">
+                  <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding CreateTagCommand}" />
+                  </TextBox.KeyBindings>
+                </TextBox>
               </StackPanel>
             </Flyout>
           </Button.Flyout>

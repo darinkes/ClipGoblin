@@ -362,11 +362,104 @@ public sealed class LibraryViewModelTests : IDisposable
         await library.RefreshCommand.ExecuteAsync(null);
 
         // Act
-        library.TagColors.Single(setting => setting.Tag.Id == BuiltInTags.Replay.Id).Color = TagColor.Purple;
+        library.TagSettings.Single(setting => setting.Tag.Id == BuiltInTags.Replay.Id).Color = TagColor.Purple;
 
         // Assert
         Assert.Equal(TagColor.Purple, Assert.Single(library.Recordings[0].Tags).Color);
-        Assert.Equal(BuiltInTags.All.Count, library.TagColors.Count);
+        Assert.Equal(BuiltInTags.All.Count, library.TagSettings.Count);
+    }
+
+    [Fact]
+    public async Task New_tag_from_the_tag_menu_goes_onto_the_selection()
+    {
+        // Arrange
+        CreateVideo("a.mp4");
+        CreateVideo("b.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+
+        // Act
+        library.NewTagName = "Funny";
+        library.CreateTagCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(["Funny"], library.Recordings[0].Tags.Select(chip => chip.Name));
+        Assert.Empty(library.Recordings[1].Tags);
+        Assert.Equal("", library.NewTagName);
+        Assert.Contains(library.TagSettings, setting => setting.Name == "Funny" && setting.IsEditable);
+        Assert.Equal(["Funny 1"], library.TagGroups.Select(group => $"{group.Name} {group.Count}"));
+    }
+
+    [Fact]
+    public async Task User_tag_can_be_renamed_and_deleted_in_the_settings_after_asking()
+    {
+        // Arrange
+        CreateVideo("a.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        library.NewTagName = "Funny";
+        library.CreateTagCommand.Execute(null);
+
+        // Act
+        library.TagSettings.Single(setting => setting.Name == "Funny").Name = "Clutch";
+        bool renamed = library.Recordings[0].HasTag(library.TagSettings.Single(setting => setting.Name == "Clutch").Tag.Id);
+        _dialogs.ConfirmAnswer = true;
+        await library.TagSettings.Single(setting => setting.Name == "Clutch").DeleteCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.True(renamed);
+        Assert.Contains("It comes off 1 recording.", Assert.Single(_dialogs.Confirmations));
+        Assert.Empty(library.Recordings[0].Tags);
+        Assert.Equal(BuiltInTags.All.Count, library.TagSettings.Count);
+        Assert.False(library.TagSettings.Single(setting => setting.Tag.Id == BuiltInTags.Replay.Id).DeleteCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Sidebar_shows_the_first_tags_until_asked_for_all()
+    {
+        // Arrange: seven tags in use.
+        CreateVideo("a.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        foreach (string name in (string[])["A", "B", "C", "D", "E", "F", "G"])
+        {
+            library.NewTagName = name;
+            library.CreateTagCommand.Execute(null);
+        }
+
+        // Act
+        int collapsed = library.TagGroups.Count;
+        string collapsedText = library.ShowAllTagsText;
+        library.ToggleShowAllTagsCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(6, collapsed);
+        Assert.Equal("Show all 7", collapsedText);
+        Assert.Equal(7, library.TagGroups.Count);
+        Assert.Equal("Show fewer", library.ShowAllTagsText);
+    }
+
+    [Fact]
+    public async Task Refresh_button_checks_the_channel_even_right_after_a_check()
+    {
+        // Arrange
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        string path = Path.Combine(_services.SessionReplayFolder!, "clip.mp4");
+        _services.UploadHistory.Remember(new UploadRecord(path, 32, "abc123", "Clutch ace", DateTimeOffset.Now.AddDays(-2)));
+        var channel = new FakeChannelReader();
+        channel.Videos.Add(new ChannelVideo("abc123", "Clutch ace", DateTimeOffset.Now.AddDays(-2), FileName: null, FileSizeBytes: null));
+        LibraryViewModel library = CreateLibrary(youTubeAvailable: true, channel);
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Act: deleted on YouTube a moment later, well within the ten minutes.
+        channel.Videos.Clear();
+        await library.RefreshNowCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.False(library.Recordings[0].HasTag(BuiltInTags.OnYouTube.Id));
     }
 
     private LibraryViewModel CreateLibrary(bool youTubeAvailable = false, IChannelReader? channel = null)

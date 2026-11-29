@@ -32,8 +32,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _dialogs = dialogs;
         _settings = settings;
 
+        Settings = new SettingsViewModel(library);
+
         Library.PlayRequested += OpenPlayer;
         Library.UploadRequested += recording => OnUploadRequested(recording.Model);
+        Library.SettingsRequested += () => IsSettingsOpen = true;
+        Settings.CloseRequested += () => IsSettingsOpen = false;
         Player.CloseRequested += () => IsPlayerOpen = false;
         Player.ExportClipRequested += OnExportClipRequested;
     }
@@ -42,8 +46,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public PlayerViewModel Player { get; }
 
+    public SettingsViewModel Settings { get; }
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLibraryShown))]
     public partial bool IsPlayerOpen { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLibraryShown))]
+    public partial bool IsSettingsOpen { get; set; }
+
+    /// <summary>The library is the page underneath; the player and the settings each cover it.</summary>
+    public bool IsLibraryShown => !IsPlayerOpen && !IsSettingsOpen;
 
     /// <summary>Opens the player on the recordings currently shown, so Previous/Next follow the library's order.</summary>
     private void OpenPlayer(RecordingViewModel recording)

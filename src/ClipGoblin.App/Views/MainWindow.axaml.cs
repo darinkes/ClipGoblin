@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         PlayerPanel.PropertyChanged += OnPlayerPanelPropertyChanged;
+        SettingsPanel.PropertyChanged += OnSettingsPanelPropertyChanged;
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -29,6 +30,15 @@ public partial class MainWindow : Window
         if (_player is not null)
         {
             _player.PropertyChanged += OnPlayerPropertyChanged;
+        }
+    }
+
+    /// <summary>Gives the settings keyboard focus when they open, so Esc goes back right away.</summary>
+    private void OnSettingsPanelPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsVisibleProperty && SettingsPanel.IsVisible)
+        {
+            SettingsPage.Focus();
         }
     }
 

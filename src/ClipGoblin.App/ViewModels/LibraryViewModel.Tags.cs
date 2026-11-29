@@ -2,21 +2,39 @@ using System.Collections.ObjectModel;
 using ClipGoblin.Core.Tags;
 using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ClipGoblin.App.ViewModels;
 
-/// <summary>The library's tags: on the cards, as a filter in the sidebar, per selection and in the settings.</summary>
-public sealed partial class LibraryViewModel
+/// <summary>
+/// The library's tags: on the cards, as a filter in the sidebar, per selection, managed in the settings,
+/// and the channel check that keeps "On YouTube" true.
+/// </summary>
+public sealed partial class LibraryViewModel : ITagEditor
 {
+    /// <summary>The sidebar shows this many tags until the user asks for all of them.</summary>
+    private const int CollapsedTagCount = 6;
+
     private static readonly TimeSpan s_channelCheckInterval = TimeSpan.FromMinutes(10);
 
     private DateTimeOffset? _lastChannelCheck;
     private bool _isCheckingChannel;
+    private int _tagsInUse;
 
     /// <summary>The tags that occur in the library, with how many recordings have each.</summary>
     public ObservableCollection<TagGroupViewModel> TagGroups { get; } = [];
 
     public bool HasTagGroups => TagGroups.Count > 0;
+
+    /// <summary>Whether the sidebar lists every tag in use or only the first few.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAllTagsText))]
+    public partial bool IsShowingAllTags { get; set; }
+
+    /// <summary>More tags are in use than the sidebar shows when collapsed.</summary>
+    public bool HasMoreTags => _tagsInUse > CollapsedTagCount;
+
+    public string ShowAllTagsText => IsShowingAllTags ? "Show fewer" : $"Show all {_tagsInUse}";
 
     /// <summary>The tag filter; null shows recordings with any tags.</summary>
     [ObservableProperty]
@@ -25,8 +43,13 @@ public sealed partial class LibraryViewModel
     /// <summary>Every tag with a check box for the selected recordings.</summary>
     public ObservableCollection<TagOptionViewModel> SelectionTags { get; } = [];
 
-    /// <summary>Every tag with its colour, for the settings.</summary>
-    public ObservableCollection<TagColorViewModel> TagColors { get; } = [];
+    /// <summary>The name typed into the tag menu's "New tag" box.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateTagCommand))]
+    public partial string NewTagName { get; set; } = "";
+
+    /// <summary>Every tag for the settings, with its colour and how often it is used.</summary>
+    public ObservableCollection<TagSettingViewModel> TagSettings { get; } = [];
 
     /// <summary>Exactly one recording is selected and ClipGoblin uploaded it.</summary>
     [ObservableProperty]
@@ -40,15 +63,46 @@ public sealed partial class LibraryViewModel
     [ObservableProperty]
     public partial string? ChannelStatusText { get; private set; }
 
+    void ITagEditor.SetColor(Tag tag, TagColor color)
+    {
+        _services.Tags.SetColor(tag, color);
+    }
+
+    bool ITagEditor.Rename(Tag tag, string newName)
+    {
+        return _services.Tags.RenameTag(tag, newName);
+    }
+
+    async Task ITagEditor.DeleteAsync(Tag tag, int recordingCount)
+    {
+        string usage = recordingCount switch
+        {
+            0 => "No recording has it.",
+            1 => "It comes off 1 recording.",
+            _ => $"It comes off {recordingCount} recordings.",
+        };
+        bool confirmed = await _dialogs.ConfirmAsync(
+            "Delete tag", $"Delete the tag \"{tag.Name}\"? {usage} The recordings themselves stay.", "Delete", isDestructive: true);
+        if (confirmed)
+        {
+            _services.Tags.DeleteTag(tag);
+        }
+    }
+
     partial void OnSelectedTagGroupChanged(TagGroupViewModel? value)
     {
         ApplyFilter();
     }
 
+    partial void OnIsShowingAllTagsChanged(bool value)
+    {
+        RebuildTagGroups();
+    }
+
     /// <summary>
     /// Compares the "On YouTube" tags with the channel: deleted videos lose the tag, videos uploaded another way
     /// get it when YouTube knows their file. Rescans happen often, so they check at most every few minutes;
-    /// <paramref name="force"/> checks anyway, e.g. right after signing in.
+    /// <paramref name="force"/> checks anyway, e.g. right after signing in or on Refresh.
     /// </summary>
     public async Task CheckChannelAsync(bool force)
     {
@@ -79,6 +133,27 @@ public sealed partial class LibraryViewModel
         }
     }
 
+    /// <summary>The "Check now" button in the settings.</summary>
+    [RelayCommand]
+    private Task CheckChannelNowAsync()
+    {
+        return CheckChannelAsync(force: true);
+    }
+
+    /// <summary>Creates the tag typed into the tag menu and puts it on the selected recordings.</summary>
+    [RelayCommand(CanExecute = nameof(CanCreateTag))]
+    private void CreateTag()
+    {
+        Tag tag = _services.Tags.CreateTag(NewTagName);
+        NewTagName = "";
+        SetTagOnSelection(tag, assigned: true);
+    }
+
+    private bool CanCreateTag()
+    {
+        return NewTagName.Trim().Length > 0;
+    }
+
     private void OnSignedIn()
     {
         _ = CheckChannelAsync(force: true);
@@ -91,7 +166,7 @@ public sealed partial class LibraryViewModel
         {
             ApplyTags();
             RebuildTagGroups();
-            RebuildTagColors();
+            RebuildTagSettings();
             ApplyFilter();
         });
     }
@@ -115,30 +190,47 @@ public sealed partial class LibraryViewModel
         return isUploadTag ? $"On YouTube as \"{upload!.Title}\"" : null;
     }
 
-    /// <summary>Rebuilds the tag filter in the sidebar, keeping the chosen tag while it still occurs.</summary>
+    /// <summary>
+    /// Rebuilds the tag filter in the sidebar, keeping the chosen tag while it still occurs. Collapsed, it shows
+    /// the first few tags, plus the chosen one if that is further down.
+    /// </summary>
     private void RebuildTagGroups()
     {
         string? selectedId = SelectedTagGroup?.Tag.Id;
-        TagGroups.Clear();
+        List<TagGroupViewModel> inUse = [];
         foreach (Tag tag in _services.Tags.All)
         {
             int count = _allRecordings.Count(item => item.HasTag(tag.Id));
             if (count > 0)
             {
-                TagGroups.Add(new TagGroupViewModel(tag, count));
+                inUse.Add(new TagGroupViewModel(tag, count));
             }
+        }
+
+        _tagsInUse = inUse.Count;
+        List<TagGroupViewModel> shown = IsShowingAllTags
+            ? inUse
+            : [.. inUse.Where((group, index) => index < CollapsedTagCount || group.Tag.Id == selectedId)];
+
+        TagGroups.Clear();
+        foreach (TagGroupViewModel group in shown)
+        {
+            TagGroups.Add(group);
         }
 
         SelectedTagGroup = TagGroups.FirstOrDefault(group => group.Tag.Id == selectedId);
         OnPropertyChanged(nameof(HasTagGroups));
+        OnPropertyChanged(nameof(HasMoreTags));
+        OnPropertyChanged(nameof(ShowAllTagsText));
     }
 
-    private void RebuildTagColors()
+    private void RebuildTagSettings()
     {
-        TagColors.Clear();
+        TagSettings.Clear();
         foreach (Tag tag in _services.Tags.All)
         {
-            TagColors.Add(new TagColorViewModel(tag, _services.Tags.SetColor));
+            int count = _allRecordings.Count(item => item.HasTag(tag.Id));
+            TagSettings.Add(new TagSettingViewModel(tag, count, this));
         }
     }
 
@@ -183,5 +275,11 @@ public sealed partial class LibraryViewModel
         {
             _services.Tags.SetTag(item.Model, item.Upload is not null, tag, assigned);
         }
+    }
+
+    [RelayCommand]
+    private void ToggleShowAllTags()
+    {
+        IsShowingAllTags = !IsShowingAllTags;
     }
 }

@@ -11,8 +11,11 @@
         Background="{StaticResource WindowBackgroundBrush}">
   <!-- Both pages stay alive; only visibility switches, so the video surface isn't recreated each time. -->
   <Panel>
-    <Panel IsVisible="{Binding !IsPlayerOpen}">
+    <Panel IsVisible="{Binding IsLibraryShown}">
       <views:LibraryView DataContext="{Binding Library}" />
+    </Panel>
+    <Panel x:Name="SettingsPanel" IsVisible="{Binding IsSettingsOpen}">
+      <views:SettingsView x:Name="SettingsPage" DataContext="{Binding Settings}" />
     </Panel>
     <Panel x:Name="PlayerPanel" IsVisible="{Binding IsPlayerOpen}">
       <views:PlayerView x:Name="PlayerPage" DataContext="{Binding Player}" />

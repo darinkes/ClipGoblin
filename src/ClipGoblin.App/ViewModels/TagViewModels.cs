@@ -1,5 +1,6 @@
 using ClipGoblin.Core.Tags;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ClipGoblin.App.ViewModels;
 
@@ -54,18 +55,59 @@ public sealed class TagOptionViewModel(Tag tag, bool? isChecked, Action<Tag, boo
     }
 }
 
-/// <summary>A tag in the settings, where its colour can be changed. Built-in tags can't be deleted.</summary>
-public sealed class TagColorViewModel(Tag tag, Action<Tag, TagColor> setColor) : ObservableObject
+/// <summary>What the settings page can do with a tag; the library implements it with the tag service.</summary>
+public interface ITagEditor
+{
+    void SetColor(Tag tag, TagColor color);
+
+    /// <summary>False when the name is empty or already taken; the old name stays then.</summary>
+    bool Rename(Tag tag, string newName);
+
+    /// <summary>Asks first, then deletes; only for the user's own tags.</summary>
+    Task DeleteAsync(Tag tag, int recordingCount);
+}
+
+/// <summary>
+/// A tag in the settings: every tag can be recoloured; the user's own tags can also be renamed and deleted,
+/// built-in ones are locked.
+/// </summary>
+public sealed partial class TagSettingViewModel(Tag tag, int recordingCount, ITagEditor editor) : ObservableObject
 {
     private TagColor _color = tag.Color;
+    private string _name = tag.Name;
 
     public static IReadOnlyList<TagColor> Colors { get; } = Enum.GetValues<TagColor>();
 
     public Tag Tag { get; } = tag;
 
-    public string Name => Tag.Name;
+    public bool IsBuiltIn => Tag.IsBuiltIn;
+
+    public bool IsEditable => !Tag.IsBuiltIn;
 
     public IReadOnlyList<TagColor> AvailableColors => Colors;
+
+    public string CountText => recordingCount == 1 ? "1 recording" : $"{recordingCount} recordings";
+
+    /// <summary>Renames when the text box loses focus; an empty or taken name falls back to the old one.</summary>
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (_name == value)
+            {
+                return;
+            }
+
+            if (editor.Rename(Tag, value))
+            {
+                _name = value.Trim();
+            }
+
+            // Also after a refused rename, so the text box shows the name that is really in use.
+            OnPropertyChanged();
+        }
+    }
 
     public TagColor Color
     {
@@ -79,7 +121,13 @@ public sealed class TagColorViewModel(Tag tag, Action<Tag, TagColor> setColor) :
 
             _color = value;
             OnPropertyChanged();
-            setColor(Tag, value);
+            editor.SetColor(Tag, value);
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsEditable))]
+    private Task DeleteAsync()
+    {
+        return editor.DeleteAsync(Tag, recordingCount);
     }
 }

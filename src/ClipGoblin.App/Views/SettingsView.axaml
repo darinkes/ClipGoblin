@@ -1,0 +1,195 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ClipGoblin.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:views="using:ClipGoblin.App.Views"
+             xmlns:tags="using:ClipGoblin.Core.Tags"
+             x:Class="ClipGoblin.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel"
+             Focusable="True">
+
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+  </UserControl.KeyBindings>
+
+  <UserControl.Styles>
+    <Style Selector="StackPanel.settingsSection">
+      <Setter Property="Spacing" Value="8" />
+      <Setter Property="Margin" Value="0,0,0,28" />
+    </Style>
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontSize" Value="{StaticResource TitleFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Navigation entries look like the sidebar's games, with the same green bar on the chosen one. -->
+    <Style Selector="ListBox#SectionList > ListBoxItem">
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#SectionList > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#SectionList > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+
+    <Style Selector="Ellipse.tagDot">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tagRow">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Title bar, like the player's. -->
+    <Border DockPanel.Dock="Top" Padding="12,8" Background="{StaticResource PanelBrush}">
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Classes="subtle" Command="{Binding CloseCommand}"
+                ToolTip.Tip="Back to the library (Esc)" Margin="0,0,12,0" Height="36">
+          <StackPanel Classes="iconText">
+            <ic:SymbolIcon Symbol="ArrowLeft" />
+            <TextBlock Text="Library" />
+          </StackPanel>
+        </Button>
+        <TextBlock Text="Settings" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <!-- Sections. -->
+    <Border DockPanel.Dock="Left" Width="220" Background="{StaticResource PanelBrush}" Padding="12,16">
+      <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}"
+               Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SettingsSectionOption">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="40,28,40,40">
+
+        <!-- General: where the recordings are, and updates. -->
+        <StackPanel IsVisible="{Binding IsGeneralShown}">
+          <TextBlock Classes="sectionTitle" Text="General" />
+
+          <StackPanel Classes="settingsSection">
+            <TextBlock Classes="section" Text="REPLAY FOLDER" />
+            <TextBlock Text="{Binding Library.Folder.Path, FallbackValue=''}" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" Text="{Binding Library.FolderSourceText}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+              <Button Content="Change…" Command="{Binding Library.ChangeFolderCommand}" />
+              <Button Content="Auto-detect" Command="{Binding Library.UseDetectedFolderCommand}"
+                      ToolTip.Tip="Use the folder configured in the NVIDIA App" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Portable copies can't update themselves; they get a link instead. -->
+          <StackPanel Classes="settingsSection" DataContext="{Binding Library.Updates}" x:DataType="vm:UpdateViewModel"
+                      IsVisible="{Binding VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+            <TextBlock Classes="section" Text="UPDATES" />
+            <TextBlock Text="{Binding VersionText}" />
+            <StackPanel Spacing="8" IsVisible="{Binding CanUpdate}">
+              <CheckBox Content="Check for updates at startup" IsChecked="{Binding CheckAtStartup}" />
+              <Button Content="Check now" Command="{Binding CheckNowCommand}" />
+              <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap"
+                         IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Button Content="New versions on GitHub" Command="{Binding OpenReleasesPageCommand}"
+                    IsVisible="{Binding !CanUpdate}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- YouTube: account and channel check. -->
+        <StackPanel IsVisible="{Binding IsYouTubeShown}">
+          <TextBlock Classes="sectionTitle" Text="YouTube" />
+
+          <StackPanel Classes="settingsSection">
+            <TextBlock Classes="section" Text="ACCOUNT" />
+            <TextBlock Text="{Binding Library.YouTube.StatusText}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Library.YouTube.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding Library.YouTube.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+              <Button Classes="accent" Content="{Binding Library.YouTube.SignInText}" Command="{Binding Library.YouTube.SignInCommand}"
+                      IsVisible="{Binding Library.YouTube.ShowsSignIn}" />
+              <Button Content="Cancel" Command="{Binding Library.YouTube.SignInCancelCommand}"
+                      IsVisible="{Binding Library.YouTube.IsSigningIn}" />
+              <Button Content="Sign out" Command="{Binding Library.YouTube.SignOutCommand}"
+                      IsVisible="{Binding Library.YouTube.IsSignedIn}" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Classes="settingsSection" IsVisible="{Binding Library.YouTube.CanReadChannel}">
+            <TextBlock Classes="section" Text="CHANNEL" />
+            <TextBlock Classes="hint"
+                       Text="ClipGoblin compares your recordings with the videos on your channel: deleted videos lose the &quot;On YouTube&quot; tag, and videos uploaded another way get it when YouTube knows their file. It checks at startup, on Refresh and every ten minutes after the folder changes." />
+            <TextBlock Classes="muted" Text="{Binding Library.ChannelStatusText}" TextWrapping="Wrap"
+                       IsVisible="{Binding Library.ChannelStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Content="Check now" Command="{Binding Library.CheckChannelNowCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Tags: every tag with its colour; the user's own can be renamed and deleted. -->
+        <StackPanel IsVisible="{Binding IsTagsShown}">
+          <TextBlock Classes="sectionTitle" Text="Tags" />
+          <TextBlock Classes="hint" Margin="0,0,0,16"
+                     Text="Built-in tags are set automatically and can only be recoloured. Make your own in the Tags menu of a selected recording; rename or delete them here." />
+
+          <ItemsControl ItemsSource="{Binding Library.TagSettings}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TagSettingViewModel">
+                <Border Classes="tagRow">
+                  <Grid ColumnDefinitions="24,*,120,140,40">
+                    <Ellipse Grid.Column="0" Classes="tagDot" Fill="{Binding Color, Converter={x:Static views:TagBrushes.Background}}" />
+
+                    <!-- Built-in names are fixed; the user's own are edited in place and saved on leaving the box. -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                IsVisible="{Binding IsBuiltIn}">
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                      <ic:SymbolIcon Symbol="LockClosed" FontSize="14" Foreground="{StaticResource MutedTextBrush}"
+                                     ToolTip.Tip="Built-in tag: set automatically, can't be renamed or deleted" />
+                    </StackPanel>
+                    <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding IsEditable}"
+                             Margin="0,0,12,0" AutomationProperties.Name="Tag name" />
+
+                    <TextBlock Grid.Column="2" Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="3" ItemsSource="{Binding AvailableColors}" SelectedItem="{Binding Color}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Tag colour">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="tags:TagColor">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse Classes="tagDot" Fill="{Binding Converter={x:Static views:TagBrushes.Background}}" />
+                            <TextBlock Text="{Binding}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="4" Classes="subtle danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditable}"
+                            HorizontalAlignment="Right" Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Delete tag" AutomationProperties.Name="Delete tag">
+                      <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

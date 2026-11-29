@@ -70,7 +70,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         _mediaLoader.ProgressChanged += OnMediaProgressChanged;
         _services.UploadHistory.Changed += OnTagsChanged;
         _services.Tags.Changed += OnTagsChanged;
-        RebuildTagColors();
+        RebuildTagSettings();
         YouTube.SignedIn += OnSignedIn;
     }
 
@@ -79,6 +79,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     /// <summary>Raised when the user wants to upload a recording to YouTube.</summary>
     public event Action<RecordingViewModel>? UploadRequested;
+
+    /// <summary>Raised when the user wants the settings page.</summary>
+    public event Action? SettingsRequested;
 
     /// <summary>The YouTube account area in the sidebar.</summary>
     public YouTubeAccountViewModel YouTube { get; }
@@ -182,6 +185,23 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// The Refresh button and F5: scans the folder and checks the YouTube channel right away. Automatic rescans
+    /// after folder changes use <see cref="RefreshCommand"/>, which checks the channel at most every few minutes.
+    /// </summary>
+    [RelayCommand]
+    private async Task RefreshNowAsync()
+    {
+        await RefreshCommand.ExecuteAsync(null);
+        await CheckChannelAsync(force: true);
+    }
+
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        SettingsRequested?.Invoke();
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
@@ -206,6 +226,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         RebuildGameGroups();
         RebuildTagGroups();
+        RebuildTagSettings();
         ApplyFilter();
 
         // Only recordings without a thumbnail need loading: new ones, and any a previous run didn't finish.
@@ -447,6 +468,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         RebuildGameGroups();
         RebuildTagGroups();
+        RebuildTagSettings();
         ApplyFilter();
     }
 
