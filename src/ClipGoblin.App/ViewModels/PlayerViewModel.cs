@@ -46,7 +46,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _settings = settings;
 
         Player.PositionChanged += OnPlayerPositionChanged;
-        Player.DurationChanged += duration => Duration = duration;
+        Player.DurationChanged += OnPlayerDurationChanged;
         Player.PausedChanged += paused => IsPaused = paused;
         Player.AudioTracksChanged += OnAudioTracksChanged;
         Player.PlaybackEnded += OnPlaybackEnded;
@@ -409,6 +409,22 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         {
             Player.SelectAudioTrack(value.TrackIds[0]);
         }
+    }
+
+    /// <summary>
+    /// The length the library measured when it opened the file wins. While playing, mpv raises its estimate once
+    /// its read-ahead reaches video frames that the file's edit list cuts off, which lossless clips end with:
+    /// a clip that plays for 3.99 s went to 4.42 s, and the timeline ran past the real end. mpv's value only
+    /// fills in for recordings the library hasn't measured yet.
+    /// </summary>
+    private void OnPlayerDurationChanged(double duration)
+    {
+        if (Current?.Info is { DurationSeconds: > 0 })
+        {
+            return;
+        }
+
+        Duration = duration;
     }
 
     private void OnPlayerPositionChanged(double position)

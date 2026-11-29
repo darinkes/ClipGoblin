@@ -272,6 +272,38 @@ public class PlayerViewModelTests
     }
 
     [Fact]
+    public void Measured_length_wins_over_mpvs_later_estimate()
+    {
+        // Arrange: a lossless clip that plays 3.99 s; its video track carries frames up to 4.42 s that the
+        // edit list cuts off, and mpv raises its estimate once it has read them.
+        PlayerViewModel viewModel = CreateViewModel();
+        List<RecordingViewModel> playlist = CreatePlaylist("clip.mp4");
+        playlist[0].Info = new MediaInfo(3.989, 2560, 1440, 60, "h264", 1);
+        viewModel.Open(playlist, 0);
+
+        // Act
+        _player.RaiseDurationChanged(3.989);
+        _player.RaiseDurationChanged(4.424);
+
+        // Assert
+        Assert.Equal(3.989, viewModel.Duration);
+    }
+
+    [Fact]
+    public void Mpv_gives_the_length_of_a_recording_not_measured_yet()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        viewModel.Open(CreatePlaylist("new.mp4"), 0);
+
+        // Act
+        _player.RaiseDurationChanged(12.5);
+
+        // Assert
+        Assert.Equal(12.5, viewModel.Duration);
+    }
+
+    [Fact]
     public void Export_needs_marks_and_hands_over_range_and_single_tracks()
     {
         // Arrange
