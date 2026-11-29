@@ -29,6 +29,7 @@ public sealed partial class TranslationTests
         "Replay",
         "Highlight",
         "Clip",
+        "Start",
     };
 
     public static TheoryData<string> ResourceClasses()
