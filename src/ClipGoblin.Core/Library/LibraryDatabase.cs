@@ -4,13 +4,13 @@ using Microsoft.Data.Sqlite;
 namespace ClipGoblin.Core.Library;
 
 /// <summary>
-/// Local SQLite store: cached probe results and the upload history; tags and favorites will live here later.
+/// Local SQLite store: cached probe results, the upload history and tag changes.
 /// A cached entry is only valid while the file's size and modification time are unchanged.
 /// Thread-safe: all access goes through one connection guarded by a lock.
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _lock = new();
@@ -164,6 +164,97 @@ public sealed class LibraryDatabase : IDisposable
         }
     }
 
+    /// <summary>Tag colours the user changed, by tag ID.</summary>
+    public IReadOnlyDictionary<string, string> GetTagColors()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT tag_id, color FROM tag_colors";
+
+            Dictionary<string, string> colors = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                colors[reader.GetString(0)] = reader.GetString(1);
+            }
+
+            return colors;
+        }
+    }
+
+    public void SetTagColor(string tagId, string color)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "INSERT OR REPLACE INTO tag_colors (tag_id, color) VALUES ($tagId, $color)";
+            command.Parameters.AddWithValue("$tagId", tagId);
+            command.Parameters.AddWithValue("$color", color);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Every per-file tag change: the file's normalized path, the tag and whether it was added or removed.</summary>
+    public IReadOnlyList<(string Path, string TagId, bool Assigned)> GetTagChanges()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT path, tag_id, assigned FROM recording_tags";
+
+            List<(string, string, bool)> changes = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                changes.Add((reader.GetString(0), reader.GetString(1), reader.GetInt64(2) != 0));
+            }
+
+            return changes;
+        }
+    }
+
+    /// <summary>Stores that a tag was added to or removed from a file; null forgets the change.</summary>
+    public void SetTagChange(string path, string tagId, bool? assigned)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = assigned is null
+                ? "DELETE FROM recording_tags WHERE path = $path AND tag_id = $tagId"
+                : "INSERT OR REPLACE INTO recording_tags (path, tag_id, assigned) VALUES ($path, $tagId, $assigned)";
+            command.Parameters.AddWithValue("$path", NormalizePath(path));
+            command.Parameters.AddWithValue("$tagId", tagId);
+            command.Parameters.AddWithValue("$assigned", assigned == true ? 1 : 0);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Moves a file's tag changes along with a rename, or drops them (newPath null) when it was deleted.</summary>
+    public void MoveTagChanges(string oldPath, string? newPath)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = newPath is null
+                ? "DELETE FROM recording_tags WHERE path = $old"
+                : "UPDATE OR REPLACE recording_tags SET path = $new WHERE path = $old";
+            command.Parameters.AddWithValue("$old", NormalizePath(oldPath));
+            command.Parameters.AddWithValue("$new", newPath is null ? "" : NormalizePath(newPath));
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// Windows paths are case-insensitive, so "C:\Videos" and "c:\videos" must map to the same row.
+    /// Public so caches of these rows can compare paths the same way.
+    /// </summary>
+    public static string NormalizePath(string path)
+    {
+        string fullPath = Path.GetFullPath(path);
+        return OperatingSystem.IsWindows() ? fullPath.ToUpperInvariant() : fullPath;
+    }
+
     private void Migrate()
     {
         int version = Convert.ToInt32(Scalar("PRAGMA user_version;"));
@@ -199,16 +290,24 @@ public sealed class LibraryDatabase : IDisposable
                 """);
         }
 
-        Execute($"PRAGMA user_version = {SchemaVersion};");
-    }
+        if (version < 3)
+        {
+            // Tag colours the user changed, and per-file tag changes on top of the automatic tags.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS tag_colors (
+                    tag_id TEXT PRIMARY KEY,
+                    color  TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS recording_tags (
+                    path     TEXT    NOT NULL,
+                    tag_id   TEXT    NOT NULL,
+                    assigned INTEGER NOT NULL,
+                    PRIMARY KEY (path, tag_id)
+                );
+                """);
+        }
 
-    /// <summary>
-    /// Windows paths are case-insensitive, so "C:\Videos" and "c:\videos" must map to the same row.
-    /// </summary>
-    private static string NormalizePath(string path)
-    {
-        string fullPath = Path.GetFullPath(path);
-        return OperatingSystem.IsWindows() ? fullPath.ToUpperInvariant() : fullPath;
+        Execute($"PRAGMA user_version = {SchemaVersion};");
     }
 
     private void Execute(string sql)
