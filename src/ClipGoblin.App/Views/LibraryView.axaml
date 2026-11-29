@@ -353,7 +353,7 @@
              SelectedItems="{Binding SelectedRecordings}"
              SelectionMode="Multiple"
              Background="Transparent"
-             Padding="12,4,12,96"
+             Padding="19,4,12,96"
              DoubleTapped="OnRecordingDoubleTapped">
       <ListBox.ContextMenu>
         <ContextMenu>
@@ -369,8 +369,9 @@
       </ListBox.ContextMenu>
       <ListBox.ItemsPanel>
         <ItemsPanelTemplate>
-          <!-- Centred, so the space left over on wide windows is split evenly instead of a gap on the right. -->
-          <WrapPanel HorizontalAlignment="Center" />
+          <!-- Left-aligned, so the first card stays in the same place when switching games; centring
+               moved it with every change of the number of cards per row. -->
+          <WrapPanel HorizontalAlignment="Left" />
         </ItemsPanelTemplate>
       </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>

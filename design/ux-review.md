@@ -86,8 +86,9 @@ list items and buttons, the green border on text boxes.
 
 All findings F1–F18 are fixed. F14 was solved by dropping the key label
 from the Play menu item, because Avalonia names the Enter key "Return"
-and offers no public way to rename it. F18 centres the grid instead of
-stretching the cards.
+and offers no public way to rename it. F18 first centred the grid
+instead of stretching the cards; round 2 aligns it left again, so the
+first card doesn't move when switching games.
 
 Still open: watching a few real gamers walk through the journeys while
 thinking aloud. The review above is a heuristic one and can't replace
