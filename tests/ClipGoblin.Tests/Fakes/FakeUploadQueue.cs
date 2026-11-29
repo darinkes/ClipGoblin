@@ -10,6 +10,8 @@ internal sealed class FakeUploadQueue : IUploadQueue
 
     public event EventHandler<UploadJob>? JobChanged;
 
+    public event EventHandler<Guid>? JobRemoved;
+
     public IReadOnlyList<UploadJob> Jobs => [.. _jobs];
 
     public List<Guid> Cancelled { get; } = [];
@@ -40,7 +42,10 @@ internal sealed class FakeUploadQueue : IUploadQueue
     public void Remove(Guid id)
     {
         Removed.Add(id);
-        _jobs.RemoveAll(job => job.Id == id);
+        if (_jobs.RemoveAll(job => job.Id == id) > 0)
+        {
+            JobRemoved?.Invoke(this, id);
+        }
     }
 
     public void Start()

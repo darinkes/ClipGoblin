@@ -162,13 +162,17 @@ public sealed class YouTubeUploadQueueTests : IDisposable
         var uploader = new FakeUploader();
         await using var queue = new YouTubeUploadQueue(uploader, _statePath, TimeProvider.System);
         UploadJob queued = queue.Enqueue(_clip, s_metadata);
+        List<Guid> removed = [];
+        queue.JobRemoved += (_, id) => removed.Add(id);
 
         queue.Remove(queued.Id);
         Assert.Single(queue.Jobs);
+        Assert.Empty(removed);
 
         queue.Cancel(queued.Id);
         queue.Remove(queued.Id);
         Assert.Empty(queue.Jobs);
+        Assert.Equal([queued.Id], removed);
     }
 
     [Fact]

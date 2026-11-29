@@ -82,6 +82,9 @@ public sealed partial class UploadsViewModel : ObservableObject
         }
 
         _queue.JobChanged += (_, job) => _uiDispatcher.Post(() => Apply(job));
+
+        // Jobs also leave the queue without the user, e.g. signing out deletes the finished ones.
+        _queue.JobRemoved += (_, id) => _uiDispatcher.Post(() => RemoveFromList(id));
     }
 
     /// <summary>Newest first, like the queue.</summary>
@@ -140,8 +143,7 @@ public sealed partial class UploadsViewModel : ObservableObject
     private void Remove(UploadJobViewModel job)
     {
         _queue.Remove(job.Id);
-        Jobs.Remove(job);
-        RaiseSummaryChanged();
+        RemoveFromList(job.Id);
     }
 
     [RelayCommand]
@@ -166,6 +168,17 @@ public sealed partial class UploadsViewModel : ObservableObject
         }
 
         RaiseSummaryChanged();
+    }
+
+    /// <summary>Takes a job off the list; nothing happens when it is already gone.</summary>
+    private void RemoveFromList(Guid id)
+    {
+        UploadJobViewModel? existing = Jobs.FirstOrDefault(item => item.Id == id);
+        if (existing is not null)
+        {
+            Jobs.Remove(existing);
+            RaiseSummaryChanged();
+        }
     }
 
     private void RaiseSummaryChanged()

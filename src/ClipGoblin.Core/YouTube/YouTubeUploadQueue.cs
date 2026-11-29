@@ -42,6 +42,9 @@ public interface IUploadQueue
     /// <summary>Raised on a background thread whenever a job changes; progress at most about four times a second.</summary>
     event EventHandler<UploadJob>? JobChanged;
 
+    /// <summary>Raised with the job's ID after <see cref="Remove"/> took a job off the list, on the caller's thread.</summary>
+    event EventHandler<Guid>? JobRemoved;
+
     UploadJob Enqueue(string filePath, VideoMetadata metadata);
 
     /// <summary>Stops a queued or running upload.</summary>
@@ -89,6 +92,8 @@ public sealed class YouTubeUploadQueue : IUploadQueue, IAsyncDisposable
     }
 
     public event EventHandler<UploadJob>? JobChanged;
+
+    public event EventHandler<Guid>? JobRemoved;
 
     public IReadOnlyList<UploadJob> Jobs
     {
@@ -179,12 +184,16 @@ public sealed class YouTubeUploadQueue : IUploadQueue, IAsyncDisposable
         lock (_lock)
         {
             StoredJob? job = Find(id);
-            if (job is not null && job.IsFinished)
+            if (job is null || !job.IsFinished)
             {
-                _jobs.Remove(job);
-                SaveJobs();
+                return;
             }
+
+            _jobs.Remove(job);
+            SaveJobs();
         }
+
+        JobRemoved?.Invoke(this, id);
     }
 
     public void Start()

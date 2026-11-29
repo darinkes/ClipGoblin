@@ -109,6 +109,23 @@ public class UploadsViewModelTests
     }
 
     [Fact]
+    public void Job_removed_from_the_queue_elsewhere_leaves_the_list()
+    {
+        // Arrange: signing out removes finished jobs from the queue, not through the list.
+        UploadsViewModel uploads = CreateViewModel();
+        uploads.Enqueue(@"C:\clips\done.mp4", s_metadata with { Title = "Done" });
+        uploads.Enqueue(@"C:\clips\running.mp4", s_metadata);
+        UploadJob done = _queue.Jobs[1];
+        _queue.Update(done with { State = UploadState.Completed, Progress = 1, VideoId = "abc123" });
+
+        // Act
+        _queue.Remove(done.Id);
+
+        // Assert
+        Assert.Equal(["Clutch 1v4"], uploads.Jobs.Select(job => job.Title));
+    }
+
+    [Fact]
     public void Cancel_and_retry_are_passed_to_the_queue()
     {
         // Arrange
