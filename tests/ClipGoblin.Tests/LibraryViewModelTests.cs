@@ -92,6 +92,26 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Play_button_on_a_card_selects_only_that_recording_and_plays_it()
+    {
+        // Arrange
+        CreateVideo("a.mp4");
+        CreateVideo("b.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        RecordingViewModel? played = null;
+        library.PlayRequested += item => played = item;
+
+        // Act
+        library.PlayRecordingCommand.Execute(library.Recordings[1]);
+
+        // Assert
+        Assert.Same(library.Recordings[1], played);
+        Assert.Equal([library.Recordings[1]], library.SelectedRecordings);
+    }
+
+    [Fact]
     public async Task Session_folder_is_labelled_as_such()
     {
         // Arrange

@@ -296,6 +296,18 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         PlayRequested?.Invoke(SelectedRecordings[0]);
     }
 
+    /// <summary>
+    /// The play button on a card: plays that recording, whatever was selected before. It becomes the
+    /// only selection, so it is still marked when the user comes back from the player.
+    /// </summary>
+    [RelayCommand]
+    private void PlayRecording(RecordingViewModel item)
+    {
+        SelectedRecordings.Clear();
+        SelectedRecordings.Add(item);
+        PlayRequested?.Invoke(item);
+    }
+
     [RelayCommand(CanExecute = nameof(CanUploadToYouTube))]
     private void UploadToYouTube()
     {

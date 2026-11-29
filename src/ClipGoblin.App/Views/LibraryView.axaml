@@ -97,16 +97,41 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
 
-    <Style Selector="Border.playOverlay">
+    <!-- The play button appears on hover and plays the card with one click; the rest of the card
+         only selects. -->
+    <Style Selector="Button.playOverlay">
+      <Setter Property="Width" Value="52" />
+      <Setter Property="Height" Value="52" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="26" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
       <Setter Property="Opacity" Value="0" />
+      <Setter Property="RenderTransform" Value="scale(1)" />
       <Setter Property="Transitions">
         <Transitions>
           <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
         </Transitions>
       </Setter>
     </Style>
-    <Style Selector="ListBox#RecordingList > ListBoxItem:pointerover Border.playOverlay">
+    <Style Selector="ListBox#RecordingList > ListBoxItem:pointerover Button.playOverlay">
       <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.playOverlay:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.12)" />
+    </Style>
+    <Style Selector="Button.playOverlay:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#b6ef84" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+    <Style Selector="Button.playOverlay:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
 
     <!-- Kind badges: filled pills, readable on any thumbnail. Colour only from styles: a local value
@@ -386,13 +411,14 @@
                 <Image Classes="thumbnail" Source="{Binding Thumbnail}" Stretch="UniformToFill"
                        Classes.loaded="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
-                <!-- Shown on hover so the card reads as something that plays. -->
-                <Border Classes="playOverlay" IsHitTestVisible="False"
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Width="52" Height="52" CornerRadius="26" Background="{StaticResource GoblinGreenBrush}">
-                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0"
-                                 Foreground="{StaticResource WindowBackgroundBrush}" />
-                </Border>
+                <!-- Not focusable: the keyboard plays the selection with Enter instead of tabbing
+                     through a button on every card. -->
+                <Button Classes="playOverlay" Focusable="False" ToolTip.Tip="Play"
+                        AutomationProperties.Name="Play"
+                        Command="{Binding $parent[ListBox].((vm:LibraryViewModel)DataContext).PlayRecordingCommand}"
+                        CommandParameter="{Binding}">
+                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0" />
+                </Button>
 
                 <Border Classes="badge" IsVisible="{Binding HasKind}"
                         Classes.highlight="{Binding IsHighlight}" Classes.clip="{Binding IsClip}"
