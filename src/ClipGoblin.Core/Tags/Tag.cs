@@ -1,4 +1,5 @@
 using ClipGoblin.Core.Library;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.Tags;
 
@@ -23,15 +24,19 @@ public sealed record Tag(string Id, string Name, TagColor Color, bool IsBuiltIn)
 /// it, or whether ClipGoblin uploaded it. Tags the user creates and assigns will come from the database later
 /// and appear next to these.
 /// </summary>
+/// <remarks>
+/// The names are in the user interface language, read once: the app sets that language before it first
+/// touches these tags. Only the IDs are stored, so the names can change with the language.
+/// </remarks>
 public static class BuiltInTags
 {
-    public static Tag Replay { get; } = new("builtin:replay", "Replay", TagColor.Green, IsBuiltIn: true);
+    public static Tag Replay { get; } = new("builtin:replay", TagStrings.Replay, TagColor.Green, IsBuiltIn: true);
 
-    public static Tag Highlight { get; } = new("builtin:highlight", "Highlight", TagColor.Gold, IsBuiltIn: true);
+    public static Tag Highlight { get; } = new("builtin:highlight", TagStrings.Highlight, TagColor.Gold, IsBuiltIn: true);
 
-    public static Tag Clip { get; } = new("builtin:clip", "Clip", TagColor.Blue, IsBuiltIn: true);
+    public static Tag Clip { get; } = new("builtin:clip", TagStrings.Clip, TagColor.Blue, IsBuiltIn: true);
 
-    public static Tag OnYouTube { get; } = new("builtin:youtube", "On YouTube", TagColor.Red, IsBuiltIn: true);
+    public static Tag OnYouTube { get; } = new("builtin:youtube", TagStrings.OnYouTube, TagColor.Red, IsBuiltIn: true);
 
     /// <summary>All built-in tags in display order.</summary>
     public static IReadOnlyList<Tag> All { get; } = [Replay, Highlight, Clip, OnYouTube];

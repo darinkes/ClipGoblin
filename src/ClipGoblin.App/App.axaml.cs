@@ -30,13 +30,16 @@ public partial class App : Application
             string[] args = desktop.Args ?? [];
             string? dataDirectory = GetArgument(args, "--data");
             AppPaths paths = dataDirectory is null ? AppPaths.Default : new AppPaths(dataDirectory);
+
+            // First of all: views and the built-in tags read their texts once, when they are first used, and the
+            // services below already use the tags. So the settings file is read once just for the language.
+            string? savedLanguage = SettingsStore.Load(paths.SettingsPath).Language;
+            UiLanguage.Apply(UiLanguage.Resolve(savedLanguage, UiLanguage.WindowsLanguage));
+
             var services = new AppServices(paths)
             {
                 SessionReplayFolder = GetArgument(args, "--folder"),
             };
-
-            // Before the first window: views read their texts once, when they are created.
-            UiLanguage.Apply(UiLanguage.Resolve(services.Settings.Language, UiLanguage.WindowsLanguage));
             bool isRestartRequested = false;
             void Restart()
             {

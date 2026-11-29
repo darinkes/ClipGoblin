@@ -20,6 +20,9 @@ public sealed partial class TranslationTests
         "OK",
         "YouTube",
         "Tags",
+        "Replay",
+        "Highlight",
+        "Clip",
     };
 
     public static TheoryData<string> ResourceClasses()

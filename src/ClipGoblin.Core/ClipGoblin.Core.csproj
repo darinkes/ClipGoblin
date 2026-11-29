@@ -7,6 +7,18 @@
     <InternalsVisibleTo Include="ClipGoblin.Tests" />
   </ItemGroup>
 
+  <!-- Texts that reach the user, as in the app (see design/i18n.md): Resources\<Area>Strings.resx is English,
+       <Area>Strings.de.resx German, and MSBuild generates ClipGoblin.Core.Resources.<Area>Strings. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\*Strings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)%(Filename).Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>ClipGoblin.Core.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>%(Filename)</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
+
   <!--
     The Google OAuth client for YouTube upload is baked in at build time, never committed: from the
     git-ignored youtube-client.local.props in the repository root, or from the environment variables
