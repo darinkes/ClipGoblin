@@ -174,3 +174,7 @@ Match the maintainer's style:
   (REG_BINARY, UTF-16, null-terminated); undocumented, so the user setting wins.
 - **Avalonia 12:** `TextBox.PlaceholderText` (not `Watermark`),
   `TopLevel.GetTopLevel(control)` for platform services.
+- **Velopack package ID is `ClipGoblin.App`:** Setup installs into
+  `%LOCALAPPDATA%\<packId>` and uninstall deletes that folder, so it must
+  not be `ClipGoblin` (the data folder). Never change it after the first
+  release; installed copies find their updates by it.
