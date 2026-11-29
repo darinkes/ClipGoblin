@@ -11,14 +11,17 @@
 
       <!-- Overrides of Fluent theme resources. -->
       <!-- Dark text on goblin-green buttons: white on light green fails contrast. -->
-      <SolidColorBrush x:Key="AccentButtonForeground" Color="#16101f" />
-      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#16101f" />
-      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#16101f" />
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#100c17" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#100c17" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#100c17" />
       <!-- Selected list items get a raised purple instead of half-transparent green, which looked
            olive and made secondary text hard to read; green stays reserved for strong signals. -->
-      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#3d2d57" />
-      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#463463" />
-      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#4f3b6e" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#352b47" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#3d3252" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#46395d" />
+      <!-- Rounder controls and pop-ups than Fluent's 4 px, for a softer, more current look. -->
+      <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -29,15 +32,15 @@
       <FluentTheme.Palettes>
         <ColorPaletteResources x:Key="Dark"
                                Accent="#9be15d"
-                               RegionColor="#16101f"
-                               AltHigh="#16101f"
-                               ChromeMediumLow="#1d1429"
-                               ChromeMedium="#271c36"
-                               ChromeHigh="#3d2d57"
+                               RegionColor="#100c17"
+                               AltHigh="#100c17"
+                               ChromeMediumLow="#171221"
+                               ChromeMedium="#201a2d"
+                               ChromeHigh="#352b47"
                                ChromeAltLow="#f3eefa"
                                BaseHigh="#f3eefa"
-                               ListLow="#271c36"
-                               ListMedium="#33254a" />
+                               ListLow="#201a2d"
+                               ListMedium="#2a2239" />
       </FluentTheme.Palettes>
     </FluentTheme>
 
@@ -51,15 +54,25 @@
       "subtle" (no background until hovered) for secondary ones, "danger" for destructive ones, and
       "dangerFilled" for confirming a destructive action, so it never looks like an ordinary OK.
     -->
-    <Style Selector="Button.subtle">
+    <!-- :is(Button) so toggle buttons can be subtle too. -->
+    <Style Selector=":is(Button).subtle">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="Button.subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector=":is(Button).subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <!-- A checked subtle toggle (e.g. mute) only changes its icon; a green fill would shout. -->
+    <Style Selector="ToggleButton.subtle:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.subtle:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
     </Style>
     <!-- Fluent gives disabled buttons a grey fill, which made unavailable subtle buttons look heavier. -->
-    <Style Selector="Button.subtle:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector=":is(Button).subtle:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
@@ -95,6 +108,20 @@
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
       <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+    </Style>
+
+    <!-- Section labels ("LIBRARY", "YOUTUBE"): small, spaced capitals, as in game launchers. -->
+    <Style Selector="TextBlock.section">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+    </Style>
+
+    <!-- Page titles. -->
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="{StaticResource HeroFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
   </Application.Styles>
 </Application>

@@ -6,12 +6,13 @@
     treasure gold for Highlights. Views use these keys instead of literal values.
   -->
 
-  <!-- Surfaces, from back to front. -->
-  <Color x:Key="WindowBackgroundColor">#16101f</Color>
-  <Color x:Key="PanelColor">#1d1429</Color>
-  <Color x:Key="CardColor">#271c36</Color>
-  <Color x:Key="CardHoverColor">#33254a</Color>
-  <Color x:Key="RaisedColor">#3d2d57</Color>
+  <!-- Surfaces, from back to front: near-black with a purple tint, so thumbnails and the green accent
+       carry the colour. Each level is a step lighter; shadows barely show on dark backgrounds. -->
+  <Color x:Key="WindowBackgroundColor">#100c17</Color>
+  <Color x:Key="PanelColor">#171221</Color>
+  <Color x:Key="CardColor">#201a2d</Color>
+  <Color x:Key="CardHoverColor">#2a2239</Color>
+  <Color x:Key="RaisedColor">#352b47</Color>
 
   <!-- Brand and semantic colours. -->
   <Color x:Key="GoblinGreenColor">#9be15d</Color>
@@ -47,5 +48,6 @@
 
   <!-- Shapes. -->
   <CornerRadius x:Key="SmallCornerRadius">6</CornerRadius>
-  <CornerRadius x:Key="CardCornerRadius">10</CornerRadius>
+  <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
+  <CornerRadius x:Key="FloatingCornerRadius">16</CornerRadius>
 </ResourceDictionary>

@@ -8,7 +8,7 @@
         CanMaximize="False"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Background="#1d1429">
+        Background="{StaticResource PanelBrush}">
   <StackPanel Margin="20" Spacing="14">
     <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
     <TextBox x:Name="InputBox" IsVisible="False" />
