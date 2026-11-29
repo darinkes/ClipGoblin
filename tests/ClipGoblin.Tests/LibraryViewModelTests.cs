@@ -354,6 +354,29 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Game_sort_keeps_the_newest_recording_of_a_game_first()
+    {
+        // Arrange
+        CreateVideo(@"Fortnite\Fortnite 2026.11.20 - 10.00.00.01.DVR.mp4");
+        CreateVideo(@"Apex Legends\Apex Legends 2026.11.10 - 10.00.00.01.DVR.mp4");
+        CreateVideo(@"Fortnite\Fortnite 2026.11.25 - 10.00.00.01.DVR.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Act
+        library.SortByCommand.Execute(DetailsColumn.Game);
+        List<string> ascending = [.. library.Recordings.Select(item => item.FileName)];
+        library.SortByCommand.Execute(DetailsColumn.Game);
+
+        // Assert
+        Assert.Equal(
+            ["Apex Legends 2026.11.10 - 10.00.00.01.DVR.mp4", "Fortnite 2026.11.25 - 10.00.00.01.DVR.mp4", "Fortnite 2026.11.20 - 10.00.00.01.DVR.mp4"],
+            ascending);
+        Assert.Equal("Fortnite", library.Recordings[0].Game);
+        Assert.Equal("▼", library.GameSortGlyph);
+    }
+
+    [Fact]
     public async Task Changed_tag_colour_shows_on_the_cards()
     {
         // Arrange

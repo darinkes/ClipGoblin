@@ -114,17 +114,23 @@ public sealed class LibraryViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(DetailsColumn.Title, SortOrder.Name)]
-    [InlineData(DetailsColumn.Length, SortOrder.Longest)]
-    [InlineData(DetailsColumn.Size, SortOrder.Largest)]
-    public void Column_headers_sort_like_the_sort_menu(DetailsColumn column, SortOrder expected)
+    [InlineData(DetailsColumn.Title, SortOrder.NameAscending, SortOrder.NameDescending)]
+    [InlineData(DetailsColumn.Game, SortOrder.GameAscending, SortOrder.GameDescending)]
+    [InlineData(DetailsColumn.Length, SortOrder.Longest, SortOrder.Shortest)]
+    [InlineData(DetailsColumn.Size, SortOrder.Largest, SortOrder.Smallest)]
+    public void Every_column_header_sorts_and_a_second_click_turns_the_order_round(
+        DetailsColumn column, SortOrder firstClick, SortOrder secondClick)
     {
         LibraryViewModel library = CreateLibrary();
 
         library.SortByCommand.Execute(column);
+        SortOption first = library.SelectedSort;
+        library.SortByCommand.Execute(column);
 
-        Assert.Equal(expected, library.SelectedSort.Order);
-        Assert.Same(library.SortOptions.Single(option => option.Order == expected), library.SelectedSort);
+        Assert.Equal(firstClick, first.Order);
+        Assert.Equal(secondClick, library.SelectedSort.Order);
+        Assert.Contains(first, library.SortOptions);
+        Assert.Contains(library.SelectedSort, library.SortOptions);
     }
 
     [Fact]

@@ -10,13 +10,19 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ClipGoblin.App.ViewModels;
 
+/// <summary>Every way the library can be sorted, each column in both directions.</summary>
 public enum SortOrder
 {
     Newest,
     Oldest,
     Largest,
+    Smallest,
     Longest,
-    Name,
+    Shortest,
+    NameAscending,
+    NameDescending,
+    GameAscending,
+    GameDescending,
 }
 
 public sealed record SortOption(string Name, SortOrder Order);
@@ -105,8 +111,13 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         new("Newest first", SortOrder.Newest),
         new("Oldest first", SortOrder.Oldest),
         new("Largest first", SortOrder.Largest),
+        new("Smallest first", SortOrder.Smallest),
         new("Longest first", SortOrder.Longest),
-        new("Name", SortOrder.Name),
+        new("Shortest first", SortOrder.Shortest),
+        new("Name A–Z", SortOrder.NameAscending),
+        new("Name Z–A", SortOrder.NameDescending),
+        new("Game A–Z", SortOrder.GameAscending),
+        new("Game Z–A", SortOrder.GameDescending),
     ];
 
     [ObservableProperty]
@@ -620,12 +631,20 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     private static IEnumerable<RecordingViewModel> Sort(IEnumerable<RecordingViewModel> items, SortOrder order)
     {
+        StringComparer byText = StringComparer.CurrentCultureIgnoreCase;
         return order switch
         {
             SortOrder.Oldest => items.OrderBy(item => item.Model.RecordedAt),
             SortOrder.Largest => items.OrderByDescending(item => item.Model.SizeBytes),
+            SortOrder.Smallest => items.OrderBy(item => item.Model.SizeBytes),
             SortOrder.Longest => items.OrderByDescending(item => item.Info?.DurationSeconds ?? 0),
-            SortOrder.Name => items.OrderBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase),
+            SortOrder.Shortest => items.OrderBy(item => item.Info?.DurationSeconds ?? 0),
+            SortOrder.NameAscending => items.OrderBy(item => item.Title, byText),
+            SortOrder.NameDescending => items.OrderByDescending(item => item.Title, byText),
+
+            // Within a game, the newest recording comes first.
+            SortOrder.GameAscending => items.OrderBy(item => item.Model.Game, byText).ThenByDescending(item => item.Model.RecordedAt),
+            SortOrder.GameDescending => items.OrderByDescending(item => item.Model.Game, byText).ThenByDescending(item => item.Model.RecordedAt),
             _ => items.OrderByDescending(item => item.Model.RecordedAt),
         };
     }

@@ -8,6 +8,7 @@ namespace ClipGoblin.App.ViewModels;
 public enum DetailsColumn
 {
     Title,
+    Game,
     Date,
     Length,
     Size,
@@ -29,6 +30,23 @@ public sealed partial class LibraryViewModel
     private const string AscendingGlyph = "▲";
     private const string DescendingGlyph = "▼";
 
+    /// <summary>
+    /// The two orders of each column. The first click on a column takes its usual order (names A–Z, newest,
+    /// longest and largest first); clicking the sorted column again turns it round.
+    /// </summary>
+    private static readonly Dictionary<DetailsColumn, (SortOrder First, SortOrder Reversed)> s_columnOrders = new()
+    {
+        [DetailsColumn.Title] = (SortOrder.NameAscending, SortOrder.NameDescending),
+        [DetailsColumn.Game] = (SortOrder.GameAscending, SortOrder.GameDescending),
+        [DetailsColumn.Date] = (SortOrder.Newest, SortOrder.Oldest),
+        [DetailsColumn.Length] = (SortOrder.Longest, SortOrder.Shortest),
+        [DetailsColumn.Size] = (SortOrder.Largest, SortOrder.Smallest),
+    };
+
+    /// <summary>The orders that go from small to large (A–Z, old to new, short to long, small to large).</summary>
+    private static readonly HashSet<SortOrder> s_ascendingOrders =
+        [SortOrder.NameAscending, SortOrder.GameAscending, SortOrder.Oldest, SortOrder.Shortest, SortOrder.Smallest];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCardsLayout), nameof(IsDetailsLayout))]
     public partial LibraryLayout Layout { get; set; }
@@ -46,6 +64,8 @@ public sealed partial class LibraryViewModel
 
     // Sort arrows for the column headers; empty for columns that don't decide the order.
     public string TitleSortGlyph => SortGlyph(DetailsColumn.Title);
+
+    public string GameSortGlyph => SortGlyph(DetailsColumn.Game);
 
     public string DateSortGlyph => SortGlyph(DetailsColumn.Date);
 
@@ -116,46 +136,36 @@ public sealed partial class LibraryViewModel
     }
 
     /// <summary>
-    /// A click on a column header. Date switches between newest and oldest first; the other columns have one
-    /// order each, the same as in the sort menu.
+    /// A click on a column header: sorts by that column in its usual order, or turns the order round when the
+    /// column already sorts. The sort menu offers the same orders and follows along.
     /// </summary>
     [RelayCommand]
     private void SortBy(DetailsColumn column)
     {
-        SortOrder order = column switch
-        {
-            DetailsColumn.Title => SortOrder.Name,
-            DetailsColumn.Length => SortOrder.Longest,
-            DetailsColumn.Size => SortOrder.Largest,
-            _ => SelectedSort.Order == SortOrder.Newest ? SortOrder.Oldest : SortOrder.Newest,
-        };
+        (SortOrder first, SortOrder reversed) = s_columnOrders[column];
+        SortOrder order = SelectedSort.Order == first ? reversed : first;
         SelectedSort = SortOptions.First(option => option.Order == order);
     }
 
     private void NotifySortGlyphsChanged()
     {
         OnPropertyChanged(nameof(TitleSortGlyph));
+        OnPropertyChanged(nameof(GameSortGlyph));
         OnPropertyChanged(nameof(DateSortGlyph));
         OnPropertyChanged(nameof(LengthSortGlyph));
         OnPropertyChanged(nameof(SizeSortGlyph));
     }
 
+    /// <summary>The arrow for the column that sorts, pointing up for small to large; empty for the others.</summary>
     private string SortGlyph(DetailsColumn column)
     {
-        (DetailsColumn sortedColumn, bool ascending) = SelectedSort.Order switch
-        {
-            SortOrder.Oldest => (DetailsColumn.Date, true),
-            SortOrder.Name => (DetailsColumn.Title, true),
-            SortOrder.Longest => (DetailsColumn.Length, false),
-            SortOrder.Largest => (DetailsColumn.Size, false),
-            _ => (DetailsColumn.Date, false),
-        };
-
-        if (column != sortedColumn)
+        (SortOrder first, SortOrder reversed) = s_columnOrders[column];
+        SortOrder current = SelectedSort.Order;
+        if (current != first && current != reversed)
         {
             return "";
         }
 
-        return ascending ? AscendingGlyph : DescendingGlyph;
+        return s_ascendingOrders.Contains(current) ? AscendingGlyph : DescendingGlyph;
     }
 }

@@ -658,13 +658,19 @@
       <!-- Same width as the thumbnails below, which shrink in narrow windows. -->
       <Border Grid.Column="0" Classes="rowThumbnail" Height="0" />
       <Button Grid.Column="1" Classes="cell columnHeader" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Title}" ToolTip.Tip="Sort by name">
+              CommandParameter="{x:Static vm:DetailsColumn.Title}" ToolTip.Tip="Sort by name; click again for the other way round">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBlock Text="Name" />
           <TextBlock Text="{Binding TitleSortGlyph}" />
         </StackPanel>
       </Button>
-      <TextBlock Grid.Column="2" Classes="cell colGame" Text="Game" />
+      <Button Grid.Column="2" Classes="cell colGame columnHeader" Command="{Binding SortByCommand}"
+              CommandParameter="{x:Static vm:DetailsColumn.Game}" ToolTip.Tip="Sort by game; click again for the other way round">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="Game" />
+          <TextBlock Text="{Binding GameSortGlyph}" />
+        </StackPanel>
+      </Button>
       <Button Grid.Column="3" Classes="cell colDate columnHeader" Command="{Binding SortByCommand}"
               CommandParameter="{x:Static vm:DetailsColumn.Date}" ToolTip.Tip="Sort by date; click again for the other way round">
         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -673,14 +679,14 @@
         </StackPanel>
       </Button>
       <Button Grid.Column="4" Classes="cell colLength columnHeader alignRight" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Length}" ToolTip.Tip="Longest first">
+              CommandParameter="{x:Static vm:DetailsColumn.Length}" ToolTip.Tip="Sort by length; click again for the other way round">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBlock Text="{Binding LengthSortGlyph}" />
           <TextBlock Text="Length" />
         </StackPanel>
       </Button>
       <Button Grid.Column="5" Classes="cell colSize columnHeader alignRight" Command="{Binding SortByCommand}"
-              CommandParameter="{x:Static vm:DetailsColumn.Size}" ToolTip.Tip="Largest first">
+              CommandParameter="{x:Static vm:DetailsColumn.Size}" ToolTip.Tip="Sort by size; click again for the other way round">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBlock Text="{Binding SizeSortGlyph}" />
           <TextBlock Text="Size" />
