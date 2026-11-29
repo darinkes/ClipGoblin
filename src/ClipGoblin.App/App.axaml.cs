@@ -26,9 +26,12 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var services = new AppServices(AppPaths.Default)
+            string[] args = desktop.Args ?? [];
+            string? dataDirectory = GetArgument(args, "--data");
+            AppPaths paths = dataDirectory is null ? AppPaths.Default : new AppPaths(dataDirectory);
+            var services = new AppServices(paths)
             {
-                SessionReplayFolder = GetFolderArgument(desktop.Args ?? []),
+                SessionReplayFolder = GetArgument(args, "--folder"),
             };
             var window = new MainWindow();
             var dialogs = new AvaloniaDialogService(window);
@@ -78,10 +81,14 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Reads "--folder &lt;path&gt;" from the command line, if present.</summary>
-    private static string? GetFolderArgument(string[] args)
+    /// <summary>
+    /// Reads "--folder &lt;path&gt;" (replay folder) or "--data &lt;path&gt;" (app data instead of
+    /// %LOCALAPPDATA%\ClipGoblin) from the command line. Both are for testing without touching the
+    /// user's own recordings, settings or upload history.
+    /// </summary>
+    private static string? GetArgument(string[] args, string name)
     {
-        int index = Array.IndexOf(args, "--folder");
+        int index = Array.IndexOf(args, name);
         bool hasValue = index >= 0 && index + 1 < args.Length;
         return hasValue ? args[index + 1] : null;
     }
