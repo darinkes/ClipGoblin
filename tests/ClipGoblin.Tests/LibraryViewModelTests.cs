@@ -448,6 +448,51 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Tag_filter_stays_when_its_last_recording_loses_the_tag()
+    {
+        // Arrange: filtered by a tag only one recording has.
+        CreateVideo("a.mp4");
+        CreateVideo("b.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        library.NewTagName = "Funny";
+        library.CreateTagCommand.Execute(null);
+        library.SelectedTagGroup = library.TagGroups.Single(group => group.Name == "Funny");
+
+        // Act: the tag comes off, as when a video is deleted on YouTube.
+        library.SelectionTags.Single(option => option.Name == "Funny").IsChecked = false;
+
+        // Assert: the filter is still on and says that nothing has the tag any more.
+        Assert.Equal("Funny", library.SelectedTagGroup?.Name);
+        Assert.Contains(library.TagGroups, group => group.Name == "Funny" && group.Count == 0);
+        Assert.Empty(library.Recordings);
+        Assert.True(library.HasNoMatches);
+        Assert.Equal("No recordings tagged \"Funny\" here.", library.NoMatchesText);
+    }
+
+    [Fact]
+    public async Task Clearing_the_filter_drops_a_tag_no_recording_has()
+    {
+        // Arrange: the filtered tag has lost its last recording.
+        CreateVideo("a.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        library.NewTagName = "Funny";
+        library.CreateTagCommand.Execute(null);
+        library.SelectedTagGroup = library.TagGroups.Single(group => group.Name == "Funny");
+        library.SelectionTags.Single(option => option.Name == "Funny").IsChecked = false;
+
+        // Act
+        library.SelectedTagGroup = null;
+
+        // Assert
+        Assert.DoesNotContain(library.TagGroups, group => group.Name == "Funny");
+        Assert.Single(library.Recordings);
+    }
+
+    [Fact]
     public async Task User_tag_can_be_renamed_and_deleted_in_the_settings_after_asking()
     {
         // Arrange

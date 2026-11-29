@@ -22,6 +22,9 @@ public sealed partial class LibraryViewModel : ITagEditor
     private bool _isCheckingChannel;
     private int _tagsInUse;
 
+    /// <summary>True while the sidebar's tag list is refilled, which can clear the list's selection on the way.</summary>
+    private bool _isRebuildingTagGroups;
+
     /// <summary>The tags that occur in the library, with how many recordings have each.</summary>
     public ObservableCollection<TagGroupViewModel> TagGroups { get; } = [];
 
@@ -96,6 +99,14 @@ public sealed partial class LibraryViewModel : ITagEditor
     partial void OnSelectedTagGroupChanged(TagGroupViewModel? value)
     {
         ApplyFilter();
+
+        // A tag kept in the list only because it was the filter goes once the filter is cleared. Not right
+        // away: the sidebar list is still handling the click that cleared it, and changing its items now made
+        // it read past their end and crash.
+        if (value is null && !_isRebuildingTagGroups && TagGroups.Any(group => group.Count == 0))
+        {
+            _uiDispatcher.Post(RebuildTagGroups);
+        }
     }
 
     partial void OnIsShowingAllTagsChanged(bool value)
@@ -204,8 +215,10 @@ public sealed partial class LibraryViewModel : ITagEditor
         List<TagGroupViewModel> inUse = [];
         foreach (Tag tag in _services.Tags.All)
         {
+            // The tag being filtered by stays even when its last recording loses it (e.g. its video was deleted on
+            // YouTube): the filter then shows that nothing has it any more, instead of quietly showing everything.
             int count = _allRecordings.Count(item => item.HasTag(tag.Id));
-            if (count > 0)
+            if (count > 0 || tag.Id == selectedId)
             {
                 inUse.Add(new TagGroupViewModel(tag, count));
             }
@@ -216,13 +229,22 @@ public sealed partial class LibraryViewModel : ITagEditor
             ? inUse
             : [.. inUse.Where((group, index) => index < CollapsedTagCount || group.Tag.Id == selectedId)];
 
-        TagGroups.Clear();
-        foreach (TagGroupViewModel group in shown)
+        _isRebuildingTagGroups = true;
+        try
         {
-            TagGroups.Add(group);
+            TagGroups.Clear();
+            foreach (TagGroupViewModel group in shown)
+            {
+                TagGroups.Add(group);
+            }
+
+            SelectedTagGroup = TagGroups.FirstOrDefault(group => group.Tag.Id == selectedId);
+        }
+        finally
+        {
+            _isRebuildingTagGroups = false;
         }
 
-        SelectedTagGroup = TagGroups.FirstOrDefault(group => group.Tag.Id == selectedId);
         OnPropertyChanged(nameof(HasTagGroups));
         OnPropertyChanged(nameof(HasMoreTags));
         OnPropertyChanged(nameof(ShowAllTagsText));
