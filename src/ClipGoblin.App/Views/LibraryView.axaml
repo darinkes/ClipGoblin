@@ -695,6 +695,8 @@
                     IsVisible="{Binding YouTube.IsAvailable}" />
           <MenuItem Header="Open on YouTube" Command="{Binding OpenOnYouTubeCommand}"
                     IsVisible="{Binding IsSelectionOnYouTube}" />
+          <MenuItem Header="Copy YouTube link" Command="{Binding CopyYouTubeLinkCommand}"
+                    IsVisible="{Binding IsSelectionOnYouTube}" />
           <MenuItem Header="Show in folder" Command="{Binding RevealCommand}" />
           <MenuItem Header="Rename…" Command="{Binding RenameCommand}" InputGesture="F2" />
           <Separator />

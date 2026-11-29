@@ -35,6 +35,7 @@ public sealed record SortOption(string Name, SortOrder Order);
 public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 {
     private const string NothingSelectedHint = "Double-click a recording to watch it and cut clips.";
+    private const string LinkCopiedNotice = "YouTube link copied";
 
     private readonly AppServices _services;
     private readonly MediaLoader _mediaLoader;
@@ -395,6 +396,23 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         _dialogs.OpenInBrowser(SelectedRecordings[0].Upload!.WatchUri);
     }
 
+    /// <summary>
+    /// Copies the short link (youtu.be/…) for pasting into Discord and the like. A menu closes without a
+    /// trace, so the action bar confirms the copy for a moment. Several copies in a row are fine.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsSelectionOnYouTube), AllowConcurrentExecutions = true)]
+    private async Task CopyYouTubeLinkAsync()
+    {
+        await _dialogs.CopyToClipboardAsync(SelectedRecordings[0].Upload!.WatchUri.AbsoluteUri);
+        SelectionSummary = LinkCopiedNotice;
+
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        if (SelectionSummary == LinkCopiedNotice)
+        {
+            UpdateSelectionSummary();
+        }
+    }
+
     private bool CanUploadToYouTube()
     {
         return YouTube.IsAvailable && HasSingleSelection();
@@ -516,7 +534,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         RenameCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
         UploadToYouTubeCommand.NotifyCanExecuteChanged();
+        UpdateSelectionSummary();
+    }
 
+    private void UpdateSelectionSummary()
+    {
         if (!HasSelection)
         {
             SelectionSummary = NothingSelectedHint;

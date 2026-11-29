@@ -222,6 +222,39 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Copying_the_YouTube_link_puts_the_short_link_on_the_clipboard()
+    {
+        // Arrange
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        RememberUpload("clip.mp4", sizeBytes: 32, "abc123", "Clutch ace");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+
+        // Act: not awaited, so the confirmation is still showing.
+        library.CopyYouTubeLinkCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(["https://youtu.be/abc123"], _dialogs.CopiedTexts);
+        Assert.Equal("YouTube link copied", library.SelectionSummary);
+    }
+
+    [Fact]
+    public async Task Copying_the_YouTube_link_needs_an_uploaded_recording()
+    {
+        // Arrange
+        CreateVideo("clip.mp4");
+        LibraryViewModel library = CreateLibrary();
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // Act
+        library.SelectedRecordings.Add(library.Recordings[0]);
+
+        // Assert
+        Assert.False(library.CopyYouTubeLinkCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Upload_finished_while_the_library_is_open_marks_the_card()
     {
         // Arrange
@@ -549,5 +582,13 @@ public sealed class LibraryViewModelTests : IDisposable
         public Task<bool> ShowUploadAsync(UploadDialogViewModel upload) => throw new NotSupportedException();
 
         public void OpenInBrowser(Uri uri) => OpenedPages.Add(uri);
+
+        public List<string> CopiedTexts { get; } = [];
+
+        public Task CopyToClipboardAsync(string text)
+        {
+            CopiedTexts.Add(text);
+            return Task.CompletedTask;
+        }
     }
 }

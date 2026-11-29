@@ -54,6 +54,7 @@ public sealed partial class LibraryViewModel : ITagEditor
     /// <summary>Exactly one recording is selected and ClipGoblin uploaded it.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenOnYouTubeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyYouTubeLinkCommand))]
     public partial bool IsSelectionOnYouTube { get; private set; }
 
     /// <summary>Reads the channel to keep "On YouTube" up to date; null (tests, no YouTube) leaves the check out.</summary>

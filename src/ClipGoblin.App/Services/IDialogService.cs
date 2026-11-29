@@ -26,4 +26,7 @@ public interface IDialogService
 
     /// <summary>Opens a web page in the user's default browser.</summary>
     void OpenInBrowser(Uri uri);
+
+    /// <summary>Puts <paramref name="text"/> on the clipboard, e.g. a link to paste into a chat.</summary>
+    Task CopyToClipboardAsync(string text);
 }

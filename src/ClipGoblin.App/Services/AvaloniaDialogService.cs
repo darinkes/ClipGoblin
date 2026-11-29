@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using ClipGoblin.App.ViewModels;
@@ -41,6 +42,17 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
     {
         // Fire and forget: there is nothing useful to do if the browser can't be started.
         _ = TopLevel.GetTopLevel(owner)?.Launcher.LaunchUriAsync(uri);
+    }
+
+    public async Task CopyToClipboardAsync(string text)
+    {
+        if (TopLevel.GetTopLevel(owner)?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(text);
+
+            // Otherwise the link may vanish from the clipboard when ClipGoblin closes before it's pasted.
+            await clipboard.FlushAsync();
+        }
     }
 
     public async Task<string?> PickFolderAsync(string title, string? startPath)

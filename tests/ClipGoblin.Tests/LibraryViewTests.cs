@@ -214,5 +214,7 @@ public sealed class LibraryViewTests : IDisposable
         public Task<bool> ShowUploadAsync(UploadDialogViewModel upload) => throw new NotSupportedException();
 
         public void OpenInBrowser(Uri uri) => throw new NotSupportedException();
+
+        public Task CopyToClipboardAsync(string text) => throw new NotSupportedException();
     }
 }
