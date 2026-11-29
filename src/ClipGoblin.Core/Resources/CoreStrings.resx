@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RangeNotSet" xml:space="preserve">
+    <value>Start and end must be set.</value>
+  </data>
+  <data name="RangeStartBeforeRecording" xml:space="preserve">
+    <value>The start must not be before the beginning of the recording.</value>
+  </data>
+  <data name="RangeEndBeforeStart" xml:space="preserve">
+    <value>The end must be after the start.</value>
+  </data>
+  <data name="ExportChooseTrack" xml:space="preserve">
+    <value>Choose the audio track to keep.</value>
+  </data>
+  <data name="ExportOverwritesRecording" xml:space="preserve">
+    <value>The clip cannot overwrite the recording it is cut from.</value>
+  </data>
+  <data name="RecycleBinFailed" xml:space="preserve">
+    <value>Moving to the Recycle Bin failed (code 0x{0:X}).</value>
+    <comment>{0} is a Windows error code.</comment>
+  </data>
+  <data name="TitleEmpty" xml:space="preserve">
+    <value>The title must not be empty.</value>
+  </data>
+  <data name="TitleTooLong" xml:space="preserve">
+    <value>The title can have at most {0} characters.</value>
+  </data>
+  <data name="AngleBrackets" xml:space="preserve">
+    <value>Title and description cannot contain &lt; or &gt;.</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>The description can have at most {0} characters.</value>
+  </data>
+  <data name="TagsTooLong" xml:space="preserve">
+    <value>The tags can have at most {0} characters together.</value>
+  </data>
+  <data name="NotSignedIn" xml:space="preserve">
+    <value>Sign in to YouTube first.</value>
+  </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>The YouTube sign-in has expired. Please sign in again.</value>
+  </data>
+  <data name="SignInHttpError" xml:space="preserve">
+    <value>Google&apos;s sign-in answered with HTTP {0}.</value>
+    <comment>{0} is an HTTP status code.</comment>
+  </data>
+  <data name="SignInFailed" xml:space="preserve">
+    <value>Signing in to YouTube failed: {0}</value>
+    <comment>{0} is Google&apos;s reason, usually English.</comment>
+  </data>
+  <data name="NoRefreshToken" xml:space="preserve">
+    <value>Google did not return a refresh token.</value>
+  </data>
+  <data name="LoopbackFailed" xml:space="preserve">
+    <value>ClipGoblin cannot receive the sign-in from the browser: {0}</value>
+    <comment>{0} is the reason, e.g. a blocked port.</comment>
+  </data>
+  <data name="SignInNotCompleted" xml:space="preserve">
+    <value>YouTube sign-in was not completed: {0}</value>
+    <comment>{0} is Google&apos;s error code, e.g. access_denied.</comment>
+  </data>
+  <data name="SignInWrongAttempt" xml:space="preserve">
+    <value>The sign-in answer does not belong to this sign-in attempt.</value>
+  </data>
+  <data name="TokenWindowsOnly" xml:space="preserve">
+    <value>Storing the YouTube sign-in is only supported on Windows.</value>
+  </data>
+  <data name="TokenSaveFailed" xml:space="preserve">
+    <value>The YouTube sign-in cannot be saved: {0}</value>
+    <comment>{0} is the reason.</comment>
+  </data>
+  <data name="TokenRemoveFailed" xml:space="preserve">
+    <value>The YouTube sign-in cannot be removed: {0}</value>
+    <comment>{0} is the reason.</comment>
+  </data>
+  <data name="PageSignedIn" xml:space="preserve">
+    <value>Signed in to YouTube</value>
+  </data>
+  <data name="PageCancelled" xml:space="preserve">
+    <value>Sign-in cancelled</value>
+  </data>
+  <data name="PageFailed" xml:space="preserve">
+    <value>Sign-in failed</value>
+  </data>
+  <data name="PageNotFound" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="PageCloseTab" xml:space="preserve">
+    <value>You can close this tab and return to ClipGoblin.</value>
+  </data>
+  <data name="EmptyAnswer" xml:space="preserve">
+    <value>YouTube sent an empty answer.</value>
+  </data>
+  <data name="UnknownAnswer" xml:space="preserve">
+    <value>YouTube sent an answer ClipGoblin doesn&apos;t understand.</value>
+  </data>
+  <data name="ChannelReadFailed" xml:space="preserve">
+    <value>Reading the YouTube channel failed: {0}</value>
+    <comment>{0} is YouTube&apos;s reason, usually English.</comment>
+  </data>
+  <data name="NoUploadAddress" xml:space="preserve">
+    <value>YouTube did not return an upload address.</value>
+  </data>
+  <data name="UnexpectedAnswer" xml:space="preserve">
+    <value>Unexpected answer from YouTube: HTTP {0}.</value>
+    <comment>{0} is an HTTP status code.</comment>
+  </data>
+  <data name="NoVideoId" xml:space="preserve">
+    <value>YouTube did not return the video id.</value>
+  </data>
+  <data name="QuotaExceeded" xml:space="preserve">
+    <value>YouTube&apos;s daily upload quota for ClipGoblin is used up. Please try again tomorrow.</value>
+  </data>
+  <data name="UploadLimit" xml:space="preserve">
+    <value>Your YouTube account has reached its upload limit for now.</value>
+  </data>
+  <data name="UploadRejected" xml:space="preserve">
+    <value>YouTube rejected the upload: {0}</value>
+    <comment>{0} is YouTube&apos;s reason, usually English.</comment>
+  </data>
+</root>

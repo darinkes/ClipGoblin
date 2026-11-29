@@ -1,3 +1,5 @@
+using ClipGoblin.Core.Resources;
+
 namespace ClipGoblin.Core.YouTube;
 
 /// <summary>Signs in to YouTube once and hands out fresh access tokens afterwards.</summary>
@@ -61,7 +63,7 @@ public sealed class YouTubeAuthenticator(GoogleOAuthClient oauth, ITokenStore to
         await _refreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            OAuthTokens tokens = _tokens ?? throw new YouTubeException("Sign in to YouTube first.", "notSignedIn");
+            OAuthTokens tokens = _tokens ?? throw new YouTubeException(CoreStrings.NotSignedIn, "notSignedIn");
             if (!tokens.IsAccessTokenValid(timeProvider.GetUtcNow()))
             {
                 tokens = await RefreshAsync(tokens, cancellationToken).ConfigureAwait(false);
@@ -114,7 +116,7 @@ public sealed class YouTubeAuthenticator(GoogleOAuthClient oauth, ITokenStore to
                 SignedOut?.Invoke(this, EventArgs.Empty);
             }
 
-            throw new YouTubeException("The YouTube sign-in has expired. Please sign in again.", "notSignedIn", exception);
+            throw new YouTubeException(CoreStrings.SignInExpired, "notSignedIn", exception);
         }
     }
 }

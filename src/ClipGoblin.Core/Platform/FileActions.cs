@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.Platform;
 
@@ -124,7 +125,7 @@ public static partial class FileActions
             int result = SHFileOperation(ref operation);
             if (result != 0)
             {
-                throw new IOException($"Moving to the Recycle Bin failed (code 0x{result:X}).");
+                throw new IOException(Texts.Format(CoreStrings.RecycleBinFailed, result));
             }
 
             if (operation.AnyOperationsAborted != 0)

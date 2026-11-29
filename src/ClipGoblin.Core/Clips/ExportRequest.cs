@@ -1,3 +1,5 @@
+using ClipGoblin.Core.Resources;
+
 namespace ClipGoblin.Core.Clips;
 
 /// <summary>Everything needed to export one clip.</summary>
@@ -23,12 +25,12 @@ public sealed record ExportRequest(
 
         if (Audio == ClipAudio.SingleTrack && AudioTrackId is null)
         {
-            return "Choose the audio track to keep.";
+            return CoreStrings.ExportChooseTrack;
         }
 
         if (string.Equals(Path.GetFullPath(SourcePath), Path.GetFullPath(OutputPath), StringComparison.OrdinalIgnoreCase))
         {
-            return "The clip cannot overwrite the recording it is cut from.";
+            return CoreStrings.ExportOverwritesRecording;
         }
 
         return null;

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.YouTube;
 
@@ -48,7 +49,7 @@ public sealed partial class ProtectedTokenStore(string path) : ITokenStore
     {
         if (!OperatingSystem.IsWindows())
         {
-            throw new YouTubeException("Storing the YouTube sign-in is only supported on Windows.", TokenStorageReason);
+            throw new YouTubeException(CoreStrings.TokenWindowsOnly, TokenStorageReason);
         }
 
         try
@@ -60,7 +61,7 @@ public sealed partial class ProtectedTokenStore(string path) : ITokenStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicFailureException)
         {
-            throw new YouTubeException($"The YouTube sign-in cannot be saved: {exception.Message}", TokenStorageReason, exception);
+            throw new YouTubeException(Texts.Format(CoreStrings.TokenSaveFailed, exception.Message), TokenStorageReason, exception);
         }
     }
 
@@ -73,7 +74,7 @@ public sealed partial class ProtectedTokenStore(string path) : ITokenStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new YouTubeException($"The YouTube sign-in cannot be removed: {exception.Message}", TokenStorageReason, exception);
+            throw new YouTubeException(Texts.Format(CoreStrings.TokenRemoveFailed, exception.Message), TokenStorageReason, exception);
         }
     }
 

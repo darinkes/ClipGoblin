@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.YouTube;
 
@@ -13,7 +14,7 @@ public sealed class LoopbackRedirectListener : IDisposable
     private const string ClosePageHtml = """
         <!doctype html><html><head><meta charset="utf-8"><title>ClipGoblin</title></head>
         <body style="font-family:sans-serif;text-align:center;margin-top:4em">
-        <h2>{0}</h2><p>You can close this tab and return to ClipGoblin.</p></body></html>
+        <h2>{0}</h2><p>{1}</p></body></html>
         """;
 
     private readonly HttpListener _listener = new();
@@ -31,7 +32,7 @@ public sealed class LoopbackRedirectListener : IDisposable
         catch (Exception exception) when (exception is HttpListenerException or SocketException)
         {
             _listener.Close();
-            throw new YouTubeException($"ClipGoblin cannot receive the sign-in from the browser: {exception.Message}", "loopback", exception);
+            throw new YouTubeException(Texts.Format(CoreStrings.LoopbackFailed, exception.Message), "loopback", exception);
         }
     }
 
@@ -51,23 +52,23 @@ public sealed class LoopbackRedirectListener : IDisposable
             // Browsers also ask for /favicon.ico; only the redirect itself carries a state.
             if (state is null && error is null)
             {
-                await RespondAsync(context, HttpStatusCode.NotFound, "Not found").ConfigureAwait(false);
+                await RespondAsync(context, HttpStatusCode.NotFound, CoreStrings.PageNotFound).ConfigureAwait(false);
                 continue;
             }
 
             if (error is not null)
             {
-                await RespondAsync(context, HttpStatusCode.OK, "Sign-in cancelled").ConfigureAwait(false);
-                throw new YouTubeException($"YouTube sign-in was not completed: {error}", error);
+                await RespondAsync(context, HttpStatusCode.OK, CoreStrings.PageCancelled).ConfigureAwait(false);
+                throw new YouTubeException(Texts.Format(CoreStrings.SignInNotCompleted, error), error);
             }
 
             if (state != expectedState || string.IsNullOrEmpty(code))
             {
-                await RespondAsync(context, HttpStatusCode.BadRequest, "Sign-in failed").ConfigureAwait(false);
-                throw new YouTubeException("The sign-in answer does not belong to this sign-in attempt.");
+                await RespondAsync(context, HttpStatusCode.BadRequest, CoreStrings.PageFailed).ConfigureAwait(false);
+                throw new YouTubeException(CoreStrings.SignInWrongAttempt);
             }
 
-            await RespondAsync(context, HttpStatusCode.OK, "Signed in to YouTube").ConfigureAwait(false);
+            await RespondAsync(context, HttpStatusCode.OK, CoreStrings.PageSignedIn).ConfigureAwait(false);
             return code;
         }
     }
@@ -79,7 +80,7 @@ public sealed class LoopbackRedirectListener : IDisposable
 
     private static async Task RespondAsync(HttpListenerContext context, HttpStatusCode status, string heading)
     {
-        byte[] body = Encoding.UTF8.GetBytes(string.Format(System.Globalization.CultureInfo.InvariantCulture, ClosePageHtml, WebUtility.HtmlEncode(heading)));
+        byte[] body = Encoding.UTF8.GetBytes(string.Format(System.Globalization.CultureInfo.InvariantCulture, ClosePageHtml, WebUtility.HtmlEncode(heading), WebUtility.HtmlEncode(CoreStrings.PageCloseTab)));
         context.Response.StatusCode = (int)status;
         context.Response.ContentType = "text/html; charset=utf-8";
         context.Response.ContentLength64 = body.Length;

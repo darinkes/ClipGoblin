@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RangeNotSet" xml:space="preserve">
+    <value>Setz Start und Ende.</value>
+  </data>
+  <data name="RangeStartBeforeRecording" xml:space="preserve">
+    <value>Der Start darf nicht vor dem Anfang der Aufnahme liegen.</value>
+  </data>
+  <data name="RangeEndBeforeStart" xml:space="preserve">
+    <value>Das Ende muss nach dem Start liegen.</value>
+  </data>
+  <data name="ExportChooseTrack" xml:space="preserve">
+    <value>Wähl die Audiospur, die bleiben soll.</value>
+  </data>
+  <data name="ExportOverwritesRecording" xml:space="preserve">
+    <value>Der Clip kann nicht die Aufnahme überschreiben, aus der er geschnitten wird.</value>
+  </data>
+  <data name="RecycleBinFailed" xml:space="preserve">
+    <value>Verschieben in den Papierkorb fehlgeschlagen (Code 0x{0:X}).</value>
+  </data>
+  <data name="TitleEmpty" xml:space="preserve">
+    <value>Der Titel darf nicht leer sein.</value>
+  </data>
+  <data name="TitleTooLong" xml:space="preserve">
+    <value>Der Titel darf höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="AngleBrackets" xml:space="preserve">
+    <value>Titel und Beschreibung dürfen kein &lt; oder &gt; enthalten.</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>Die Beschreibung darf höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="TagsTooLong" xml:space="preserve">
+    <value>Die Tags dürfen zusammen höchstens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="NotSignedIn" xml:space="preserve">
+    <value>Melde dich zuerst bei YouTube an.</value>
+  </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>Deine YouTube-Anmeldung ist abgelaufen. Melde dich neu an.</value>
+  </data>
+  <data name="SignInHttpError" xml:space="preserve">
+    <value>Die Google-Anmeldung hat mit HTTP {0} geantwortet.</value>
+  </data>
+  <data name="SignInFailed" xml:space="preserve">
+    <value>Anmeldung bei YouTube fehlgeschlagen: {0}</value>
+  </data>
+  <data name="NoRefreshToken" xml:space="preserve">
+    <value>Google hat kein Refresh-Token geschickt.</value>
+  </data>
+  <data name="LoopbackFailed" xml:space="preserve">
+    <value>ClipGoblin kann die Anmeldung aus dem Browser nicht empfangen: {0}</value>
+  </data>
+  <data name="SignInNotCompleted" xml:space="preserve">
+    <value>Die YouTube-Anmeldung wurde nicht abgeschlossen: {0}</value>
+  </data>
+  <data name="SignInWrongAttempt" xml:space="preserve">
+    <value>Die Antwort passt nicht zu dieser Anmeldung. Versuch es noch mal.</value>
+  </data>
+  <data name="TokenWindowsOnly" xml:space="preserve">
+    <value>Die YouTube-Anmeldung lässt sich nur unter Windows speichern.</value>
+  </data>
+  <data name="TokenSaveFailed" xml:space="preserve">
+    <value>Die YouTube-Anmeldung kann nicht gespeichert werden: {0}</value>
+  </data>
+  <data name="TokenRemoveFailed" xml:space="preserve">
+    <value>Die YouTube-Anmeldung kann nicht entfernt werden: {0}</value>
+  </data>
+  <data name="PageSignedIn" xml:space="preserve">
+    <value>Bei YouTube angemeldet</value>
+  </data>
+  <data name="PageCancelled" xml:space="preserve">
+    <value>Anmeldung abgebrochen</value>
+  </data>
+  <data name="PageFailed" xml:space="preserve">
+    <value>Anmeldung fehlgeschlagen</value>
+  </data>
+  <data name="PageNotFound" xml:space="preserve">
+    <value>Nicht gefunden</value>
+  </data>
+  <data name="PageCloseTab" xml:space="preserve">
+    <value>Du kannst diesen Tab schließen und zu ClipGoblin zurückkehren.</value>
+  </data>
+  <data name="EmptyAnswer" xml:space="preserve">
+    <value>YouTube hat eine leere Antwort geschickt.</value>
+  </data>
+  <data name="UnknownAnswer" xml:space="preserve">
+    <value>YouTube hat eine Antwort geschickt, die ClipGoblin nicht versteht.</value>
+  </data>
+  <data name="ChannelReadFailed" xml:space="preserve">
+    <value>Dein YouTube-Kanal konnte nicht gelesen werden: {0}</value>
+  </data>
+  <data name="NoUploadAddress" xml:space="preserve">
+    <value>YouTube hat keine Upload-Adresse geschickt.</value>
+  </data>
+  <data name="UnexpectedAnswer" xml:space="preserve">
+    <value>Unerwartete Antwort von YouTube: HTTP {0}.</value>
+  </data>
+  <data name="NoVideoId" xml:space="preserve">
+    <value>YouTube hat keine Video-ID geschickt.</value>
+  </data>
+  <data name="QuotaExceeded" xml:space="preserve">
+    <value>Das tägliche YouTube-Kontingent von ClipGoblin ist aufgebraucht. Versuch es morgen wieder.</value>
+  </data>
+  <data name="UploadLimit" xml:space="preserve">
+    <value>Dein YouTube-Konto hat sein Upload-Limit vorerst erreicht.</value>
+  </data>
+  <data name="UploadRejected" xml:space="preserve">
+    <value>YouTube hat den Upload abgelehnt: {0}</value>
+  </data>
+</root>

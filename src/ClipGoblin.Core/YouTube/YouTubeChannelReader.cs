@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.YouTube;
 
@@ -130,11 +131,11 @@ public sealed class YouTubeChannelReader(HttpClient httpClient, Func<Cancellatio
         try
         {
             T? body = await response.Content.ReadFromJsonAsync(typeInfo, cancellationToken).ConfigureAwait(false);
-            return body ?? throw new YouTubeException("YouTube sent an empty answer.");
+            return body ?? throw new YouTubeException(CoreStrings.EmptyAnswer);
         }
         catch (JsonException exception)
         {
-            throw new YouTubeException("YouTube sent an answer ClipGoblin doesn't understand.", innerException: exception);
+            throw new YouTubeException(CoreStrings.UnknownAnswer, innerException: exception);
         }
     }
 
@@ -158,7 +159,7 @@ public sealed class YouTubeChannelReader(HttpClient httpClient, Func<Cancellatio
         }
 
         string message = error?.Error?.Message ?? $"HTTP {(int)response.StatusCode}";
-        return new YouTubeException($"Reading the YouTube channel failed: {message}", reason);
+        return new YouTubeException(Texts.Format(CoreStrings.ChannelReadFailed, message), reason);
     }
 
     private static long? ParseSize(string? size)

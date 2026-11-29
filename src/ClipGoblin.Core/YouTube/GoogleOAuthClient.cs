@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.YouTube;
 
@@ -90,14 +91,14 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
         }
         catch (JsonException exception)
         {
-            throw new YouTubeException($"Google's sign-in answered with HTTP {(int)response.StatusCode}.", innerException: exception);
+            throw new YouTubeException(Texts.Format(CoreStrings.SignInHttpError, (int)response.StatusCode), innerException: exception);
         }
 
         if (!response.IsSuccessStatusCode || body?.AccessToken is null)
         {
             // "invalid_grant" means the refresh token was revoked or expired: the user must sign in again.
             string message = body?.ErrorDescription ?? body?.Error ?? $"HTTP {(int)response.StatusCode}";
-            throw new YouTubeException($"Signing in to YouTube failed: {message}", body?.Error);
+            throw new YouTubeException(Texts.Format(CoreStrings.SignInFailed, message), body?.Error);
         }
 
         // A refresh does not return a new refresh token; the old one stays valid. The granted permissions
@@ -105,7 +106,7 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
         string? refreshToken = body.RefreshToken ?? previous?.RefreshToken;
         if (refreshToken is null)
         {
-            throw new YouTubeException("Google did not return a refresh token.");
+            throw new YouTubeException(CoreStrings.NoRefreshToken);
         }
 
         DateTimeOffset expiresAt = timeProvider.GetUtcNow().AddSeconds(body.ExpiresInSeconds);

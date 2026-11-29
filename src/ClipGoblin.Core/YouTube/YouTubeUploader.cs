@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.YouTube;
 
@@ -58,7 +59,7 @@ public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToke
             cancellationToken).ConfigureAwait(false);
 
         await ThrowOnErrorAsync(response, cancellationToken).ConfigureAwait(false);
-        return response.Headers.Location ?? throw new YouTubeException("YouTube did not return an upload address.");
+        return response.Headers.Location ?? throw new YouTubeException(CoreStrings.NoUploadAddress);
     }
 
     /// <summary>Sends the file, or the rest of it if the session already has a part.</summary>
@@ -117,7 +118,7 @@ public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToke
                 }
 
                 await ThrowOnErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                throw new YouTubeException($"Unexpected answer from YouTube: HTTP {(int)response.StatusCode}.");
+                throw new YouTubeException(Texts.Format(CoreStrings.UnexpectedAnswer, (int)response.StatusCode));
             }
         }
     }
@@ -163,7 +164,7 @@ public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToke
         }
 
         await ThrowOnErrorAsync(response, cancellationToken).ConfigureAwait(false);
-        throw new YouTubeException($"Unexpected answer from YouTube: HTTP {(int)response.StatusCode}.");
+        throw new YouTubeException(Texts.Format(CoreStrings.UnexpectedAnswer, (int)response.StatusCode));
     }
 
     /// <summary>Sends a request, retrying network errors and transient server errors with backoff.</summary>
@@ -228,7 +229,7 @@ public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToke
     private static async Task<UploadedVideo> ReadUploadedVideoAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         VideoResource? video = await response.Content.ReadFromJsonAsync(YouTubeJsonContext.Default.VideoResource, cancellationToken).ConfigureAwait(false);
-        string videoId = video?.Id ?? throw new YouTubeException("YouTube did not return the video id.");
+        string videoId = video?.Id ?? throw new YouTubeException(CoreStrings.NoVideoId);
         return new UploadedVideo(videoId);
     }
 
@@ -253,9 +254,9 @@ public sealed class YouTubeUploader(HttpClient httpClient, Func<CancellationToke
         string? reason = error?.Errors?.FirstOrDefault()?.Reason;
         string message = reason switch
         {
-            "quotaExceeded" => "YouTube's daily upload quota for ClipGoblin is used up. Please try again tomorrow.",
-            "uploadLimitExceeded" => "Your YouTube account has reached its upload limit for now.",
-            _ => $"YouTube rejected the upload: {error?.Message ?? $"HTTP {(int)response.StatusCode}"}",
+            "quotaExceeded" => CoreStrings.QuotaExceeded,
+            "uploadLimitExceeded" => CoreStrings.UploadLimit,
+            _ => Texts.Format(CoreStrings.UploadRejected, error?.Message ?? $"HTTP {(int)response.StatusCode}"),
         };
         throw new YouTubeException(message, reason ?? ((int)response.StatusCode).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using ClipGoblin.Core.Resources;
 
 namespace ClipGoblin.Core.Clips;
 
@@ -28,17 +29,17 @@ public sealed record ClipRange
     {
         if (!double.IsFinite(startSeconds) || !double.IsFinite(endSeconds))
         {
-            return "Start and end must be set.";
+            return CoreStrings.RangeNotSet;
         }
 
         if (startSeconds < 0)
         {
-            return "The start must not be before the beginning of the recording.";
+            return CoreStrings.RangeStartBeforeRecording;
         }
 
         if (endSeconds <= startSeconds)
         {
-            return "The end must be after the start.";
+            return CoreStrings.RangeEndBeforeStart;
         }
 
         return null;

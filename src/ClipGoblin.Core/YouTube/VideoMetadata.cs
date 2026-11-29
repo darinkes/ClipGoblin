@@ -1,3 +1,5 @@
+using ClipGoblin.Core.Resources;
+
 namespace ClipGoblin.Core.YouTube;
 
 public enum VideoPrivacy
@@ -28,28 +30,28 @@ public sealed record VideoMetadata(
     {
         if (string.IsNullOrWhiteSpace(Title))
         {
-            return "The title must not be empty.";
+            return CoreStrings.TitleEmpty;
         }
 
         if (Title.Length > MaxTitleLength)
         {
-            return $"The title can have at most {MaxTitleLength} characters.";
+            return Texts.Format(CoreStrings.TitleTooLong, MaxTitleLength);
         }
 
         // YouTube rejects angle brackets in titles and descriptions.
         if (Title.Contains('<') || Title.Contains('>') || Description.Contains('<') || Description.Contains('>'))
         {
-            return "Title and description cannot contain < or >.";
+            return CoreStrings.AngleBrackets;
         }
 
         if (Description.Length > MaxDescriptionLength)
         {
-            return $"The description can have at most {MaxDescriptionLength} characters.";
+            return Texts.Format(CoreStrings.DescriptionTooLong, MaxDescriptionLength);
         }
 
         if (Tags.Sum(tag => tag.Length + 1) > MaxTagsLength)
         {
-            return $"The tags can have at most {MaxTagsLength} characters together.";
+            return Texts.Format(CoreStrings.TagsTooLong, MaxTagsLength);
         }
 
         return null;
