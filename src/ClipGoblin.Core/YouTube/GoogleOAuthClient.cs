@@ -8,6 +8,9 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
 {
     public const string UploadScope = "https://www.googleapis.com/auth/youtube.upload";
 
+    /// <summary>Read access to the channel, to see which videos are still there. Optional for the user.</summary>
+    public const string ReadOnlyScope = "https://www.googleapis.com/auth/youtube.readonly";
+
     private static readonly Uri s_authorizationEndpoint = new("https://accounts.google.com/o/oauth2/v2/auth");
     private static readonly Uri s_tokenEndpoint = new("https://oauth2.googleapis.com/token");
     private static readonly Uri s_revokeEndpoint = new("https://oauth2.googleapis.com/revoke");
@@ -20,7 +23,7 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
             ["client_id"] = client.ClientId,
             ["redirect_uri"] = redirectUri.ToString(),
             ["response_type"] = "code",
-            ["scope"] = UploadScope,
+            ["scope"] = $"{UploadScope} {ReadOnlyScope}",
             ["code_challenge"] = pkce.Challenge,
             ["code_challenge_method"] = Pkce.Method,
             ["state"] = state,
@@ -42,19 +45,20 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
             ["grant_type"] = "authorization_code",
             ["redirect_uri"] = redirectUri.ToString(),
         };
-        return RequestTokensAsync(form, previousRefreshToken: null, cancellationToken);
+        return RequestTokensAsync(form, previous: null, cancellationToken);
     }
 
-    public Task<OAuthTokens> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+    /// <param name="previous">The current sign-in; its refresh token and permissions carry over.</param>
+    public Task<OAuthTokens> RefreshAsync(OAuthTokens previous, CancellationToken cancellationToken)
     {
         var form = new Dictionary<string, string>
         {
             ["client_id"] = client.ClientId,
             ["client_secret"] = client.ClientSecret,
-            ["refresh_token"] = refreshToken,
+            ["refresh_token"] = previous.RefreshToken,
             ["grant_type"] = "refresh_token",
         };
-        return RequestTokensAsync(form, refreshToken, cancellationToken);
+        return RequestTokensAsync(form, previous, cancellationToken);
     }
 
     /// <summary>Invalidates the refresh token at Google. Failures are ignored: signing out locally must always work.</summary>
@@ -73,7 +77,7 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
 
     private async Task<OAuthTokens> RequestTokensAsync(
         Dictionary<string, string> form,
-        string? previousRefreshToken,
+        OAuthTokens? previous,
         CancellationToken cancellationToken)
     {
         using var content = new FormUrlEncodedContent(form);
@@ -96,14 +100,15 @@ public sealed class GoogleOAuthClient(HttpClient httpClient, YouTubeClientConfig
             throw new YouTubeException($"Signing in to YouTube failed: {message}", body?.Error);
         }
 
-        // A refresh does not return a new refresh token; the old one stays valid.
-        string? refreshToken = body.RefreshToken ?? previousRefreshToken;
+        // A refresh does not return a new refresh token; the old one stays valid. The granted permissions
+        // normally come with every answer, but keep the known ones if they are missing.
+        string? refreshToken = body.RefreshToken ?? previous?.RefreshToken;
         if (refreshToken is null)
         {
             throw new YouTubeException("Google did not return a refresh token.");
         }
 
         DateTimeOffset expiresAt = timeProvider.GetUtcNow().AddSeconds(body.ExpiresInSeconds);
-        return new OAuthTokens(body.AccessToken, expiresAt, refreshToken);
+        return new OAuthTokens(body.AccessToken, expiresAt, refreshToken, body.Scope ?? previous?.Scope);
     }
 }

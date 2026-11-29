@@ -8,6 +8,9 @@ public sealed class YouTubeAuthenticator(GoogleOAuthClient oauth, ITokenStore to
 
     public bool IsSignedIn => _tokens is not null;
 
+    /// <summary>The sign-in includes read access to the channel; older sign-ins and users who unticked it don't.</summary>
+    public bool CanReadChannel => _tokens?.HasScope(GoogleOAuthClient.ReadOnlyScope) == true;
+
     /// <summary>
     /// Opens Google's sign-in page in the browser via <paramref name="openBrowser"/> and waits until the
     /// user has allowed the upload. Cancel <paramref name="cancellationToken"/> if the user gives up.
@@ -79,7 +82,7 @@ public sealed class YouTubeAuthenticator(GoogleOAuthClient oauth, ITokenStore to
     {
         try
         {
-            OAuthTokens refreshed = await oauth.RefreshAsync(tokens.RefreshToken, cancellationToken).ConfigureAwait(false);
+            OAuthTokens refreshed = await oauth.RefreshAsync(tokens, cancellationToken).ConfigureAwait(false);
             tokenStore.Save(refreshed);
             _tokens = refreshed;
             return refreshed;

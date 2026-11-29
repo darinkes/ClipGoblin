@@ -134,6 +134,76 @@ public sealed class UploadHistoryTests : IDisposable
         Assert.Equal("abc123", reopened.Find(renamed, 100)?.VideoId);
     }
 
+    [Fact]
+    public void Video_deleted_on_the_channel_is_gone_and_stays_gone_after_a_restart()
+    {
+        // Arrange: uploaded yesterday, still in the upload list.
+        string databasePath = Path.Combine(_directory, "library.db");
+        string clip = CreateFile("clip.mp4", sizeBytes: 100);
+        UploadJob job = _queue.Enqueue(clip, s_metadata);
+        _queue.Update(job with { State = UploadState.Completed, VideoId = "abc123", CreatedAt = DateTimeOffset.Now.AddDays(-1) });
+        UploadHistory history = CreateHistory(databasePath);
+        int changes = 0;
+        history.Changed += (_, _) => changes++;
+
+        // Act
+        history.ApplyChannel([]);
+        UploadHistory reopened = CreateHistory(databasePath);
+
+        // Assert
+        Assert.Null(history.Find(clip, 100));
+        Assert.Null(reopened.Find(clip, 100));
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public void Fresh_upload_missing_from_the_channel_list_is_not_gone_yet()
+    {
+        // Arrange: YouTube can take a while to list a new upload.
+        string clip = CreateFile("clip.mp4", sizeBytes: 100);
+        UploadHistory history = CreateHistory();
+        UploadJob job = _queue.Enqueue(clip, s_metadata);
+        _queue.Update(job with { State = UploadState.Completed, VideoId = "abc123" });
+
+        // Act
+        history.ApplyChannel([]);
+
+        // Assert
+        Assert.NotNull(history.Find(clip, 100));
+    }
+
+    [Fact]
+    public void Video_uploaded_elsewhere_is_found_by_its_file_name_and_size()
+    {
+        // Arrange
+        string clip = CreateFile("Fortnite 2026.11.29 - 10.00.00.01.DVR.mp4", sizeBytes: 100);
+        UploadHistory history = CreateHistory();
+        ChannelVideo video = new("web1", "Uploaded in the browser", DateTimeOffset.Now.AddDays(-2), Path.GetFileName(clip), 100);
+
+        // Act
+        history.ApplyChannel([video]);
+
+        // Assert
+        Assert.Equal("web1", history.Find(clip, 100)?.VideoId);
+        Assert.Null(history.Find(clip, 250));
+    }
+
+    [Fact]
+    public void Video_that_shows_up_again_is_no_longer_gone()
+    {
+        // Arrange
+        string clip = CreateFile("clip.mp4", sizeBytes: 100);
+        UploadHistory history = CreateHistory();
+        history.Remember(new UploadRecord(clip, 100, "abc123", "Clutch ace", DateTimeOffset.Now.AddDays(-1)));
+        history.ApplyChannel([]);
+
+        // Act
+        history.ApplyChannel([new ChannelVideo("abc123", "Clutch ace", DateTimeOffset.Now.AddDays(-1), FileName: null, FileSizeBytes: null)]);
+
+        // Assert
+        Assert.Equal("abc123", history.Find(clip, 100)?.VideoId);
+    }
+
     private UploadHistory CreateHistory(string? databasePath = null)
     {
         var database = new LibraryDatabase(databasePath ?? Path.Combine(_directory, "library.db"));

@@ -10,7 +10,7 @@ namespace ClipGoblin.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    private const int SchemaVersion = 3;
+    private const int SchemaVersion = 4;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _lock = new();
@@ -114,7 +114,7 @@ public sealed class LibraryDatabase : IDisposable
         lock (_lock)
         {
             using SqliteCommand command = _connection.CreateCommand();
-            command.CommandText = "SELECT path, size, video_id, title, uploaded_at FROM uploads ORDER BY uploaded_at";
+            command.CommandText = "SELECT path, size, video_id, title, uploaded_at, gone FROM uploads ORDER BY uploaded_at";
 
             List<UploadRecord> records = [];
             using SqliteDataReader reader = command.ExecuteReader();
@@ -125,29 +125,48 @@ public sealed class LibraryDatabase : IDisposable
                     SizeBytes: reader.GetInt64(1),
                     VideoId: reader.GetString(2),
                     Title: reader.GetString(3),
-                    UploadedAt: new DateTimeOffset(reader.GetInt64(4), TimeSpan.Zero)));
+                    UploadedAt: new DateTimeOffset(reader.GetInt64(4), TimeSpan.Zero),
+                    IsGone: reader.GetInt64(5) != 0));
             }
 
             return records;
         }
     }
 
-    /// <summary>Adds a finished upload; returns false when that video is already in the history.</summary>
+    /// <summary>
+    /// Adds a finished upload; returns false when that video is already in the history. A bare file name
+    /// (from YouTube, which doesn't know the folder) is stored as it is.
+    /// </summary>
     public bool AddUpload(UploadRecord record)
     {
         lock (_lock)
         {
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = """
-                INSERT OR IGNORE INTO uploads (video_id, path, size, title, uploaded_at)
-                VALUES ($videoId, $path, $size, $title, $uploadedAt)
+                INSERT OR IGNORE INTO uploads (video_id, path, size, title, uploaded_at, gone)
+                VALUES ($videoId, $path, $size, $title, $uploadedAt, $gone)
                 """;
+            string path = Path.IsPathRooted(record.FilePath) ? NormalizePath(record.FilePath) : record.FilePath;
             command.Parameters.AddWithValue("$videoId", record.VideoId);
-            command.Parameters.AddWithValue("$path", NormalizePath(record.FilePath));
+            command.Parameters.AddWithValue("$path", path);
             command.Parameters.AddWithValue("$size", record.SizeBytes);
             command.Parameters.AddWithValue("$title", record.Title);
             command.Parameters.AddWithValue("$uploadedAt", record.UploadedAt.UtcTicks);
+            command.Parameters.AddWithValue("$gone", record.IsGone ? 1 : 0);
             return command.ExecuteNonQuery() > 0;
+        }
+    }
+
+    /// <summary>Marks an upload as gone from the channel (deleted on YouTube), or back when it shows up again.</summary>
+    public void SetUploadGone(string videoId, bool gone)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "UPDATE uploads SET gone = $gone WHERE video_id = $videoId";
+            command.Parameters.AddWithValue("$videoId", videoId);
+            command.Parameters.AddWithValue("$gone", gone ? 1 : 0);
+            command.ExecuteNonQuery();
         }
     }
 
@@ -305,6 +324,12 @@ public sealed class LibraryDatabase : IDisposable
                     PRIMARY KEY (path, tag_id)
                 );
                 """);
+        }
+
+        if (version < 4)
+        {
+            // Uploads deleted on YouTube stay known, so the upload list can't bring them back at the next start.
+            Execute("ALTER TABLE uploads ADD COLUMN gone INTEGER NOT NULL DEFAULT 0;");
         }
 
         Execute($"PRAGMA user_version = {SchemaVersion};");

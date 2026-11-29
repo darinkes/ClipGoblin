@@ -32,17 +32,20 @@ public class GoogleOAuthClientTests
     private static readonly Uri s_redirect = new("http://127.0.0.1:50123/");
 
     [Fact]
-    public void Authorization_uri_asks_for_upload_scope_with_pkce()
+    public void Authorization_uri_asks_for_upload_and_read_scopes_with_pkce()
     {
         var oauth = new GoogleOAuthClient(new HttpClient(), s_client, new ManualTimeProvider());
         var pkce = new Pkce("verifier", "challenge");
 
-        string uri = oauth.BuildAuthorizationUri(s_redirect, pkce, "state-1").ToString();
+        // AbsoluteUri keeps the space between the scopes escaped; ToString() would show it as a plain space.
+        string uri = oauth.BuildAuthorizationUri(s_redirect, pkce, "state-1").AbsoluteUri;
 
         Assert.StartsWith("https://accounts.google.com/o/oauth2/v2/auth?", uri);
         Assert.Contains("client_id=client-id", uri);
         Assert.Contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A50123%2F", uri);
-        Assert.Contains("scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload", uri);
+        Assert.Contains(
+            "scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.readonly",
+            uri);
         Assert.Contains("code_challenge=challenge", uri);
         Assert.Contains("code_challenge_method=S256", uri);
         Assert.Contains("state=state-1", uri);
@@ -63,22 +66,38 @@ public class GoogleOAuthClientTests
 
         OAuthTokens tokens = await oauth.ExchangeCodeAsync("code-1", new Pkce("verifier-1", "challenge"), s_redirect, CancellationToken.None);
 
-        Assert.Equal(new OAuthTokens("access-1", clock.Now.AddSeconds(3599), "refresh-1"), tokens);
+        Assert.Equal(new OAuthTokens("access-1", clock.Now.AddSeconds(3599), "refresh-1", Scope: null), tokens);
         Assert.Contains("code=code-1", postedForm);
         Assert.Contains("code_verifier=verifier-1", postedForm);
         Assert.Contains("grant_type=authorization_code", postedForm);
     }
 
     [Fact]
-    public async Task Refresh_keeps_the_refresh_token()
+    public async Task Refresh_keeps_the_refresh_token_and_known_permissions()
     {
         var handler = new FakeHttpHandler(_ => Task.FromResult(Json("""{"access_token":"access-2","expires_in":3599}""")));
         var oauth = new GoogleOAuthClient(new HttpClient(handler), s_client, new ManualTimeProvider());
+        var previous = new OAuthTokens("access-1", DateTimeOffset.UnixEpoch, "refresh-1", GoogleOAuthClient.ReadOnlyScope);
 
-        OAuthTokens tokens = await oauth.RefreshAsync("refresh-1", CancellationToken.None);
+        OAuthTokens tokens = await oauth.RefreshAsync(previous, CancellationToken.None);
 
         Assert.Equal("access-2", tokens.AccessToken);
         Assert.Equal("refresh-1", tokens.RefreshToken);
+        Assert.True(tokens.HasScope(GoogleOAuthClient.ReadOnlyScope));
+    }
+
+    [Fact]
+    public async Task Granted_permissions_are_kept_and_an_unticked_one_is_missing()
+    {
+        // Google's consent page lets the user untick single permissions; here the read access.
+        var handler = new FakeHttpHandler(_ => Task.FromResult(Json(
+            """{"access_token":"a","expires_in":3599,"refresh_token":"r","scope":"https://www.googleapis.com/auth/youtube.upload"}""")));
+        var oauth = new GoogleOAuthClient(new HttpClient(handler), s_client, new ManualTimeProvider());
+
+        OAuthTokens tokens = await oauth.ExchangeCodeAsync("code-1", new Pkce("v", "c"), s_redirect, CancellationToken.None);
+
+        Assert.True(tokens.HasScope(GoogleOAuthClient.UploadScope));
+        Assert.False(tokens.HasScope(GoogleOAuthClient.ReadOnlyScope));
     }
 
     [Fact]
@@ -88,7 +107,8 @@ public class GoogleOAuthClientTests
             """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}""", HttpStatusCode.BadRequest)));
         var oauth = new GoogleOAuthClient(new HttpClient(handler), s_client, new ManualTimeProvider());
 
-        YouTubeException exception = await Assert.ThrowsAsync<YouTubeException>(() => oauth.RefreshAsync("refresh-1", CancellationToken.None));
+        YouTubeException exception = await Assert.ThrowsAsync<YouTubeException>(
+            () => oauth.RefreshAsync(new OAuthTokens("access-1", DateTimeOffset.UnixEpoch, "refresh-1"), CancellationToken.None));
 
         Assert.Equal("invalid_grant", exception.Reason);
     }

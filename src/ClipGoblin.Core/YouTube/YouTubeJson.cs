@@ -3,7 +3,11 @@ using System.Text.Json.Serialization;
 namespace ClipGoblin.Core.YouTube;
 
 /// <summary>What ClipGoblin keeps after a sign-in. Only the refresh token must survive a restart.</summary>
-public sealed record OAuthTokens(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken)
+/// <param name="Scope">
+/// The permissions the user granted, separated by spaces. Null for sign-ins saved before ClipGoblin recorded
+/// them; those only had permission to upload.
+/// </param>
+public sealed record OAuthTokens(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, string? Scope = null)
 {
     /// <summary>Renews the access token a minute early so it cannot expire in the middle of a request.</summary>
     private static readonly TimeSpan s_expiryMargin = TimeSpan.FromMinutes(1);
@@ -12,6 +16,12 @@ public sealed record OAuthTokens(string AccessToken, DateTimeOffset AccessTokenE
     {
         return now + s_expiryMargin < AccessTokenExpiresAt;
     }
+
+    /// <summary>Google lets users untick single permissions on its consent page, so check before relying on one.</summary>
+    public bool HasScope(string scope)
+    {
+        return Scope?.Split(' ').Contains(scope) == true;
+    }
 }
 
 /// <summary>Google's token endpoint response.</summary>
@@ -19,6 +29,7 @@ internal sealed record TokenResponse(
     [property: JsonPropertyName("access_token")] string? AccessToken,
     [property: JsonPropertyName("expires_in")] int ExpiresInSeconds,
     [property: JsonPropertyName("refresh_token")] string? RefreshToken,
+    [property: JsonPropertyName("scope")] string? Scope,
     [property: JsonPropertyName("error")] string? Error,
     [property: JsonPropertyName("error_description")] string? ErrorDescription);
 
@@ -54,6 +65,9 @@ internal sealed record ApiErrorDetail([property: JsonPropertyName("reason")] str
 [JsonSerializable(typeof(TokenResponse))]
 [JsonSerializable(typeof(VideoResource))]
 [JsonSerializable(typeof(ApiErrorResponse))]
+[JsonSerializable(typeof(ChannelListResponse))]
+[JsonSerializable(typeof(PlaylistItemListResponse))]
+[JsonSerializable(typeof(VideoListResponse))]
 internal sealed partial class YouTubeJsonContext : JsonSerializerContext;
 
 public sealed class YouTubeException(string message, string? reason = null, Exception? innerException = null)
