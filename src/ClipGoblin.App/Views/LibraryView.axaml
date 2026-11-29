@@ -690,7 +690,9 @@
     <Panel>
       <Panel.ContextMenu>
         <ContextMenu>
-          <!-- No InputGesture: Avalonia names the Enter key "Return", which reads wrong on Windows. -->
+          <!-- No InputGesture on Play and Delete: Avalonia names those keys "Return" and "Delete" in every
+               language, which reads wrong on Windows and on German keyboards ("Entf"). The tooltips in the
+               action bar name the keys instead. -->
           <MenuItem Header="{x:Static res:LibraryStrings.Play}" Command="{Binding PlayCommand}" />
           <MenuItem Header="{x:Static res:LibraryStrings.UploadToYouTubeMenu}" Command="{Binding UploadToYouTubeCommand}"
                     IsVisible="{Binding YouTube.IsAvailable}" />
@@ -701,7 +703,7 @@
           <MenuItem Header="{x:Static res:LibraryStrings.ShowInFolder}" Command="{Binding RevealCommand}" />
           <MenuItem Header="{x:Static res:LibraryStrings.RenameMenu}" Command="{Binding RenameCommand}" InputGesture="F2" />
           <Separator />
-          <MenuItem Header="{x:Static res:CommonStrings.Delete}" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+          <MenuItem Header="{x:Static res:CommonStrings.Delete}" Command="{Binding DeleteCommand}" />
         </ContextMenu>
       </Panel.ContextMenu>
       <ListBox x:Name="RecordingList"
