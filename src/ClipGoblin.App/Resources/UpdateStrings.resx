@@ -44,4 +44,10 @@
     <value>The update couldn&apos;t be installed: {0}</value>
     <comment>{0} is the reason.</comment>
   </data>
+  <data name="CheckNotice" xml:space="preserve">
+    <value>ClipGoblin asks GitHub for new versions when it starts. Nothing about you or your recordings is sent, and you can turn this off any time in the settings.</value>
+  </data>
+  <data name="TurnOffChecks" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
 </root>

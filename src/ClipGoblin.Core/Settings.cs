@@ -24,6 +24,12 @@ public sealed class AppSettings
     /// </summary>
     public bool CheckForUpdates { get; set; } = true;
 
+    /// <summary>
+    /// The user has read, on the first start, that ClipGoblin asks GitHub for updates. Until then it doesn't ask:
+    /// the code signing rules want such a connection announced before it is made, with a way to turn it off.
+    /// </summary>
+    public bool UpdateCheckNoticeSeen { get; set; }
+
     /// <summary>Whether the library shows recordings as cards or as a details list.</summary>
     public LibraryLayout LibraryLayout { get; set; } = LibraryLayout.Cards;
 

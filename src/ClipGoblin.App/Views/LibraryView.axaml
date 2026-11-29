@@ -560,6 +560,25 @@
       </DockPanel>
     </Border>
 
+    <!-- First start of an installed copy: say that it asks GitHub for updates before it ever does. -->
+    <Border DockPanel.Dock="Top" Padding="20,10" Background="{StaticResource RaisedBrush}"
+            BorderBrush="{StaticResource ClipBlueBrush}" BorderThickness="0,0,0,2"
+            DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
+            IsVisible="{Binding IsCheckNoticeShown, FallbackValue=False}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0,0,0">
+          <Button Classes="accent" Content="{x:Static res:CommonStrings.Ok}" Command="{Binding KeepCheckingCommand}" />
+          <Button Classes="subtle" Content="{x:Static res:UpdateStrings.TurnOffChecks}" Command="{Binding TurnOffChecksCommand}" />
+        </StackPanel>
+        <!-- A dock panel, not a stack: the text needs the remaining width to wrap in narrow windows. -->
+        <DockPanel>
+          <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Info" Foreground="{StaticResource ClipBlueBrush}"
+                         VerticalAlignment="Center" Margin="0,0,10,0" />
+          <TextBlock Text="{x:Static res:UpdateStrings.CheckNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+      </DockPanel>
+    </Border>
+
     <!-- A newer version: nothing is downloaded until the user clicks "Download and restart". -->
     <Border DockPanel.Dock="Top" Padding="20,10" Background="{StaticResource RaisedBrush}"
             BorderBrush="{StaticResource GoblinGreenBrush}" BorderThickness="0,0,0,2"

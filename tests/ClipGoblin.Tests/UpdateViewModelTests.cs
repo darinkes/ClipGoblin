@@ -10,7 +10,8 @@ public class UpdateViewModelTests
 {
     private static readonly AvailableUpdate s_newVersion = new("0.2.0", ReleaseNotesMarkdown: null);
 
-    private readonly AppSettings _settings = new();
+    /// <summary>Most tests start after the first-start notice; the notice tests reset it.</summary>
+    private readonly AppSettings _settings = new() { UpdateCheckNoticeSeen = true };
     private readonly FakeUpdateService _updates;
     private readonly List<Uri> _openedPages = [];
     private int _saves;
@@ -199,6 +200,60 @@ public class UpdateViewModelTests
         // Assert
         Assert.Null(idleHint);
         Assert.Equal("An upload is running. It will continue after the restart.", viewModel.RestartHint);
+    }
+
+    [Fact]
+    public async Task First_start_asks_GitHub_only_after_the_notice_was_answered()
+    {
+        // Arrange
+        _settings.UpdateCheckNoticeSeen = false;
+        _updates.NextUpdate = s_newVersion;
+        UpdateViewModel viewModel = CreateViewModel();
+
+        // Act
+        await viewModel.CheckAtStartupAsync();
+        int requestsBeforeAnswer = _updates.Requests;
+        bool shownBeforeAnswer = viewModel.IsCheckNoticeShown;
+        await viewModel.KeepCheckingCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.True(shownBeforeAnswer);
+        Assert.Equal(0, requestsBeforeAnswer);
+        Assert.Equal(1, _updates.Requests);
+        Assert.True(viewModel.IsUpdateAvailable);
+        Assert.False(viewModel.IsCheckNoticeShown);
+        Assert.True(_settings.UpdateCheckNoticeSeen);
+    }
+
+    [Fact]
+    public async Task Turning_checks_off_on_the_notice_keeps_GitHub_out_of_it()
+    {
+        // Arrange
+        _settings.UpdateCheckNoticeSeen = false;
+        UpdateViewModel viewModel = CreateViewModel();
+
+        // Act
+        viewModel.TurnOffChecksCommand.Execute(null);
+        await viewModel.CheckAtStartupAsync();
+
+        // Assert
+        Assert.False(_settings.CheckForUpdates);
+        Assert.False(viewModel.IsCheckNoticeShown);
+        Assert.Equal(0, _updates.Requests);
+    }
+
+    [Fact]
+    public void Copies_that_cannot_update_show_no_notice()
+    {
+        // Arrange
+        _settings.UpdateCheckNoticeSeen = false;
+        _updates.CanUpdate = false;
+
+        // Act
+        UpdateViewModel viewModel = CreateViewModel();
+
+        // Assert
+        Assert.False(viewModel.IsCheckNoticeShown);
     }
 
     private UpdateViewModel CreateViewModel(UploadsViewModel? uploads = null)

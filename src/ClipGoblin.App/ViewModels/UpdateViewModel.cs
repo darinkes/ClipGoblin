@@ -71,11 +71,20 @@ public sealed partial class UpdateViewModel : ObservableObject
                 return;
             }
 
+            // Changing it in the settings means the user knows about the check; the notice has done its job.
             _settings.CheckForUpdates = value;
+            _settings.UpdateCheckNoticeSeen = true;
             _saveSettings();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsCheckNoticeShown));
         }
     }
+
+    /// <summary>
+    /// First start of an installed copy: tells the user that ClipGoblin asks GitHub for updates, before it does.
+    /// Copies that can't update never ask, so they don't need the notice.
+    /// </summary>
+    public bool IsCheckNoticeShown => CanUpdate && _settings.CheckForUpdates && !_settings.UpdateCheckNoticeSeen;
 
     /// <summary>The newer version found by the last check, until installed or put off with "Later".</summary>
     [ObservableProperty]
@@ -95,9 +104,17 @@ public sealed partial class UpdateViewModel : ObservableObject
     [ObservableProperty]
     public partial string? StatusText { get; private set; }
 
-    /// <summary>The quiet check at startup: does nothing when turned off and never bothers the user with errors.</summary>
+    /// <summary>
+    /// The quiet check at startup: does nothing when turned off, waits for the answer to the first-start notice,
+    /// and never bothers the user with errors.
+    /// </summary>
     public async Task CheckAtStartupAsync()
     {
+        if (IsCheckNoticeShown)
+        {
+            return;
+        }
+
         try
         {
             Available = await _updates.CheckAsync(CancellationToken.None);
@@ -156,6 +173,23 @@ public sealed partial class UpdateViewModel : ObservableObject
         }
 
         _requestShutdown();
+    }
+
+    /// <summary>"OK" on the first-start notice: from now on the startup check runs, starting right away.</summary>
+    [RelayCommand]
+    private Task KeepCheckingAsync()
+    {
+        _settings.UpdateCheckNoticeSeen = true;
+        _saveSettings();
+        OnPropertyChanged(nameof(IsCheckNoticeShown));
+        return CheckAtStartupAsync();
+    }
+
+    /// <summary>"Turn off" on the first-start notice: GitHub is only asked when the user checks by hand.</summary>
+    [RelayCommand]
+    private void TurnOffChecks()
+    {
+        CheckAtStartup = false;
     }
 
     [RelayCommand]

@@ -39,4 +39,10 @@
   <data name="InstallFailed" xml:space="preserve">
     <value>Das Update ließ sich nicht installieren: {0}</value>
   </data>
+  <data name="CheckNotice" xml:space="preserve">
+    <value>ClipGoblin fragt beim Start bei GitHub nach neuen Versionen. Über dich oder deine Aufnahmen wird dabei nichts gesendet, und du kannst das jederzeit in den Einstellungen ausschalten.</value>
+  </data>
+  <data name="TurnOffChecks" xml:space="preserve">
+    <value>Ausschalten</value>
+  </data>
 </root>
