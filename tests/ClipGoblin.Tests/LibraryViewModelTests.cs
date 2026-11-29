@@ -264,6 +264,29 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Removing_the_YouTube_tag_drops_the_old_link_and_the_duplicate_warning()
+    {
+        // Arrange: uploaded with ClipGoblin, then deleted on YouTube.
+        CreateVideo("clip.mp4", sizeBytes: 32);
+        RememberUpload("clip.mp4", sizeBytes: 32, "abc123", "Clutch ace");
+        LibraryViewModel library = CreateLibrary(youTubeAvailable: true);
+        await library.RefreshCommand.ExecuteAsync(null);
+        library.SelectedRecordings.Add(library.Recordings[0]);
+        int requested = 0;
+        library.UploadRequested += _ => requested++;
+
+        // Act
+        library.SelectionTags.Single(option => option.Tag.Id == BuiltInTags.OnYouTube.Id).IsChecked = false;
+        await library.UploadToYouTubeCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.False(library.IsSelectionOnYouTube);
+        Assert.False(library.OpenOnYouTubeCommand.CanExecute(null));
+        Assert.Empty(_dialogs.Confirmations);
+        Assert.Equal(1, requested);
+    }
+
+    [Fact]
     public async Task Tag_in_the_sidebar_filters_and_clearing_it_shows_everything()
     {
         // Arrange

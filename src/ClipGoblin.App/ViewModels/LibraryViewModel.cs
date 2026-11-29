@@ -335,7 +335,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private async Task UploadToYouTubeAsync()
     {
         RecordingViewModel item = SelectedRecordings[0];
-        if (item.Upload is { } upload)
+        if (item.IsOnYouTube && item.Upload is { } upload)
         {
             // Uploading the same file twice is almost always a mistake, and every upload costs API quota.
             bool again = await _dialogs.ConfirmAsync(

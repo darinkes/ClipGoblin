@@ -1,6 +1,7 @@
 using Avalonia.Media.Imaging;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.Library;
+using ClipGoblin.Core.Tags;
 using ClipGoblin.Core.YouTube;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -25,10 +26,15 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
     [NotifyPropertyChangedFor(nameof(IsOnYouTube))]
     public partial UploadRecord? Upload { get; set; }
 
-    public bool IsOnYouTube => Upload is not null;
+    /// <summary>
+    /// ClipGoblin uploaded it and the user hasn't removed the "On YouTube" tag. Removing the tag is how the user
+    /// says the video is gone (deleted on YouTube, for example), so the old link and the duplicate warning go too.
+    /// </summary>
+    public bool IsOnYouTube => Upload is not null && HasTag(BuiltInTags.OnYouTube.Id);
 
     /// <summary>The tags shown on the card, automatic and user-made, in display order.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOnYouTube))]
     public partial IReadOnlyList<TagChip> Tags { get; set; } = [];
 
     public bool HasTag(string tagId)
