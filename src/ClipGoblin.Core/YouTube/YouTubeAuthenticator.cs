@@ -29,11 +29,25 @@ public sealed class YouTubeAuthenticator(GoogleOAuthClient oauth, ITokenStore to
         _tokens = tokens;
     }
 
+    /// <summary>
+    /// Raised when the sign-in ends: the user signed out, or Google no longer accepts it. YouTube's API rules
+    /// then require deleting the data ClipGoblin got from YouTube. Can be raised on a background thread.
+    /// </summary>
+    public event EventHandler? SignedOut;
+
     public async Task SignOutAsync(CancellationToken cancellationToken)
     {
         OAuthTokens? tokens = _tokens;
         _tokens = null;
-        tokenStore.Delete();
+        try
+        {
+            tokenStore.Delete();
+        }
+        finally
+        {
+            SignedOut?.Invoke(this, EventArgs.Empty);
+        }
+
         if (tokens is not null)
         {
             await oauth.RevokeAsync(tokens.RefreshToken, cancellationToken).ConfigureAwait(false);
@@ -91,7 +105,15 @@ public sealed class YouTubeAuthenticator(GoogleOAuthClient oauth, ITokenStore to
         {
             // The user revoked access or the refresh token expired; only a new sign-in helps.
             _tokens = null;
-            tokenStore.Delete();
+            try
+            {
+                tokenStore.Delete();
+            }
+            finally
+            {
+                SignedOut?.Invoke(this, EventArgs.Empty);
+            }
+
             throw new YouTubeException("The YouTube sign-in has expired. Please sign in again.", "notSignedIn", exception);
         }
     }

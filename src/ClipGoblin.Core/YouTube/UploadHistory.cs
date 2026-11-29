@@ -22,11 +22,18 @@ public sealed record UploadRecord(
 /// the same file twice. It fills itself from the upload queue and keeps finished uploads after they are
 /// removed from the upload list. With read access to the channel, <see cref="ApplyChannel"/> adds what was
 /// uploaded elsewhere and notices what was deleted there.
+/// YouTube's API rules limit how long its data may be kept: what the channel hasn't confirmed for
+/// <see cref="MaxUnconfirmedAge"/> is dropped at startup, and <see cref="Forget"/> deletes everything when
+/// the user signs out.
 /// Thread-safe: the queue reports on a background thread while the UI asks.
 /// </summary>
 public sealed class UploadHistory
 {
+    /// <summary>How long YouTube's API rules allow keeping its data without refreshing it.</summary>
+    public static readonly TimeSpan MaxUnconfirmedAge = TimeSpan.FromDays(30);
+
     private readonly LibraryDatabase _database;
+    private readonly IUploadQueue? _queue;
     private readonly Lock _lock = new();
     private readonly List<UploadRecord> _records;
     private readonly TimeProvider _timeProvider;
@@ -35,12 +42,21 @@ public sealed class UploadHistory
     public UploadHistory(LibraryDatabase database, IUploadQueue? queue, TimeProvider? timeProvider = null)
     {
         _database = database;
+        _queue = queue;
         _timeProvider = timeProvider ?? TimeProvider.System;
+
+        // Signed in without read access, or not signed in at all, nothing refreshes the history; then
+        // finished uploads only count for 30 days.
+        DateTimeOffset cutoff = _timeProvider.GetUtcNow() - MaxUnconfirmedAge;
+        database.DeleteUploadsRefreshedBefore(cutoff);
         _records = [.. database.GetUploads()];
         if (queue is null)
         {
             return;
         }
+
+        // Older finished jobs would bring their stale uploads straight back.
+        RemoveCompletedJobs(job => job.CreatedAt < cutoff);
 
         // Uploads finished before the history existed are still in the upload list.
         foreach (UploadJob job in queue.Jobs)
@@ -51,7 +67,7 @@ public sealed class UploadHistory
         queue.JobChanged += OnJobChanged;
     }
 
-    /// <summary>Raised on a background thread after an upload finished and was added.</summary>
+    /// <summary>Raised after uploads were added, changed or deleted; often on a background thread.</summary>
     public event EventHandler? Changed;
 
     /// <summary>
@@ -159,11 +175,47 @@ public sealed class UploadHistory
                 _database.AddUpload(record);
                 changed = true;
             }
+
+            // The whole history has just been compared with the channel.
+            _database.MarkUploadsRefreshed(_timeProvider.GetUtcNow());
         }
 
         if (changed)
         {
             Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Deletes everything ClipGoblin got from YouTube: the history and the finished jobs in the upload list,
+    /// which hold the video IDs too. YouTube's API rules require this once the user signs out or the sign-in
+    /// expires. Queued, running and failed uploads stay. Raises <see cref="Changed"/>.
+    /// </summary>
+    public void Forget()
+    {
+        lock (_lock)
+        {
+            _records.Clear();
+            _database.DeleteUploads();
+        }
+
+        RemoveCompletedJobs(_ => true);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RemoveCompletedJobs(Func<UploadJob, bool> shouldRemove)
+    {
+        if (_queue is null)
+        {
+            return;
+        }
+
+        foreach (UploadJob job in _queue.Jobs)
+        {
+            if (job.State == UploadState.Completed && shouldRemove(job))
+            {
+                _queue.Remove(job.Id);
+            }
         }
     }
 

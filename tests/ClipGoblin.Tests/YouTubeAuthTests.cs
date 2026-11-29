@@ -157,12 +157,33 @@ public class YouTubeAuthenticatorTests
         var store = new MemoryTokenStore(new OAuthTokens("access-1", clock.Now, "refresh-1"));
         var handler = new FakeHttpHandler(_ => Task.FromResult(GoogleOAuthClientTests.Json("""{"error":"invalid_grant"}""", HttpStatusCode.BadRequest)));
         var authenticator = new YouTubeAuthenticator(new GoogleOAuthClient(new HttpClient(handler), s_client, clock), store, clock);
+        int signOuts = 0;
+        authenticator.SignedOut += (_, _) => signOuts++;
 
         YouTubeException exception = await Assert.ThrowsAsync<YouTubeException>(() => authenticator.GetAccessTokenAsync(CancellationToken.None));
 
         Assert.Equal("notSignedIn", exception.Reason);
         Assert.False(authenticator.IsSignedIn);
         Assert.Null(store.Tokens);
+        Assert.Equal(1, signOuts);
+    }
+
+    [Fact]
+    public async Task Sign_out_revokes_the_token_and_reports_it()
+    {
+        var clock = new ManualTimeProvider();
+        var store = new MemoryTokenStore(new OAuthTokens("access-1", clock.Now.AddMinutes(30), "refresh-1"));
+        var handler = new FakeHttpHandler(_ => Task.FromResult(GoogleOAuthClientTests.Json("{}")));
+        var authenticator = new YouTubeAuthenticator(new GoogleOAuthClient(new HttpClient(handler), s_client, clock), store, clock);
+        int signOuts = 0;
+        authenticator.SignedOut += (_, _) => signOuts++;
+
+        await authenticator.SignOutAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(authenticator.IsSignedIn);
+        Assert.Null(store.Tokens);
+        Assert.Equal(1, signOuts);
+        Assert.Equal("https://oauth2.googleapis.com/revoke", Assert.Single(handler.Requests).RequestUri?.GetLeftPart(UriPartial.Path));
     }
 
     [Fact]

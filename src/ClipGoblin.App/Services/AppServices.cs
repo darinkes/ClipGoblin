@@ -26,6 +26,7 @@ public sealed class AppServices : IDisposable
         ChannelReader = YouTubeAuthenticator is { } authenticator
             ? new YouTubeChannelReader(_httpClient, authenticator.GetAccessTokenAsync)
             : null;
+        ForgetYouTubeDataWhenSignedOut();
     }
 
     public AppPaths Paths { get; }
@@ -71,6 +72,26 @@ public sealed class AppServices : IDisposable
     {
         Database.Dispose();
         _httpClient.Dispose();
+    }
+
+    /// <summary>
+    /// YouTube's API rules: when the sign-in ends, what ClipGoblin got from YouTube is deleted. Starting
+    /// signed out also cleans up after older versions, which kept it. Builds without a YouTube client
+    /// leave the history alone, so a dev build can't wipe it.
+    /// </summary>
+    private void ForgetYouTubeDataWhenSignedOut()
+    {
+        if (YouTubeAuthenticator is not { } authenticator)
+        {
+            return;
+        }
+
+        if (!authenticator.IsSignedIn)
+        {
+            UploadHistory.Forget();
+        }
+
+        authenticator.SignedOut += (_, _) => UploadHistory.Forget();
     }
 
     private YouTubeAuthenticator? CreateYouTubeAuthenticator(AppPaths paths)

@@ -10,7 +10,7 @@ namespace ClipGoblin.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    private const int SchemaVersion = 5;
+    private const int SchemaVersion = 6;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _lock = new();
@@ -143,8 +143,8 @@ public sealed class LibraryDatabase : IDisposable
         {
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = """
-                INSERT OR IGNORE INTO uploads (video_id, path, size, title, uploaded_at, gone)
-                VALUES ($videoId, $path, $size, $title, $uploadedAt, $gone)
+                INSERT OR IGNORE INTO uploads (video_id, path, size, title, uploaded_at, gone, refreshed_at)
+                VALUES ($videoId, $path, $size, $title, $uploadedAt, $gone, $uploadedAt)
                 """;
             string path = Path.IsPathRooted(record.FilePath) ? NormalizePath(record.FilePath) : record.FilePath;
             command.Parameters.AddWithValue("$videoId", record.VideoId);
@@ -179,6 +179,41 @@ public sealed class LibraryDatabase : IDisposable
             command.CommandText = "UPDATE uploads SET path = $new WHERE path = $old";
             command.Parameters.AddWithValue("$old", NormalizePath(oldPath));
             command.Parameters.AddWithValue("$new", NormalizePath(newPath));
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Notes that the channel check has just confirmed every upload in the history.</summary>
+    public void MarkUploadsRefreshed(DateTimeOffset refreshedAt)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "UPDATE uploads SET refreshed_at = $refreshedAt";
+            command.Parameters.AddWithValue("$refreshedAt", refreshedAt.UtcTicks);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Deletes the uploads YouTube has not confirmed since <paramref name="cutoff"/>.</summary>
+    public void DeleteUploadsRefreshedBefore(DateTimeOffset cutoff)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "DELETE FROM uploads WHERE refreshed_at < $cutoff";
+            command.Parameters.AddWithValue("$cutoff", cutoff.UtcTicks);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Deletes the whole upload history.</summary>
+    public void DeleteUploads()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "DELETE FROM uploads";
             command.ExecuteNonQuery();
         }
     }
@@ -389,6 +424,16 @@ public sealed class LibraryDatabase : IDisposable
                     name  TEXT NOT NULL,
                     color TEXT NOT NULL
                 );
+                """);
+        }
+
+        if (version < 6)
+        {
+            // When YouTube last confirmed an upload; YouTube's API rules allow keeping its data for 30 days
+            // without a refresh. Until now, the upload itself was the last confirmation.
+            Execute("""
+                ALTER TABLE uploads ADD COLUMN refreshed_at INTEGER NOT NULL DEFAULT 0;
+                UPDATE uploads SET refreshed_at = uploaded_at;
                 """);
         }
 
