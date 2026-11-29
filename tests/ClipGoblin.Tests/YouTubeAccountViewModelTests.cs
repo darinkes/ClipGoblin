@@ -151,4 +151,20 @@ public class YouTubeAccountViewModelTests
         Assert.False(viewModel.IsSignedIn);
         Assert.Equal("Not signed in", viewModel.StatusText);
     }
+
+    [Fact]
+    public void The_terms_and_privacy_links_open_in_the_browser()
+    {
+        // Arrange
+        var viewModel = new YouTubeAccountViewModel(_account, _openedPages.Add);
+
+        // Act
+        viewModel.OpenTermsOfServiceCommand.Execute(null);
+        viewModel.OpenPrivacyPolicyCommand.Execute(null);
+
+        // Assert
+        Assert.Equal(
+            [new Uri("https://www.youtube.com/t/terms"), new Uri("https://darinkes.github.io/ClipGoblin/privacy.html")],
+            _openedPages);
+    }
 }

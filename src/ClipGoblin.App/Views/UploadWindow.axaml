@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ClipGoblin.App.ViewModels"
+        xmlns:views="using:ClipGoblin.App.Views"
         x:Class="ClipGoblin.App.Views.UploadWindow"
         x:DataType="vm:UploadDialogViewModel"
         Title="Upload to YouTube"
@@ -29,18 +30,21 @@
     <!-- Not signed in yet: offer it right here instead of failing later. -->
     <Border Background="{StaticResource CardBrush}" CornerRadius="8" Padding="12,10"
             IsVisible="{Binding !Account.IsSignedIn}">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <Button Content="Sign in with Google" Classes="accent" Command="{Binding Account.SignInCommand}"
-                  IsVisible="{Binding !Account.IsSigningIn}" />
-          <Button Content="Cancel" Command="{Binding Account.SignInCancelCommand}" IsVisible="{Binding Account.IsSigningIn}" />
-        </StackPanel>
-        <StackPanel Spacing="2" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Account.StatusText}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Account.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
-                     IsVisible="{Binding Account.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
-      </DockPanel>
+      <StackPanel Spacing="8">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Button Content="Sign in to YouTube" Classes="accent" Command="{Binding Account.SignInCommand}"
+                    IsVisible="{Binding !Account.IsSigningIn}" />
+            <Button Content="Cancel" Command="{Binding Account.SignInCancelCommand}" IsVisible="{Binding Account.IsSigningIn}" />
+          </StackPanel>
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Account.StatusText}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Account.ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding Account.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </DockPanel>
+        <views:YouTubeTermsNote DataContext="{Binding Account}" />
+      </StackPanel>
     </Border>
 
     <DockPanel Margin="0,6,0,0">

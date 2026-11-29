@@ -97,6 +97,23 @@
       <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
 
+    <!-- A web link: coloured text without a button frame, opening a page in the browser. -->
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Foreground" Value="{StaticResource ClipBlueBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <!-- Icon plus label inside a button: same size and spacing everywhere. -->
     <Style Selector="StackPanel.iconText">
       <Setter Property="Orientation" Value="Horizontal" />

@@ -131,6 +131,7 @@
               <Button Content="Sign out" Command="{Binding Library.YouTube.SignOutCommand}"
                       IsVisible="{Binding Library.YouTube.IsSignedIn}" />
             </StackPanel>
+            <views:YouTubeTermsNote DataContext="{Binding Library.YouTube}" Margin="0,4,0,0" />
           </StackPanel>
 
           <StackPanel Classes="settingsSection" IsVisible="{Binding Library.YouTube.CanReadChannel}">

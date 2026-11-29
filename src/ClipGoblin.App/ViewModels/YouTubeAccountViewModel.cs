@@ -11,6 +11,12 @@ namespace ClipGoblin.App.ViewModels;
 /// </summary>
 public sealed partial class YouTubeAccountViewModel : ObservableObject
 {
+    /// <summary>YouTube's API rules require apps to link its terms where users sign in.</summary>
+    public static readonly Uri TermsOfServiceUri = new("https://www.youtube.com/t/terms");
+
+    /// <summary>ClipGoblin's privacy policy, the same page as on Google's consent screen.</summary>
+    public static readonly Uri PrivacyPolicyUri = new("https://darinkes.github.io/ClipGoblin/privacy.html");
+
     private readonly IYouTubeAccount? _account;
     private readonly Action<Uri> _openBrowser;
 
@@ -112,6 +118,18 @@ public sealed partial class YouTubeAccountViewModel : ObservableObject
         {
             RaiseStateChanged();
         }
+    }
+
+    [RelayCommand]
+    private void OpenTermsOfService()
+    {
+        _openBrowser(TermsOfServiceUri);
+    }
+
+    [RelayCommand]
+    private void OpenPrivacyPolicy()
+    {
+        _openBrowser(PrivacyPolicyUri);
     }
 
     private bool CanSignIn()
