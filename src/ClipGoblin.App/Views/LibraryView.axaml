@@ -4,6 +4,7 @@
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:views="using:ClipGoblin.App.Views"
              xmlns:tags="using:ClipGoblin.Core.Tags"
+             xmlns:res="using:ClipGoblin.App.Resources"
              x:Class="ClipGoblin.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
 
@@ -480,7 +481,7 @@
                   ToolTip.Tip="Replay folder, YouTube, tags and updates">
             <StackPanel Classes="iconText">
               <ic:SymbolIcon Symbol="Settings" />
-              <TextBlock Text="Settings" />
+              <TextBlock Text="{x:Static res:LibraryStrings.Settings}" />
             </StackPanel>
           </Button>
         </Border>

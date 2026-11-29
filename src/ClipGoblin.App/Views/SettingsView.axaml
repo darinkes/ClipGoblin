@@ -4,6 +4,7 @@
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:views="using:ClipGoblin.App.Views"
              xmlns:tags="using:ClipGoblin.Core.Tags"
+             xmlns:res="using:ClipGoblin.App.Resources"
              x:Class="ClipGoblin.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel"
              Focusable="True">
@@ -85,7 +86,24 @@
 
         <!-- General: where the recordings are, and updates. -->
         <StackPanel IsVisible="{Binding IsGeneralShown}">
-          <TextBlock Classes="sectionTitle" Text="General" />
+          <TextBlock Classes="sectionTitle" Text="{x:Static res:SettingsStrings.SectionGeneral}" />
+
+          <StackPanel Classes="settingsSection" DataContext="{Binding Language}" x:DataType="vm:LanguageSettingsViewModel">
+            <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.LanguageHeading}" />
+            <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" MinWidth="220"
+                      AutomationProperties.Name="{x:Static res:SettingsStrings.LanguageHeading}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LanguageOption">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0" IsVisible="{Binding IsRestartNeeded}">
+              <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.LanguageRestartHint}" VerticalAlignment="Center"
+                         TextWrapping="Wrap" />
+              <Button Classes="accent" Content="{x:Static res:SettingsStrings.LanguageRestartNow}" Command="{Binding RestartCommand}" />
+            </StackPanel>
+          </StackPanel>
 
           <StackPanel Classes="settingsSection">
             <TextBlock Classes="section" Text="REPLAY FOLDER" />

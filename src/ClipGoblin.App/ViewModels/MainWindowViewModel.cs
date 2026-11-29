@@ -24,7 +24,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         PlayerViewModel player,
         IClipExporter exporter,
         IDialogService dialogs,
-        AppSettings settings)
+        AppSettings settings,
+        LanguageSettingsViewModel language)
     {
         Library = library;
         Player = player;
@@ -32,7 +33,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _dialogs = dialogs;
         _settings = settings;
 
-        Settings = new SettingsViewModel(library);
+        Settings = new SettingsViewModel(library, language);
 
         Library.PlayRequested += OpenPlayer;
         Library.UploadRequested += recording => OnUploadRequested(recording.Model);

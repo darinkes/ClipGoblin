@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core;
 using ClipGoblin.Core.Library;
@@ -557,7 +558,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         Games.Clear();
         long totalBytes = _allRecordings.Sum(item => item.Model.SizeBytes);
-        Games.Add(new GameGroupViewModel("All recordings", _allRecordings.Count, totalBytes, isAll: true));
+        Games.Add(new GameGroupViewModel(LibraryStrings.AllRecordings, _allRecordings.Count, totalBytes, isAll: true));
 
         IEnumerable<GameGroupViewModel> groups = _allRecordings
             .GroupBy(item => item.Model.Game, StringComparer.OrdinalIgnoreCase)

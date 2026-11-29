@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -33,6 +34,16 @@ public partial class App : Application
             {
                 SessionReplayFolder = GetArgument(args, "--folder"),
             };
+
+            // Before the first window: views read their texts once, when they are created.
+            UiLanguage.Apply(UiLanguage.Resolve(services.Settings.Language, UiLanguage.WindowsLanguage));
+            bool isRestartRequested = false;
+            void Restart()
+            {
+                isRestartRequested = true;
+                desktop.Shutdown();
+            }
+
             var window = new MainWindow();
             var placement = new WindowPlacementKeeper(window);
             placement.Restore(services.Settings.MainWindow);
@@ -59,7 +70,9 @@ public partial class App : Application
             };
             var player = new PlayerViewModel(new MpvPlayer(), services.Settings);
 
-            window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs, services.Settings);
+            var language = new LanguageSettingsViewModel(
+                services.Settings, services.SaveSettings, Restart, UiLanguage.WindowsLanguage, UiLanguage.Current);
+            window.DataContext = new MainWindowViewModel(library, player, services.ClipExporter, dialogs, services.Settings, language);
             desktop.MainWindow = window;
 
             // Dispose mpv only after the window, and with it the GL render context, is gone.
@@ -75,6 +88,12 @@ public partial class App : Application
                 services.Settings.MainWindow = placement.Current;
                 services.SaveSettings();
                 services.Dispose();
+
+                // Only now: a new instance must not start while this one still saves its uploads and settings.
+                if (isRestartRequested)
+                {
+                    StartAgain(args);
+                }
             };
 
             services.UploadQueue?.Start();
@@ -83,6 +102,23 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Starts ClipGoblin again with the same arguments, so a test session stays on its test folders.</summary>
+    private static void StartAgain(string[] args)
+    {
+        if (Environment.ProcessPath is not { } path)
+        {
+            return;
+        }
+
+        var startInfo = new ProcessStartInfo(path) { UseShellExecute = false };
+        foreach (string argument in args)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        Process.Start(startInfo);
     }
 
     /// <summary>

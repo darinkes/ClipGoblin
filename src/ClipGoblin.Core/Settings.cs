@@ -30,6 +30,12 @@ public sealed class AppSettings
     /// <summary>Width of a card in the library grid, in device-independent pixels.</summary>
     public double CardWidth { get; set; } = 256;
 
+    /// <summary>
+    /// The language of the user interface as a two-letter code ("en", "de"). Null follows the Windows display
+    /// language, falling back to English for languages ClipGoblin doesn't have.
+    /// </summary>
+    public string? Language { get; set; }
+
     /// <summary>Where the main window was when ClipGoblin closed. Null until the first exit: then it opens centred.</summary>
     public WindowPlacement? MainWindow { get; set; }
 }

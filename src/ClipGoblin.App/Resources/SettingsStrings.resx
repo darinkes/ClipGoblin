@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SectionGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="SectionYouTube" xml:space="preserve">
+    <value>YouTube</value>
+  </data>
+  <data name="SectionTags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="LanguageHeading" xml:space="preserve">
+    <value>LANGUAGE</value>
+  </data>
+  <data name="LanguageSameAsWindows" xml:space="preserve">
+    <value>Same as Windows ({0})</value>
+    <comment>{0} is the language's own name, e.g. "Deutsch".</comment>
+  </data>
+  <data name="LanguageRestartHint" xml:space="preserve">
+    <value>ClipGoblin switches to the new language when it restarts.</value>
+  </data>
+  <data name="LanguageRestartNow" xml:space="preserve">
+    <value>Restart now</value>
+  </data>
+</root>

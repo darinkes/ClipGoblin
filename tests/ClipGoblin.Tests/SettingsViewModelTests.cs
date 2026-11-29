@@ -1,3 +1,4 @@
+using System.Globalization;
 using ClipGoblin.App.Services;
 using ClipGoblin.App.ViewModels;
 using ClipGoblin.Core;
@@ -62,7 +63,9 @@ public sealed class SettingsViewModelTests : IDisposable
             new InlineUiDispatcher(),
             new YouTubeAccountViewModel(account, _ => { }),
             uploads: null);
-        return new SettingsViewModel(library);
+        var english = CultureInfo.GetCultureInfo("en");
+        var language = new LanguageSettingsViewModel(_services.Settings, () => { }, () => { }, english, english);
+        return new SettingsViewModel(library, language);
     }
 
     private sealed class NotUsedDialogs : IDialogService

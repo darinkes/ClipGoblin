@@ -23,6 +23,19 @@
     <ProjectReference Include="..\ClipGoblin.Media\ClipGoblin.Media.csproj" />
   </ItemGroup>
 
+  <!-- UI texts, one file per area: Resources\LibraryStrings.resx is English, LibraryStrings.de.resx German.
+       MSBuild generates a class per file, so code and AXAML ({x:Static res:LibraryStrings.Key}) get
+       compile-checked keys. The pattern matches only the English files; the translations need no class. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\*Strings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)%(Filename).Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>ClipGoblin.App.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>%(Filename)</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
+
   <ItemGroup>
     <AvaloniaResource Include="..\..\assets\icon\clipgoblin.ico" Link="Assets\clipgoblin.ico" />
     <AvaloniaResource Include="..\..\assets\icon\clipgoblin-256.png" Link="Assets\clipgoblin-256.png" />
