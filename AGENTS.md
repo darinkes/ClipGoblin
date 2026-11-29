@@ -23,7 +23,7 @@ single executable.
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done |
 | 5 | UI/UX round: review the whole app from the target group's view | done, user tests open |
-| 6 | Polish and release: installer, SignPath signing, folder watcher | planned |
+| 6 | Polish and release: installer, SignPath signing, folder watcher | in progress |
 
 Open points from finished phases:
 
@@ -63,9 +63,13 @@ UI/UX round (phase 5), once all main features exist:
 
 Release details for phase 6:
 
-- **Installer:** Velopack `Setup.exe` (per-user install, Start menu entry,
-  uninstaller) with auto-update from GitHub Releases, plus a portable zip
-- Code signing via the SignPath Foundation (free for open source)
+- **Done:** Velopack `Setup.exe` (per-user install, Start menu entry,
+  uninstaller) with auto-update from GitHub Releases, plus a portable zip,
+  built by `release.yml` from a version tag with the YouTube client from
+  the repository secrets; the replay folder watcher
+- **Open:** the first release (tag only with the maintainer's go), the
+  Google API audit (see phase 4), code signing via the SignPath Foundation
+  (free for open source; apply once a release exists)
 - Optionally Microsoft Store (MSIX) and winget
 
 ## Tech Stack
