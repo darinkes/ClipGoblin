@@ -131,6 +131,9 @@
               <Button Content="Sign out" Command="{Binding Library.YouTube.SignOutCommand}"
                       IsVisible="{Binding Library.YouTube.IsSignedIn}" />
             </StackPanel>
+            <!-- Signing out deletes data the user can see; say so before they click. -->
+            <TextBlock Classes="hint" FontSize="{StaticResource CaptionFontSize}" IsVisible="{Binding Library.YouTube.IsSignedIn}"
+                       Text="Signing out also removes the &quot;On YouTube&quot; tags and the finished uploads from the upload list, as YouTube's rules require. After you sign in again, the channel check brings the tags back for videos still on your channel." />
             <views:YouTubeTermsNote DataContext="{Binding Library.YouTube}" Margin="0,4,0,0" />
           </StackPanel>
 
