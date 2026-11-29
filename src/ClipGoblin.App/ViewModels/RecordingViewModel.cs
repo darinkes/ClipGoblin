@@ -7,15 +7,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ClipGoblin.App.ViewModels;
 
-/// <summary>One card in the library grid.</summary>
+/// <summary>One recording in the library, shown as a card or as a row of the details list.</summary>
 public sealed partial class RecordingViewModel(Recording model) : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Details), nameof(FileName))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Details), nameof(FileName), nameof(Game), nameof(DateText), nameof(SizeText))]
     public partial Recording Model { get; set; } = model;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DurationText), nameof(Details))]
+    [NotifyPropertyChangedFor(nameof(DurationText), nameof(Details), nameof(ResolutionText))]
     public partial MediaInfo? Info { get; set; }
 
     [ObservableProperty]
@@ -81,4 +81,14 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
     }
 
     public string DurationText => Info is null ? "" : Format.Duration(Info.DurationSeconds);
+
+    // Columns of the details list.
+    public string Game => Model.Game;
+
+    public string DateText => Format.Date(Model.RecordedAt);
+
+    public string SizeText => Format.Size(Model.SizeBytes);
+
+    /// <summary>"1080p" once the file was probed; empty until then rather than a question mark.</summary>
+    public string ResolutionText => Info is { Height: > 0 } ? Info.Resolution : "";
 }

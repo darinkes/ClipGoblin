@@ -23,6 +23,18 @@ public sealed class AppSettings
     /// that this can be turned off, so the update check must respect it.
     /// </summary>
     public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>Whether the library shows recordings as cards or as a details list.</summary>
+    public LibraryLayout LibraryLayout { get; set; } = LibraryLayout.Cards;
+
+    /// <summary>Width of a card in the library grid, in device-independent pixels.</summary>
+    public double CardWidth { get; set; } = 256;
+}
+
+public enum LibraryLayout
+{
+    Cards,
+    Details,
 }
 
 public static class SettingsStore

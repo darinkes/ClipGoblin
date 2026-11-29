@@ -66,6 +66,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         YouTube = youTube;
         Uploads = uploads;
         SelectedSort = SortOptions[0];
+        LoadViewSettings();
         SelectedRecordings.CollectionChanged += OnSelectionChanged;
         _mediaLoader.ProgressChanged += OnMediaProgressChanged;
         _services.UploadHistory.Changed += OnTagsChanged;
@@ -490,6 +491,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     partial void OnSelectedSortChanged(SortOption value)
     {
         ApplyFilter();
+        NotifySortGlyphsChanged();
     }
 
     private void OnSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
