@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Export clip</value>
+  </data>
+  <data name="Preset" xml:space="preserve">
+    <value>Preset</value>
+  </data>
+  <data name="Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="ChangeFolder" xml:space="preserve">
+    <value>Change folder…</value>
+  </data>
+  <data name="InFolder" xml:space="preserve">
+    <value>in {0}</value>
+    <comment>{0} is the folder the clip is saved to.</comment>
+  </data>
+  <data name="ShowInFolder" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="UploadToYouTube" xml:space="preserve">
+    <value>Upload to YouTube…</value>
+  </data>
+  <data name="CancelExport" xml:space="preserve">
+    <value>Cancel export</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Export</value>
+    <comment>The main button that writes the clip file.</comment>
+  </data>
+  <data name="PresetLossless" xml:space="preserve">
+    <value>Lossless (original quality)</value>
+  </data>
+  <data name="PresetDiscord" xml:space="preserve">
+    <value>Discord (under 10 MB)</value>
+  </data>
+  <data name="HintFastest" xml:space="preserve">
+    <value>Fastest, no quality loss.</value>
+  </data>
+  <data name="HintNoEncoder" xml:space="preserve">
+    <value>No video encoder was found on this PC.</value>
+  </data>
+  <data name="HintTooLong" xml:space="preserve">
+    <value>The clip is too long for {0}; keep it under {1}.</value>
+    <comment>{0} is a file size, {1} a length like 1:23.</comment>
+  </data>
+  <data name="HintSlowEncoder" xml:space="preserve">
+    <value>Uses the Windows encoder (slower): no graphics card encoder was found.</value>
+  </data>
+  <data name="KeyframeHint" xml:space="preserve">
+    <value>Lossless clips start at a keyframe: this one starts at {0}.</value>
+    <comment>{0} is a position like 0:12.5.</comment>
+  </data>
+  <data name="OriginalAudio" xml:space="preserve">
+    <value>Original audio</value>
+  </data>
+  <data name="AllTracksSeparate" xml:space="preserve">
+    <value>All tracks, kept separate</value>
+  </data>
+  <data name="AllTracksMixed" xml:space="preserve">
+    <value>All tracks mixed</value>
+  </data>
+  <data name="OnlyTrack" xml:space="preserve">
+    <value>Only {0}</value>
+    <comment>{0} is the name of one audio track, e.g. &quot;Mic&quot;.</comment>
+  </data>
+  <data name="SizeEstimate" xml:space="preserve">
+    <value>about {0}</value>
+    <comment>{0} is a file size.</comment>
+  </data>
+  <data name="ChoosePresetAndAudio" xml:space="preserve">
+    <value>Choose a preset and the audio.</value>
+  </data>
+  <data name="EnterFileName" xml:space="preserve">
+    <value>Enter a file name for the clip.</value>
+  </data>
+  <data name="InvalidFileName" xml:space="preserve">
+    <value>The file name contains characters that aren&apos;t allowed.</value>
+  </data>
+  <data name="FileExists" xml:space="preserve">
+    <value>A file with this name already exists.</value>
+  </data>
+  <data name="Exporting" xml:space="preserve">
+    <value>Exporting…</value>
+  </data>
+  <data name="ExportingPercent" xml:space="preserve">
+    <value>Exporting… {0}</value>
+    <comment>{0} is a percentage.</comment>
+  </data>
+  <data name="ExportingPercentLeft" xml:space="preserve">
+    <value>Exporting… {0}, {1} left</value>
+    <comment>{0} is a percentage, {1} the time left like 0:42.</comment>
+  </data>
+  <data name="SavedAs" xml:space="preserve">
+    <value>Saved as {0}</value>
+    <comment>{0} is the file name.</comment>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Export cancelled. Nothing was saved.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Export failed: {0}</value>
+    <comment>{0} is the reason.</comment>
+  </data>
+</root>

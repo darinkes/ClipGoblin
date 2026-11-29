@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core.Clips;
 using ClipGoblin.Core.Platform;
@@ -12,7 +14,13 @@ namespace ClipGoblin.App.ViewModels;
 /// <summary>A preset as offered in the dialog, with whether it can be used for this clip and why not.</summary>
 public sealed record PresetOption(ExportPreset Preset, bool IsAvailable, string? Hint)
 {
-    public string Name => Preset.Name;
+    /// <summary>The preset's name in the user's language; names like "YouTube 1080p60" are the same in every language.</summary>
+    public string Name => Preset.Id switch
+    {
+        "lossless" => ExportStrings.PresetLossless,
+        "discord-10mb" => ExportStrings.PresetDiscord,
+        _ => Preset.Name,
+    };
 }
 
 /// <summary>One way to handle the audio, e.g. "All tracks mixed" or "Only Mic".</summary>
@@ -88,7 +96,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
     public partial AudioChoice? SelectedAudio { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ValidationError), nameof(OutputFileName), nameof(OutputFolder))]
+    [NotifyPropertyChangedFor(nameof(ValidationError), nameof(OutputFileName), nameof(OutputFolder), nameof(OutputFolderText))]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     public partial string OutputPath { get; set; }
 
@@ -103,6 +111,8 @@ public sealed partial class ExportClipViewModel : ObservableObject
     }
 
     public string OutputFolder => Path.GetDirectoryName(OutputPath) ?? "";
+
+    public string OutputFolderText => FormatText(ExportStrings.InFolder, OutputFolder);
 
     /// <summary>For lossless clips: where the clip really starts, if that differs noticeably from the in-mark.</summary>
     [ObservableProperty]
@@ -135,7 +145,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         get
         {
             long? bytes = EstimateSizeBytes();
-            return bytes is null ? "" : $"about {Format.Size(bytes.Value)}";
+            return bytes is null ? "" : FormatText(ExportStrings.SizeEstimate, Format.Size(bytes.Value));
         }
     }
 
@@ -146,7 +156,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         {
             if (SelectedPreset is null || SelectedAudio is null)
             {
-                return "Choose a preset and the audio.";
+                return ExportStrings.ChoosePresetAndAudio;
             }
 
             if (!SelectedPreset.IsAvailable)
@@ -156,17 +166,17 @@ public sealed partial class ExportClipViewModel : ObservableObject
 
             if (string.IsNullOrWhiteSpace(OutputFileName))
             {
-                return "Enter a file name for the clip.";
+                return ExportStrings.EnterFileName;
             }
 
             if (OutputFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             {
-                return "The file name contains characters that aren't allowed.";
+                return ExportStrings.InvalidFileName;
             }
 
             if (_fileExists(OutputPath))
             {
-                return "A file with this name already exists.";
+                return ExportStrings.FileExists;
             }
 
             return CreateRequest().Validate();
@@ -194,24 +204,24 @@ public sealed partial class ExportClipViewModel : ObservableObject
 
         State = ExportState.Exporting;
         ProgressFraction = 0;
-        StatusText = "Exporting…";
+        StatusText = ExportStrings.Exporting;
         try
         {
             await _exporter.ExportAsync(request, progress, cancellationToken);
             State = ExportState.Done;
             ProgressFraction = 1;
-            StatusText = $"Saved as {Path.GetFileName(request.OutputPath)}";
+            StatusText = FormatText(ExportStrings.SavedAs, Path.GetFileName(request.OutputPath));
             Exported?.Invoke(request.OutputPath);
         }
         catch (OperationCanceledException)
         {
             State = ExportState.Cancelled;
-            StatusText = "Export cancelled. Nothing was saved.";
+            StatusText = ExportStrings.Cancelled;
         }
         catch (Exception e) when (e is ClipExportException or ArgumentException)
         {
             State = ExportState.Failed;
-            StatusText = $"Export failed: {e.Message}";
+            StatusText = FormatText(ExportStrings.Failed, e.Message);
         }
     }
 
@@ -251,8 +261,8 @@ public sealed partial class ExportClipViewModel : ObservableObject
         ProgressFraction = progress.Fraction;
         string percent = $"{progress.Fraction:P0}";
         StatusText = progress.Remaining is { } remaining
-            ? $"Exporting… {percent}, {Format.Duration(remaining.TotalSeconds)} left"
-            : $"Exporting… {percent}";
+            ? FormatText(ExportStrings.ExportingPercentLeft, percent, Format.Duration(remaining.TotalSeconds))
+            : FormatText(ExportStrings.ExportingPercent, percent);
     }
 
     private ExportRequest CreateRequest()
@@ -270,7 +280,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
     {
         if (!capabilities.Supports(preset))
         {
-            return new PresetOption(preset, IsAvailable: false, "No video encoder was found on this PC.");
+            return new PresetOption(preset, IsAvailable: false, ExportStrings.HintNoEncoder);
         }
 
         if (preset.TargetSizeBytes is { } targetBytes
@@ -278,17 +288,17 @@ public sealed partial class ExportClipViewModel : ObservableObject
         {
             double maxSeconds = ClipBitrate.MaxDurationSeconds(targetBytes, preset.AudioBitrateKbps);
             return new PresetOption(preset, IsAvailable: false,
-                $"The clip is too long for {Format.Size(targetBytes)}; keep it under {Format.Duration(maxSeconds)}.");
+                FormatText(ExportStrings.HintTooLong, Format.Size(targetBytes), Format.Duration(maxSeconds)));
         }
 
         if (capabilities.IsSlow(preset))
         {
-            return new PresetOption(preset, IsAvailable: true, "Uses the Windows encoder (slower): no graphics card encoder was found.");
+            return new PresetOption(preset, IsAvailable: true, ExportStrings.HintSlowEncoder);
         }
 
         if (preset.Video == ClipVideoMode.Copy)
         {
-            return new PresetOption(preset, IsAvailable: true, "Fastest, no quality loss.");
+            return new PresetOption(preset, IsAvailable: true, ExportStrings.HintFastest);
         }
 
         return new PresetOption(preset, IsAvailable: true, Hint: null);
@@ -309,22 +319,22 @@ public sealed partial class ExportClipViewModel : ObservableObject
         bool isCopy = SelectedPreset.Preset.Video == ClipVideoMode.Copy;
         if (_audioTracks.Count == 0)
         {
-            AudioChoices.Add(new AudioChoice("Original audio", isCopy ? ClipAudio.AllTracks : ClipAudio.Mixed, null));
+            AudioChoices.Add(new AudioChoice(ExportStrings.OriginalAudio, isCopy ? ClipAudio.AllTracks : ClipAudio.Mixed, null));
         }
         else if (_audioTracks.Count == 1)
         {
             ClipAudio audio = isCopy ? ClipAudio.AllTracks : ClipAudio.SingleTrack;
             int? trackId = isCopy ? null : _audioTracks[0].Id;
-            AudioChoices.Add(new AudioChoice("Original audio", audio, trackId));
+            AudioChoices.Add(new AudioChoice(ExportStrings.OriginalAudio, audio, trackId));
         }
         else
         {
             AudioChoices.Add(isCopy
-                ? new AudioChoice("All tracks, kept separate", ClipAudio.AllTracks, null)
-                : new AudioChoice("All tracks mixed", ClipAudio.Mixed, null));
+                ? new AudioChoice(ExportStrings.AllTracksSeparate, ClipAudio.AllTracks, null)
+                : new AudioChoice(ExportStrings.AllTracksMixed, ClipAudio.Mixed, null));
             foreach (ClipAudioTrack track in _audioTracks)
             {
-                AudioChoices.Add(new AudioChoice($"Only {track.Name}", ClipAudio.SingleTrack, track.Id));
+                AudioChoices.Add(new AudioChoice(FormatText(ExportStrings.OnlyTrack, track.Name), ClipAudio.SingleTrack, track.Id));
             }
         }
 
@@ -361,7 +371,7 @@ public sealed partial class ExportClipViewModel : ObservableObject
         // Differences below a frame or two aren't visible, so the hint only appears when the start moves noticeably.
         if (Range.StartSeconds - actualStart > 0.05)
         {
-            KeyframeHint = $"Lossless clips start at a keyframe: this one starts at {Format.Position(actualStart)}.";
+            KeyframeHint = FormatText(ExportStrings.KeyframeHint, Format.Position(actualStart));
         }
     }
 
@@ -383,5 +393,10 @@ public sealed partial class ExportClipViewModel : ObservableObject
         // Copying keeps the original bitrate, so the clip is the same share of the file as of the duration.
         double recordingSeconds = Recording.Info?.DurationSeconds ?? 0;
         return recordingSeconds > 0 ? (long)(Recording.Model.SizeBytes * seconds / recordingSeconds) : null;
+    }
+
+    private static string FormatText(string format, params object?[] values)
+    {
+        return string.Format(CultureInfo.CurrentCulture, format, values);
     }
 }

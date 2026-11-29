@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Clip speichern</value>
+  </data>
+  <data name="Preset" xml:space="preserve">
+    <value>Preset</value>
+  </data>
+  <data name="Audio" xml:space="preserve">
+    <value>Ton</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>Dateiname</value>
+  </data>
+  <data name="ChangeFolder" xml:space="preserve">
+    <value>Ordner ändern…</value>
+  </data>
+  <data name="InFolder" xml:space="preserve">
+    <value>Ordner: {0}</value>
+  </data>
+  <data name="ShowInFolder" xml:space="preserve">
+    <value>Im Ordner anzeigen</value>
+  </data>
+  <data name="UploadToYouTube" xml:space="preserve">
+    <value>Auf YouTube hochladen…</value>
+  </data>
+  <data name="CancelExport" xml:space="preserve">
+    <value>Speichern abbrechen</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="PresetLossless" xml:space="preserve">
+    <value>Verlustfrei (Originalqualität)</value>
+  </data>
+  <data name="PresetDiscord" xml:space="preserve">
+    <value>Discord (unter 10 MB)</value>
+  </data>
+  <data name="HintFastest" xml:space="preserve">
+    <value>Am schnellsten, ohne Qualitätsverlust.</value>
+  </data>
+  <data name="HintNoEncoder" xml:space="preserve">
+    <value>Auf diesem PC wurde kein Video-Encoder gefunden.</value>
+  </data>
+  <data name="HintTooLong" xml:space="preserve">
+    <value>Der Clip ist zu lang für {0}. Halte ihn unter {1}.</value>
+  </data>
+  <data name="HintSlowEncoder" xml:space="preserve">
+    <value>Nutzt den Windows-Encoder (langsamer), weil auf der Grafikkarte keiner gefunden wurde.</value>
+  </data>
+  <data name="KeyframeHint" xml:space="preserve">
+    <value>Verlustfreie Clips beginnen an einem Keyframe, dieser hier bei {0}.</value>
+  </data>
+  <data name="OriginalAudio" xml:space="preserve">
+    <value>Originalton</value>
+  </data>
+  <data name="AllTracksSeparate" xml:space="preserve">
+    <value>Alle Spuren, getrennt</value>
+  </data>
+  <data name="AllTracksMixed" xml:space="preserve">
+    <value>Alle Spuren gemischt</value>
+  </data>
+  <data name="OnlyTrack" xml:space="preserve">
+    <value>Nur {0}</value>
+  </data>
+  <data name="SizeEstimate" xml:space="preserve">
+    <value>etwa {0}</value>
+  </data>
+  <data name="ChoosePresetAndAudio" xml:space="preserve">
+    <value>Wähl ein Preset und den Ton.</value>
+  </data>
+  <data name="EnterFileName" xml:space="preserve">
+    <value>Gib dem Clip einen Dateinamen.</value>
+  </data>
+  <data name="InvalidFileName" xml:space="preserve">
+    <value>Der Dateiname enthält Zeichen, die Windows nicht erlaubt.</value>
+  </data>
+  <data name="FileExists" xml:space="preserve">
+    <value>Eine Datei mit diesem Namen gibt es schon.</value>
+  </data>
+  <data name="Exporting" xml:space="preserve">
+    <value>Clip wird gespeichert…</value>
+  </data>
+  <data name="ExportingPercent" xml:space="preserve">
+    <value>Clip wird gespeichert… {0}</value>
+  </data>
+  <data name="ExportingPercentLeft" xml:space="preserve">
+    <value>Clip wird gespeichert… {0}, noch {1}</value>
+  </data>
+  <data name="SavedAs" xml:space="preserve">
+    <value>Gespeichert als {0}</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Abgebrochen, es wurde nichts gespeichert.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Speichern fehlgeschlagen: {0}</value>
+  </data>
+</root>
