@@ -11,5 +11,8 @@
     <Authors>Stefan Rinkes</Authors>
     <Product>ClipGoblin</Product>
     <Version>0.1.0</Version>
+    <!-- The file's product version is exactly the release version ("0.1.0", not "0.1.0+<commit>"): code signing
+         checks it against the release, and Windows shows it in the file properties. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
