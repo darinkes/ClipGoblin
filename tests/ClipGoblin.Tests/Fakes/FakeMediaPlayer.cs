@@ -44,8 +44,13 @@ internal sealed class FakeMediaPlayer : IMediaPlayer
         IsStopped = true;
     }
 
+    public bool IsAtEnd { get; set; }
+
+    public int TogglePauseCount { get; private set; }
+
     public void TogglePause()
     {
+        TogglePauseCount++;
     }
 
     public void SeekAbsolute(double seconds, bool exact = true)

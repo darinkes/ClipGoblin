@@ -180,9 +180,15 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         PlayIndex(PlaylistIndex + 1);
     }
 
+    /// <summary>Play at the end starts again from the beginning, as in other video players.</summary>
     [RelayCommand]
     private void TogglePause()
     {
+        if (IsPaused && Player.IsAtEnd)
+        {
+            Player.SeekAbsolute(0);
+        }
+
         Player.TogglePause();
     }
 

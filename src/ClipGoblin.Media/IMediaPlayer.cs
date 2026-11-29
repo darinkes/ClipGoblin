@@ -31,6 +31,9 @@ public interface IMediaPlayer : IDisposable
     /// <summary>Playback speed factor, 1 is normal speed.</summary>
     double Speed { get; set; }
 
+    /// <summary>True while the player rests on the last frame because the file has ended.</summary>
+    bool IsAtEnd { get; }
+
     void Load(string path);
 
     void Stop();

@@ -82,6 +82,21 @@ public sealed unsafe class MpvPlayer : IMediaPlayer
         set => SetDouble("speed", value);
     }
 
+    /// <summary>
+    /// With keep-open, mpv pauses on the last frame at the end instead of closing the file.
+    /// The property is unavailable while no file is loaded, which counts as not at the end.
+    /// </summary>
+    public bool IsAtEnd
+    {
+        get
+        {
+            ThrowIfDisposed();
+            int value = 0;
+            int error = LibMpv.GetProperty(_handle, "eof-reached", MpvFormat.Flag, &value);
+            return error >= 0 && value != 0;
+        }
+    }
+
     internal nint Handle => _handle;
 
     public void Load(string path)

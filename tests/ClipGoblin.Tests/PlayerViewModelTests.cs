@@ -121,6 +121,37 @@ public class PlayerViewModelTests
     }
 
     [Fact]
+    public void Play_at_the_end_starts_again_from_the_beginning()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        _player.RaisePausedChanged(true);
+        _player.IsAtEnd = true;
+
+        // Act
+        viewModel.TogglePauseCommand.Execute(null);
+
+        // Assert
+        Assert.Equal([0], _player.AbsoluteSeeks);
+        Assert.Equal(1, _player.TogglePauseCount);
+    }
+
+    [Fact]
+    public void Play_before_the_end_continues_where_it_paused()
+    {
+        // Arrange
+        PlayerViewModel viewModel = CreateViewModel();
+        _player.RaisePausedChanged(true);
+
+        // Act
+        viewModel.TogglePauseCommand.Execute(null);
+
+        // Assert
+        Assert.Empty(_player.AbsoluteSeeks);
+        Assert.Equal(1, _player.TogglePauseCount);
+    }
+
+    [Fact]
     public void Single_audio_track_shows_no_track_picker()
     {
         // Arrange
