@@ -93,7 +93,8 @@ src/
                          MpvMediaTools (headless probe and thumbnails)
 tests/ClipGoblin.Tests/  xUnit v3 tests for Core and Media
 tools/                   fetch-deps.ps1 (libmpv), publish.ps1 (AOT)
-assets/icon/             App icon (SVG master, PNG, ICO)
+assets/icon/             App icon: SVG masters (full, small, 16 px); render.ps1
+                         regenerates the PNG, ICO and website copies
 ```
 
 Dependencies point inwards: App → Media → Core. Core and Media never
