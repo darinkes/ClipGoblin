@@ -109,7 +109,8 @@ public sealed class VelopackUpdateService : IUpdateService
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidOperationException or TimeoutException)
         {
-            throw new UpdateException($"Checking for updates failed: {exception.Message}", exception);
+            // Only the reason: the app says what failed, in the user's language.
+            throw new UpdateException(exception.Message, exception);
         }
 
         if (info is null)
@@ -133,7 +134,7 @@ public sealed class VelopackUpdateService : IUpdateService
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidOperationException)
         {
-            throw new UpdateException($"Downloading the update failed: {exception.Message}", exception);
+            throw new UpdateException(exception.Message, exception);
         }
     }
 
@@ -150,7 +151,7 @@ public sealed class VelopackUpdateService : IUpdateService
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            throw new UpdateException($"The update cannot be installed: {exception.Message}", exception);
+            throw new UpdateException(exception.Message, exception);
         }
     }
 }
