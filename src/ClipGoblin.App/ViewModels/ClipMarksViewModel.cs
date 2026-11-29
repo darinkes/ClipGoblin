@@ -37,6 +37,7 @@ public sealed partial class ClipMarksViewModel : ObservableObject
 
     public double Length => Math.Max(0, End - Start);
 
+    /// <summary>"Clip 0:12.0 – 0:30.5 (0:18.5)"; the same in German, so it needs no translation.</summary>
     public string RangeText => HasMarks
         ? $"Clip {Format.Position(Start)} – {Format.Position(End)} ({Format.Position(Length)})"
         : "";

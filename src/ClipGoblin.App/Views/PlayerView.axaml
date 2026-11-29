@@ -3,6 +3,7 @@
              xmlns:vm="using:ClipGoblin.App.ViewModels"
              xmlns:controls="using:ClipGoblin.App.Controls"
              xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:res="using:ClipGoblin.App.Resources"
              x:Class="ClipGoblin.App.Views.PlayerView"
              x:DataType="vm:PlayerViewModel"
              Focusable="True">
@@ -109,24 +110,24 @@
             IsVisible="{Binding !IsFullScreen}">
       <DockPanel>
         <Button DockPanel.Dock="Left" Classes="subtle" Command="{Binding CloseCommand}"
-                ToolTip.Tip="Back to the library (Esc)" Margin="0,0,12,0">
+                ToolTip.Tip="{x:Static res:PlayerStrings.BackTooltip}" Margin="0,0,12,0">
           <StackPanel Classes="iconText">
             <ic:SymbolIcon Symbol="ArrowLeft" />
-            <TextBlock Text="Library" />
+            <TextBlock Text="{x:Static res:CommonStrings.BackToLibrary}" />
           </StackPanel>
         </Button>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
           <TextBlock Classes="muted" Text="{Binding PlaylistText}" Margin="0,0,8,0" />
-          <Button Classes="icon subtle" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous recording (Page Up)"
-                  AutomationProperties.Name="Previous recording">
+          <Button Classes="icon subtle" Command="{Binding PreviousCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.PreviousRecordingTooltip}"
+                  AutomationProperties.Name="{x:Static res:PlayerStrings.PreviousRecording}">
             <ic:SymbolIcon Symbol="ChevronLeft" />
           </Button>
-          <Button Classes="icon subtle" Command="{Binding NextCommand}" ToolTip.Tip="Next recording (Page Down)"
-                  AutomationProperties.Name="Next recording">
+          <Button Classes="icon subtle" Command="{Binding NextCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.NextRecordingTooltip}"
+                  AutomationProperties.Name="{x:Static res:PlayerStrings.NextRecording}">
             <ic:SymbolIcon Symbol="ChevronRight" />
           </Button>
-          <Button Classes="icon subtle" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="Keyboard shortcuts (F1)"
-                  AutomationProperties.Name="Keyboard shortcuts" Margin="8,0,0,0">
+          <Button Classes="icon subtle" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.ShortcutsTooltip}"
+                  AutomationProperties.Name="{x:Static res:PlayerStrings.Shortcuts}" Margin="8,0,0,0">
             <ic:SymbolIcon Symbol="Keyboard" />
           </Button>
         </StackPanel>
@@ -149,7 +150,7 @@
              Fluent's thumb radius, so the band lines up with the track. -->
         <Panel>
           <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}"
-                  AutomationProperties.Name="Position" />
+                  AutomationProperties.Name="{x:Static res:PlayerStrings.Position}" />
           <controls:ClipRangeBar Height="4" Margin="10,0,10,4" VerticalAlignment="Bottom" IsHitTestVisible="False"
                                  Duration="{Binding Duration}" Start="{Binding Marks.Start}" End="{Binding Marks.End}"
                                  IsActive="{Binding Marks.HasMarks}" Fill="{StaticResource ClipBlueBrush}" />
@@ -157,20 +158,20 @@
 
         <Grid x:Name="ControlRow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-            <Button Classes="icon subtle" Command="{Binding FrameBackStepCommand}" ToolTip.Tip="Previous frame (,)"
-                    AutomationProperties.Name="Previous frame">
+            <Button Classes="icon subtle" Command="{Binding FrameBackStepCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.PreviousFrameTooltip}"
+                    AutomationProperties.Name="{x:Static res:PlayerStrings.PreviousFrame}">
               <ic:SymbolIcon Symbol="PreviousFrame" />
             </Button>
             <!-- Shows what a click does: play while paused, pause while playing. -->
-            <Button Classes="icon wide accent" Command="{Binding TogglePauseCommand}" ToolTip.Tip="Play/Pause (Space, K)"
-                    AutomationProperties.Name="Play or pause">
+            <Button Classes="icon wide accent" Command="{Binding TogglePauseCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.PlayPauseTooltip}"
+                    AutomationProperties.Name="{x:Static res:PlayerStrings.PlayPause}">
               <Panel>
                 <ic:SymbolIcon Symbol="Play" IconVariant="Filled" IsVisible="{Binding IsPaused}" />
                 <ic:SymbolIcon Symbol="Pause" IconVariant="Filled" IsVisible="{Binding !IsPaused}" />
               </Panel>
             </Button>
-            <Button Classes="icon subtle" Command="{Binding FrameStepCommand}" ToolTip.Tip="Next frame (.)"
-                    AutomationProperties.Name="Next frame">
+            <Button Classes="icon subtle" Command="{Binding FrameStepCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.NextFrameTooltip}"
+                    AutomationProperties.Name="{x:Static res:PlayerStrings.NextFrame}">
               <ic:SymbolIcon Symbol="NextFrame" />
             </Button>
             <TextBlock Classes="time" Text="{Binding TimeText}" Margin="10,0,0,0" />
@@ -178,41 +179,41 @@
 
           <!-- Cutting: mark start and end, then export. The marked range also shows on the timeline. -->
           <StackPanel Classes="clipTools" Orientation="Horizontal" Spacing="4">
-            <Button Command="{Binding Marks.SetInCommand}" ToolTip.Tip="Set clip start at the current position (I)">
+            <Button Command="{Binding Marks.SetInCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.SetStartTooltip}">
               <StackPanel Classes="iconText">
                 <ic:SymbolIcon Symbol="ArrowStepInRight" />
-                <TextBlock Text="Start" />
+                <TextBlock Text="{x:Static res:PlayerStrings.SetStart}" />
               </StackPanel>
             </Button>
-            <Button Command="{Binding Marks.SetOutCommand}" ToolTip.Tip="Set clip end at the current position (O)">
+            <Button Command="{Binding Marks.SetOutCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.SetEndTooltip}">
               <StackPanel Classes="iconText">
-                <TextBlock Text="End" />
+                <TextBlock Text="{x:Static res:PlayerStrings.SetEnd}" />
                 <ic:SymbolIcon Symbol="ArrowStepInLeft" />
               </StackPanel>
             </Button>
             <Button Classes="accent" Command="{Binding ExportClipCommand}"
-                    IsVisible="{Binding Marks.HasMarks}" ToolTip.Tip="Save the marked part as a clip (E)">
+                    IsVisible="{Binding Marks.HasMarks}" ToolTip.Tip="{x:Static res:PlayerStrings.ExportClipTooltip}">
               <StackPanel Classes="iconText">
                 <ic:SymbolIcon Symbol="Cut" />
-                <TextBlock Text="Export clip…" />
+                <TextBlock Text="{x:Static res:PlayerStrings.ExportClip}" />
               </StackPanel>
             </Button>
             <Button Classes="icon subtle" Command="{Binding Marks.ClearCommand}" IsVisible="{Binding Marks.HasMarks}"
-                    ToolTip.Tip="Remove both marks (X)" AutomationProperties.Name="Remove clip marks">
+                    ToolTip.Tip="{x:Static res:PlayerStrings.ClearMarksTooltip}" AutomationProperties.Name="{x:Static res:PlayerStrings.ClearMarks}">
               <ic:SymbolIcon Symbol="Dismiss" />
             </Button>
             <Panel Classes="clipInfo" Margin="6,0,0,0">
               <TextBlock Classes="time" Text="{Binding Marks.RangeText}" Foreground="{StaticResource ClipBlueBrush}"
                          TextTrimming="CharacterEllipsis" />
-              <TextBlock Classes="muted" Text="Press I and O to mark a clip" TextTrimming="CharacterEllipsis"
+              <TextBlock Classes="muted" Text="{x:Static res:PlayerStrings.MarkHint}" TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding !Marks.HasMarks}" />
             </Panel>
           </StackPanel>
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
             <ComboBox ItemsSource="{Binding AudioTracks}" SelectedItem="{Binding SelectedAudioTrack}"
-                      IsVisible="{Binding HasMultipleAudioTracks}" MinWidth="140" ToolTip.Tip="Audio track"
-                      AutomationProperties.Name="Audio track">
+                      IsVisible="{Binding HasMultipleAudioTracks}" MinWidth="140" ToolTip.Tip="{x:Static res:PlayerStrings.AudioTrack}"
+                      AutomationProperties.Name="{x:Static res:PlayerStrings.AudioTrack}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:AudioTrackOption">
                   <TextBlock Text="{Binding Name}" />
@@ -220,24 +221,24 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
             <ComboBox ItemsSource="{Binding SpeedOptions}" SelectedItem="{Binding SelectedSpeed}" MinWidth="80"
-                      ToolTip.Tip="Playback speed (- / +, Backspace for normal)" AutomationProperties.Name="Playback speed">
+                      ToolTip.Tip="{x:Static res:PlayerStrings.SpeedTooltip}" AutomationProperties.Name="{x:Static res:PlayerStrings.Speed}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SpeedOption">
                   <TextBlock Text="{Binding Text}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <ToggleButton Classes="icon subtle" IsChecked="{Binding IsMuted}" ToolTip.Tip="Mute (M)"
-                          AutomationProperties.Name="Mute" Margin="4,0,0,0">
+            <ToggleButton Classes="icon subtle" IsChecked="{Binding IsMuted}" ToolTip.Tip="{x:Static res:PlayerStrings.MuteTooltip}"
+                          AutomationProperties.Name="{x:Static res:PlayerStrings.Mute}" Margin="4,0,0,0">
               <Panel>
                 <ic:SymbolIcon Symbol="Speaker2" IsVisible="{Binding !IsMuted}" />
                 <ic:SymbolIcon Symbol="SpeakerMute" IsVisible="{Binding IsMuted}" />
               </Panel>
             </ToggleButton>
             <Slider Classes="volume" Width="96" Minimum="0" Maximum="100" Value="{Binding Volume}"
-                    ToolTip.Tip="Volume (↑ / ↓)" AutomationProperties.Name="Volume" />
-            <Button Classes="icon subtle" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="Full screen (F, double-click)"
-                    AutomationProperties.Name="Full screen" Margin="4,0,0,0">
+                    ToolTip.Tip="{x:Static res:PlayerStrings.VolumeTooltip}" AutomationProperties.Name="{x:Static res:PlayerStrings.Volume}" />
+            <Button Classes="icon subtle" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="{x:Static res:PlayerStrings.FullScreenTooltip}"
+                    AutomationProperties.Name="{x:Static res:PlayerStrings.FullScreen}" Margin="4,0,0,0">
               <ic:SymbolIcon Symbol="FullScreenMaximize" />
             </Button>
           </StackPanel>
@@ -255,38 +256,38 @@
       <Border IsVisible="{Binding IsHelpVisible}" Background="#f0171221" CornerRadius="12" Padding="24,18"
               HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Spacing="10">
-          <TextBlock Text="Keyboard shortcuts" FontSize="18" FontWeight="Bold" Foreground="{StaticResource GoblinGreenBrush}" />
+          <TextBlock Text="{x:Static res:PlayerStrings.Shortcuts}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource GoblinGreenBrush}" />
           <Grid ColumnDefinitions="Auto,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
             <TextBlock Grid.Row="14" Classes="key" Text="E" />
-            <TextBlock Grid.Row="14" Grid.Column="2" Text="Export the marked clip" />
+            <TextBlock Grid.Row="14" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpExport}" />
             <TextBlock Grid.Row="12" Classes="key" Text="I / O" />
-            <TextBlock Grid.Row="12" Grid.Column="2" Text="Mark clip start / end" />
+            <TextBlock Grid.Row="12" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpMarks}" />
             <TextBlock Grid.Row="13" Classes="key" Text="X" />
-            <TextBlock Grid.Row="13" Grid.Column="2" Text="Clear clip marks" />
-            <TextBlock Grid.Row="0" Classes="key" Text="Space / K" />
-            <TextBlock Grid.Row="0" Grid.Column="2" Text="Play / pause" />
+            <TextBlock Grid.Row="13" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpClearMarks}" />
+            <TextBlock Grid.Row="0" Classes="key" Text="{x:Static res:PlayerStrings.KeySpace}" />
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpPlayPause}" />
             <TextBlock Grid.Row="1" Classes="key" Text="← / →" />
-            <TextBlock Grid.Row="1" Grid.Column="2" Text="Back / forward 5 seconds" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpSeekShort}" />
             <TextBlock Grid.Row="2" Classes="key" Text="J / L" />
-            <TextBlock Grid.Row="2" Grid.Column="2" Text="Back / forward 10 seconds" />
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpSeekLong}" />
             <TextBlock Grid.Row="3" Classes="key" Text=", / ." />
-            <TextBlock Grid.Row="3" Grid.Column="2" Text="Previous / next frame" />
-            <TextBlock Grid.Row="4" Classes="key" Text="Home" />
-            <TextBlock Grid.Row="4" Grid.Column="2" Text="Jump to the start" />
+            <TextBlock Grid.Row="3" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpFrames}" />
+            <TextBlock Grid.Row="4" Classes="key" Text="{x:Static res:PlayerStrings.KeyHome}" />
+            <TextBlock Grid.Row="4" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpStart}" />
             <TextBlock Grid.Row="5" Classes="key" Text="↑ / ↓" />
-            <TextBlock Grid.Row="5" Grid.Column="2" Text="Volume up / down" />
+            <TextBlock Grid.Row="5" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpVolume}" />
             <TextBlock Grid.Row="6" Classes="key" Text="M" />
-            <TextBlock Grid.Row="6" Grid.Column="2" Text="Mute" />
-            <TextBlock Grid.Row="7" Classes="key" Text="- / + / Backspace" />
-            <TextBlock Grid.Row="7" Grid.Column="2" Text="Slower / faster / normal speed" />
-            <TextBlock Grid.Row="8" Classes="key" Text="Page Up / Down" />
-            <TextBlock Grid.Row="8" Grid.Column="2" Text="Previous / next recording" />
-            <TextBlock Grid.Row="9" Classes="key" Text="F / double-click" />
-            <TextBlock Grid.Row="9" Grid.Column="2" Text="Full screen" />
+            <TextBlock Grid.Row="6" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpMute}" />
+            <TextBlock Grid.Row="7" Classes="key" Text="{x:Static res:PlayerStrings.KeySpeed}" />
+            <TextBlock Grid.Row="7" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpSpeed}" />
+            <TextBlock Grid.Row="8" Classes="key" Text="{x:Static res:PlayerStrings.KeyPage}" />
+            <TextBlock Grid.Row="8" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpRecordings}" />
+            <TextBlock Grid.Row="9" Classes="key" Text="{x:Static res:PlayerStrings.KeyFullScreen}" />
+            <TextBlock Grid.Row="9" Grid.Column="2" Text="{x:Static res:PlayerStrings.FullScreen}" />
             <TextBlock Grid.Row="10" Classes="key" Text="F1 / H" />
-            <TextBlock Grid.Row="10" Grid.Column="2" Text="Show / hide this help" />
+            <TextBlock Grid.Row="10" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpToggle}" />
             <TextBlock Grid.Row="11" Classes="key" Text="Esc" />
-            <TextBlock Grid.Row="11" Grid.Column="2" Text="Close help, leave full screen, back to library" />
+            <TextBlock Grid.Row="11" Grid.Column="2" Text="{x:Static res:PlayerStrings.HelpEscape}" />
           </Grid>
         </StackPanel>
       </Border>

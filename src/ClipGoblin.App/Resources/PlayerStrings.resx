@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BackTooltip" xml:space="preserve">
+    <value>Back to the library (Esc)</value>
+  </data>
+  <data name="PreviousRecording" xml:space="preserve">
+    <value>Previous recording</value>
+  </data>
+  <data name="PreviousRecordingTooltip" xml:space="preserve">
+    <value>Previous recording (Page Up)</value>
+  </data>
+  <data name="NextRecording" xml:space="preserve">
+    <value>Next recording</value>
+  </data>
+  <data name="NextRecordingTooltip" xml:space="preserve">
+    <value>Next recording (Page Down)</value>
+  </data>
+  <data name="Shortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="ShortcutsTooltip" xml:space="preserve">
+    <value>Keyboard shortcuts (F1)</value>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Position</value>
+    <comment>Screen reader name of the timeline slider.</comment>
+  </data>
+  <data name="PreviousFrame" xml:space="preserve">
+    <value>Previous frame</value>
+  </data>
+  <data name="PreviousFrameTooltip" xml:space="preserve">
+    <value>Previous frame (,)</value>
+  </data>
+  <data name="PlayPause" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="PlayPauseTooltip" xml:space="preserve">
+    <value>Play/Pause (Space, K)</value>
+  </data>
+  <data name="NextFrame" xml:space="preserve">
+    <value>Next frame</value>
+  </data>
+  <data name="NextFrameTooltip" xml:space="preserve">
+    <value>Next frame (.)</value>
+  </data>
+  <data name="SetStart" xml:space="preserve">
+    <value>Start</value>
+    <comment>Button that sets the clip start; keep it short.</comment>
+  </data>
+  <data name="SetStartTooltip" xml:space="preserve">
+    <value>Set clip start at the current position (I)</value>
+  </data>
+  <data name="SetEnd" xml:space="preserve">
+    <value>End</value>
+    <comment>Button that sets the clip end; keep it short.</comment>
+  </data>
+  <data name="SetEndTooltip" xml:space="preserve">
+    <value>Set clip end at the current position (O)</value>
+  </data>
+  <data name="ExportClip" xml:space="preserve">
+    <value>Export clip…</value>
+  </data>
+  <data name="ExportClipTooltip" xml:space="preserve">
+    <value>Save the marked part as a clip (E)</value>
+  </data>
+  <data name="ClearMarks" xml:space="preserve">
+    <value>Remove clip marks</value>
+  </data>
+  <data name="ClearMarksTooltip" xml:space="preserve">
+    <value>Remove both marks (X)</value>
+  </data>
+  <data name="MarkHint" xml:space="preserve">
+    <value>Press I and O to mark a clip</value>
+  </data>
+  <data name="AudioTrack" xml:space="preserve">
+    <value>Audio track</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedTooltip" xml:space="preserve">
+    <value>Playback speed (- / +, Backspace for normal)</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="MuteTooltip" xml:space="preserve">
+    <value>Mute (M)</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="VolumeTooltip" xml:space="preserve">
+    <value>Volume (↑ / ↓)</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="FullScreenTooltip" xml:space="preserve">
+    <value>Full screen (F, double-click)</value>
+  </data>
+  <data name="KeySpace" xml:space="preserve">
+    <value>Space / K</value>
+  </data>
+  <data name="KeyHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="KeySpeed" xml:space="preserve">
+    <value>- / + / Backspace</value>
+  </data>
+  <data name="KeyPage" xml:space="preserve">
+    <value>Page Up / Down</value>
+  </data>
+  <data name="KeyFullScreen" xml:space="preserve">
+    <value>F / double-click</value>
+  </data>
+  <data name="HelpPlayPause" xml:space="preserve">
+    <value>Play / pause</value>
+  </data>
+  <data name="HelpSeekShort" xml:space="preserve">
+    <value>Back / forward 5 seconds</value>
+  </data>
+  <data name="HelpSeekLong" xml:space="preserve">
+    <value>Back / forward 10 seconds</value>
+  </data>
+  <data name="HelpFrames" xml:space="preserve">
+    <value>Previous / next frame</value>
+  </data>
+  <data name="HelpStart" xml:space="preserve">
+    <value>Jump to the start</value>
+  </data>
+  <data name="HelpVolume" xml:space="preserve">
+    <value>Volume up / down</value>
+  </data>
+  <data name="HelpMute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="HelpSpeed" xml:space="preserve">
+    <value>Slower / faster / normal speed</value>
+  </data>
+  <data name="HelpRecordings" xml:space="preserve">
+    <value>Previous / next recording</value>
+  </data>
+  <data name="HelpToggle" xml:space="preserve">
+    <value>Show / hide this help</value>
+  </data>
+  <data name="HelpEscape" xml:space="preserve">
+    <value>Close help, leave full screen, back to library</value>
+  </data>
+  <data name="HelpMarks" xml:space="preserve">
+    <value>Mark clip start / end</value>
+  </data>
+  <data name="HelpClearMarks" xml:space="preserve">
+    <value>Clear clip marks</value>
+  </data>
+  <data name="HelpExport" xml:space="preserve">
+    <value>Export the marked clip</value>
+  </data>
+  <data name="AllTracks" xml:space="preserve">
+    <value>All tracks</value>
+    <comment>Audio track choice that plays every track mixed together.</comment>
+  </data>
+  <data name="TrackNumber" xml:space="preserve">
+    <value>Track {0}</value>
+    <comment>Audio track without a name; {0} is its number.</comment>
+  </data>
+  <data name="PlaybackError" xml:space="preserve">
+    <value>Playback error: {0}</value>
+    <comment>{0} is mpv&apos;s error message, usually English.</comment>
+  </data>
+</root>

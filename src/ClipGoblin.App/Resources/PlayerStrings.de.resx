@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BackTooltip" xml:space="preserve">
+    <value>Zurück zur Bibliothek (Esc)</value>
+  </data>
+  <data name="PreviousRecording" xml:space="preserve">
+    <value>Vorherige Aufnahme</value>
+  </data>
+  <data name="PreviousRecordingTooltip" xml:space="preserve">
+    <value>Vorherige Aufnahme (Bild ↑)</value>
+  </data>
+  <data name="NextRecording" xml:space="preserve">
+    <value>Nächste Aufnahme</value>
+  </data>
+  <data name="NextRecordingTooltip" xml:space="preserve">
+    <value>Nächste Aufnahme (Bild ↓)</value>
+  </data>
+  <data name="Shortcuts" xml:space="preserve">
+    <value>Tastenkürzel</value>
+  </data>
+  <data name="ShortcutsTooltip" xml:space="preserve">
+    <value>Tastenkürzel (F1)</value>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Abspielposition</value>
+  </data>
+  <data name="PreviousFrame" xml:space="preserve">
+    <value>Ein Frame zurück</value>
+  </data>
+  <data name="PreviousFrameTooltip" xml:space="preserve">
+    <value>Ein Frame zurück (,)</value>
+  </data>
+  <data name="PlayPause" xml:space="preserve">
+    <value>Abspielen oder pausieren</value>
+  </data>
+  <data name="PlayPauseTooltip" xml:space="preserve">
+    <value>Abspielen/Pause (Leertaste, K)</value>
+  </data>
+  <data name="NextFrame" xml:space="preserve">
+    <value>Ein Frame vor</value>
+  </data>
+  <data name="NextFrameTooltip" xml:space="preserve">
+    <value>Ein Frame vor (.)</value>
+  </data>
+  <data name="SetStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="SetStartTooltip" xml:space="preserve">
+    <value>Clip-Start auf die aktuelle Stelle setzen (I)</value>
+  </data>
+  <data name="SetEnd" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="SetEndTooltip" xml:space="preserve">
+    <value>Clip-Ende auf die aktuelle Stelle setzen (O)</value>
+  </data>
+  <data name="ExportClip" xml:space="preserve">
+    <value>Clip speichern…</value>
+  </data>
+  <data name="ExportClipTooltip" xml:space="preserve">
+    <value>Markierten Teil als Clip speichern (E)</value>
+  </data>
+  <data name="ClearMarks" xml:space="preserve">
+    <value>Clip-Markierungen entfernen</value>
+  </data>
+  <data name="ClearMarksTooltip" xml:space="preserve">
+    <value>Beide Markierungen entfernen (X)</value>
+  </data>
+  <data name="MarkHint" xml:space="preserve">
+    <value>Mit I und O markierst du einen Clip</value>
+  </data>
+  <data name="AudioTrack" xml:space="preserve">
+    <value>Audiospur</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Geschwindigkeit</value>
+  </data>
+  <data name="SpeedTooltip" xml:space="preserve">
+    <value>Geschwindigkeit (- / +, Rücktaste für normal)</value>
+  </data>
+  <data name="Mute" xml:space="preserve">
+    <value>Stumm</value>
+  </data>
+  <data name="MuteTooltip" xml:space="preserve">
+    <value>Stumm (M)</value>
+  </data>
+  <data name="Volume" xml:space="preserve">
+    <value>Lautstärke</value>
+  </data>
+  <data name="VolumeTooltip" xml:space="preserve">
+    <value>Lautstärke (↑ / ↓)</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Vollbild</value>
+  </data>
+  <data name="FullScreenTooltip" xml:space="preserve">
+    <value>Vollbild (F, Doppelklick)</value>
+  </data>
+  <data name="KeySpace" xml:space="preserve">
+    <value>Leertaste / K</value>
+  </data>
+  <data name="KeyHome" xml:space="preserve">
+    <value>Pos1</value>
+  </data>
+  <data name="KeySpeed" xml:space="preserve">
+    <value>- / + / Rücktaste</value>
+  </data>
+  <data name="KeyPage" xml:space="preserve">
+    <value>Bild ↑ / ↓</value>
+  </data>
+  <data name="KeyFullScreen" xml:space="preserve">
+    <value>F / Doppelklick</value>
+  </data>
+  <data name="HelpPlayPause" xml:space="preserve">
+    <value>Abspielen / Pause</value>
+  </data>
+  <data name="HelpSeekShort" xml:space="preserve">
+    <value>5 Sekunden zurück / vor</value>
+  </data>
+  <data name="HelpSeekLong" xml:space="preserve">
+    <value>10 Sekunden zurück / vor</value>
+  </data>
+  <data name="HelpFrames" xml:space="preserve">
+    <value>Ein Frame zurück / vor</value>
+  </data>
+  <data name="HelpStart" xml:space="preserve">
+    <value>Zum Anfang springen</value>
+  </data>
+  <data name="HelpVolume" xml:space="preserve">
+    <value>Lauter / leiser</value>
+  </data>
+  <data name="HelpMute" xml:space="preserve">
+    <value>Stummschalten</value>
+  </data>
+  <data name="HelpSpeed" xml:space="preserve">
+    <value>Langsamer / schneller / normal</value>
+  </data>
+  <data name="HelpRecordings" xml:space="preserve">
+    <value>Vorherige / nächste Aufnahme</value>
+  </data>
+  <data name="HelpToggle" xml:space="preserve">
+    <value>Diese Hilfe ein- / ausblenden</value>
+  </data>
+  <data name="HelpEscape" xml:space="preserve">
+    <value>Hilfe schließen, Vollbild verlassen, zurück zur Bibliothek</value>
+  </data>
+  <data name="HelpMarks" xml:space="preserve">
+    <value>Clip-Start / -Ende setzen</value>
+  </data>
+  <data name="HelpClearMarks" xml:space="preserve">
+    <value>Markierungen löschen</value>
+  </data>
+  <data name="HelpExport" xml:space="preserve">
+    <value>Markierten Clip speichern</value>
+  </data>
+  <data name="AllTracks" xml:space="preserve">
+    <value>Alle Spuren</value>
+  </data>
+  <data name="TrackNumber" xml:space="preserve">
+    <value>Spur {0}</value>
+  </data>
+  <data name="PlaybackError" xml:space="preserve">
+    <value>Fehler beim Abspielen: {0}</value>
+  </data>
+</root>

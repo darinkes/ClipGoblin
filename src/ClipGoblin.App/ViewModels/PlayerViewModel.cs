@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using ClipGoblin.App.Resources;
 using ClipGoblin.App.Services;
 using ClipGoblin.Core;
 using ClipGoblin.Core.Clips;
@@ -15,10 +16,10 @@ public sealed record AudioTrackOption(string Name, IReadOnlyList<int> TrackIds)
     public bool IsMix => TrackIds.Count > 1;
 }
 
-/// <summary>One entry in the playback speed picker, e.g. "1.5×".</summary>
+/// <summary>One entry in the playback speed picker, e.g. "1.5×", with the decimal separator of the Windows region.</summary>
 public sealed record SpeedOption(double Value)
 {
-    public string Text => Value.ToString("0.##", CultureInfo.InvariantCulture) + "×";
+    public string Text => Value.ToString("0.##", CultureInfo.CurrentCulture) + "×";
 }
 
 /// <summary>
@@ -431,7 +432,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         // one make the voice seem missing, so all tracks come first and play by default.
         if (tracks.Count > 1)
         {
-            AudioTracks.Add(new AudioTrackOption("All tracks", [.. tracks.Select(track => track.Id)]));
+            AudioTracks.Add(new AudioTrackOption(PlayerStrings.AllTracks, [.. tracks.Select(track => track.Id)]));
         }
 
         for (int index = 0; index < tracks.Count; index++)
@@ -458,13 +459,13 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     {
         if (error is not null)
         {
-            ErrorText = $"Playback error: {error}";
+            ErrorText = string.Format(CultureInfo.CurrentCulture, PlayerStrings.PlaybackError, error);
         }
     }
 
     private static string DescribeTrack(AudioTrack track, int number)
     {
-        string name = !string.IsNullOrWhiteSpace(track.Title) ? track.Title : $"Track {number}";
+        string name = !string.IsNullOrWhiteSpace(track.Title) ? track.Title : string.Format(CultureInfo.CurrentCulture, PlayerStrings.TrackNumber, number);
         return string.IsNullOrWhiteSpace(track.Language) ? name : $"{name} ({track.Language})";
     }
 
