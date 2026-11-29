@@ -14,6 +14,16 @@
     <KeyBinding Gesture="F5" Command="{Binding RefreshNowCommand}" />
   </UserControl.KeyBindings>
 
+  <UserControl.Resources>
+    <!-- A tag pill, the same on cards and in the details list. -->
+    <DataTemplate x:Key="TagChipTemplate" x:DataType="vm:TagChip">
+      <Border Classes="tag" Background="{Binding Color, Converter={x:Static views:TagBrushes.Background}}"
+              ToolTip.Tip="{Binding ToolTip}">
+        <TextBlock Text="{Binding Name}" Foreground="{Binding Color, Converter={x:Static views:TagBrushes.Foreground}}" />
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <UserControl.Styles>
     <!-- Empty states: centred, short, with one clear next step. -->
     <Style Selector="StackPanel.emptyState">
@@ -199,12 +209,249 @@
     <Style Selector="ComboBox.sort">
       <Setter Property="MinWidth" Value="150" />
     </Style>
+    <Style Selector="StackPanel.headerTools">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+    </Style>
+    <!-- Centred rather than stretched: Fluent's slider is taller than the search box and would make the
+         whole row taller. -->
+    <Style Selector="StackPanel.headerTools > :is(Control)">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <ContainerQuery Name="header" Query="max-width:820">
+      <!-- The tools move below the title, so the title keeps the full width. -->
+      <Style Selector="StackPanel.headerTools">
+        <Setter Property="DockPanel.Dock" Value="Bottom" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+      </Style>
       <Style Selector="TextBox.search">
-        <Setter Property="Width" Value="170" />
+        <Setter Property="Width" Value="200" />
       </Style>
       <Style Selector="ComboBox.sort">
         <Setter Property="MinWidth" Value="0" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="header" Query="max-width:600">
+      <!-- Ctrl+mouse wheel still resizes the cards when the slider has no room. -->
+      <Style Selector="Panel.cardSize">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+
+    <!-- The recordings as cards. Panel and template are set by styles rather than on the ListBox, so the
+         details style below can replace them and removing its class brings the cards back. -->
+    <Style Selector="ListBox#RecordingList">
+      <!-- Extra room at the bottom, so the floating bar never hides the last row. -->
+      <Setter Property="Padding" Value="19,4,12,96" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <!-- Left-aligned, so the first card stays in the same place when switching games; centring
+               moved it with every change of the number of cards per row. -->
+          <WrapPanel HorizontalAlignment="Left" />
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="vm:RecordingViewModel">
+          <StackPanel Width="{Binding $parent[ListBox].((vm:LibraryViewModel)DataContext).CardWidth}">
+            <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
+            <Border Height="{Binding $parent[ListBox].((vm:LibraryViewModel)DataContext).ThumbnailHeight}"
+                    CornerRadius="10,10,0,0" ClipToBounds="True" Background="{StaticResource WindowBackgroundBrush}">
+              <Panel>
+                <!-- Placeholder goblin until the thumbnail is ready. -->
+                <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="56" Opacity="0.2"
+                       IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                <Image Classes="thumbnail" Source="{Binding Thumbnail}" Stretch="UniformToFill"
+                       Classes.loaded="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                <!-- Not focusable: the keyboard plays the selection with Enter instead of tabbing
+                     through a button on every card. -->
+                <Button Classes="playOverlay" Focusable="False" ToolTip.Tip="Play"
+                        AutomationProperties.Name="Play"
+                        Command="{Binding $parent[ListBox].((vm:LibraryViewModel)DataContext).PlayRecordingCommand}"
+                        CommandParameter="{Binding}">
+                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0" />
+                </Button>
+
+                <!-- The card's tags; "On YouTube" shows the video's title in its tooltip. They wrap onto a
+                     second line on small cards instead of being cut off. -->
+                <ItemsControl Classes="tags" ItemsSource="{Binding Tags}" ItemTemplate="{StaticResource TagChipTemplate}"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,8,4,4" />
+
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
+                        Padding="6,2" CornerRadius="6" Background="#d9000000"
+                        IsVisible="{Binding DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding DurationText}" FontSize="11" FontWeight="SemiBold" />
+                </Border>
+              </Panel>
+            </Border>
+            <StackPanel Margin="12,10,12,12" Spacing="3">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding FileName}" />
+              <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </StackPanel>
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ItemsControl.tags">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <WrapPanel ItemSpacing="4" LineSpacing="4" />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
+
+    <!-- The recordings as a details list: one row each, virtualized for big libraries. Selection, context
+         menu, double-click and keys stay the same, because it is the same ListBox. -->
+    <Style Selector="ListBox#RecordingList.details">
+      <Setter Property="Padding" Value="20,0,20,96" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="vm:RecordingViewModel">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="8,5">
+            <Border Grid.Column="0" Classes="rowThumbnail">
+              <Panel>
+                <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="28" Opacity="0.2"
+                       IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                <Image Classes="thumbnail" Source="{Binding Thumbnail}" Stretch="UniformToFill"
+                       Classes.loaded="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Panel>
+            </Border>
+            <!-- Tags sit under the title instead of in a column of their own, which leaves room for
+                 the other columns in narrow windows. -->
+            <StackPanel Grid.Column="1" Classes="cell" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding FileName}" />
+              <ItemsControl ItemsSource="{Binding Tags}" ItemTemplate="{StaticResource TagChipTemplate}" ClipToBounds="True"
+                            IsVisible="{Binding HasTags}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </StackPanel>
+            <TextBlock Grid.Column="2" Classes="cell colGame" Text="{Binding Game}" ToolTip.Tip="{Binding Game}" />
+            <TextBlock Grid.Column="3" Classes="cell colDate" Text="{Binding DateText}" />
+            <TextBlock Grid.Column="4" Classes="cell colLength" Text="{Binding DurationText}" />
+            <TextBlock Grid.Column="5" Classes="cell colSize" Text="{Binding SizeText}" />
+            <TextBlock Grid.Column="6" Classes="cell colResolution" Text="{Binding ResolutionText}" />
+          </Grid>
+        </DataTemplate>
+      </Setter>
+    </Style>
+
+    <!-- Rows: no lift and no glow like the cards, but the sidebar's green bar on selected rows. -->
+    <Style Selector="ListBox#RecordingList.details > ListBoxItem">
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#RecordingList.details > ListBoxItem:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="ListBox#RecordingList.details > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox#RecordingList.details > ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+    </Style>
+    <Style Selector="ListBox#RecordingList.details > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+
+    <!-- Columns: the header row and every list row use the same classes, so they line up. A hidden
+         column takes no room, because its grid column sizes to its content. -->
+    <Style Selector="Border.rowThumbnail">
+      <Setter Property="Width" Value="96" />
+      <Setter Property="Height" Value="54" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+    <Style Selector=":is(Control).cell">
+      <Setter Property="Margin" Value="16,0,0,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector=":is(Control).colGame">
+      <Setter Property="Width" Value="150" />
+    </Style>
+    <Style Selector=":is(Control).colDate">
+      <Setter Property="Width" Value="130" />
+    </Style>
+    <Style Selector=":is(Control).colLength">
+      <Setter Property="Width" Value="64" />
+    </Style>
+    <Style Selector=":is(Control).colSize">
+      <Setter Property="Width" Value="76" />
+    </Style>
+    <Style Selector=":is(Control).colResolution">
+      <Setter Property="Width" Value="64" />
+    </Style>
+    <!-- Numbers line up on the right, as in Explorer. -->
+    <Style Selector="TextBlock.colLength, TextBlock.colSize, TextBlock.colResolution">
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+
+    <!-- Column header row: clickable headers sort; the others are plain labels. -->
+    <Style Selector="Grid.columnHeaders TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.viewSwitch">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.columnHeader">
+      <Setter Property="Padding" Value="0,4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.columnHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.columnHeader:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.columnHeader.alignRight">
+      <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <!-- Narrow windows drop the least important columns, so the title keeps its room. -->
+    <Style Selector="Panel#RecordingArea">
+      <Setter Property="Container.Name" Value="recordings" />
+      <Setter Property="Container.Sizing" Value="Width" />
+    </Style>
+    <ContainerQuery Name="recordings" Query="max-width:900">
+      <Style Selector=":is(Control).colGame">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="recordings" Query="max-width:700">
+      <Style Selector=":is(Control).colResolution">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="Border.rowThumbnail">
+        <Setter Property="Width" Value="72" />
+        <Setter Property="Height" Value="40" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="recordings" Query="max-width:620">
+      <Style Selector=":is(Control).colLength">
+        <Setter Property="IsVisible" Value="False" />
       </Style>
     </ContainerQuery>
   </UserControl.Styles>
@@ -337,7 +584,7 @@
 
     <!-- Page header: what is shown and how much of it, then search, sort and refresh. -->
     <DockPanel x:Name="Header" DockPanel.Dock="Top" Margin="28,20,28,8">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <StackPanel Classes="headerTools" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <!-- A first scan of a big library takes a while; show that something is happening and how far. -->
         <StackPanel IsVisible="{Binding IsLoadingMedia}" VerticalAlignment="Center" Spacing="3" Margin="0,0,8,0">
           <TextBlock Classes="muted" Text="{Binding LoadingText}" />
@@ -357,6 +604,24 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <!-- Card size, only for cards; Ctrl+mouse wheel over the grid does the same. -->
+        <Panel Classes="cardSize">
+          <Slider Width="110" Minimum="{x:Static vm:LibraryViewModel.MinCardWidth}"
+                  Maximum="{x:Static vm:LibraryViewModel.MaxCardWidth}" SmallChange="20" LargeChange="40"
+                  Value="{Binding CardWidth}" IsVisible="{Binding IsCardsLayout}" VerticalAlignment="Center"
+                  ToolTip.Tip="Card size (Ctrl+mouse wheel)" AutomationProperties.Name="Card size" />
+        </Panel>
+        <!-- Cards or details list. Each button stays checked while its view is shown. -->
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <ToggleButton Classes="viewSwitch" IsChecked="{Binding IsCardsLayout, Mode=OneWay}"
+                        Command="{Binding ShowCardsCommand}" ToolTip.Tip="Cards" AutomationProperties.Name="Cards">
+            <ic:SymbolIcon Symbol="Grid" FontSize="18" />
+          </ToggleButton>
+          <ToggleButton Classes="viewSwitch" IsChecked="{Binding IsDetailsLayout, Mode=OneWay}"
+                        Command="{Binding ShowDetailsCommand}" ToolTip.Tip="Details list" AutomationProperties.Name="Details list">
+            <ic:SymbolIcon Symbol="TextBulletList" FontSize="18" />
+          </ToggleButton>
+        </StackPanel>
         <Button Classes="subtle" Command="{Binding RefreshNowCommand}" ToolTip.Tip="Scan the folder and check YouTube again (F5)"
                 AutomationProperties.Name="Refresh" Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center">
           <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="18" />
@@ -369,15 +634,52 @@
       </StackPanel>
     </DockPanel>
 
-    <!-- The recording grid, or an empty state in its place. -->
-    <Panel>
-    <!-- Extra room at the bottom, so the floating bar never hides the last row. -->
+    <!-- The recordings as cards or as a details list, or an empty state in their place. -->
+    <Panel x:Name="RecordingArea">
+    <DockPanel>
+    <!-- Column headers of the details list; the sortable ones sort like the sort menu. -->
+    <Grid DockPanel.Dock="Top" Classes="columnHeaders" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto"
+          Margin="28,0,28,2" IsVisible="{Binding IsDetailsLayout}">
+      <!-- Same width as the thumbnails below, which shrink in narrow windows. -->
+      <Border Grid.Column="0" Classes="rowThumbnail" Height="0" />
+      <Button Grid.Column="1" Classes="cell columnHeader" Command="{Binding SortByCommand}"
+              CommandParameter="{x:Static vm:DetailsColumn.Title}" ToolTip.Tip="Sort by name">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="Name" />
+          <TextBlock Text="{Binding TitleSortGlyph}" />
+        </StackPanel>
+      </Button>
+      <TextBlock Grid.Column="2" Classes="cell colGame" Text="Game" />
+      <Button Grid.Column="3" Classes="cell colDate columnHeader" Command="{Binding SortByCommand}"
+              CommandParameter="{x:Static vm:DetailsColumn.Date}" ToolTip.Tip="Sort by date; click again for the other way round">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="Date" />
+          <TextBlock Text="{Binding DateSortGlyph}" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="4" Classes="cell colLength columnHeader alignRight" Command="{Binding SortByCommand}"
+              CommandParameter="{x:Static vm:DetailsColumn.Length}" ToolTip.Tip="Longest first">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="{Binding LengthSortGlyph}" />
+          <TextBlock Text="Length" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="5" Classes="cell colSize columnHeader alignRight" Command="{Binding SortByCommand}"
+              CommandParameter="{x:Static vm:DetailsColumn.Size}" ToolTip.Tip="Largest first">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="{Binding SizeSortGlyph}" />
+          <TextBlock Text="Size" />
+        </StackPanel>
+      </Button>
+      <TextBlock Grid.Column="6" Classes="cell colResolution" Text="Quality" TextAlignment="Right" />
+    </Grid>
+
     <ListBox x:Name="RecordingList"
+             Classes.details="{Binding IsDetailsLayout}"
              ItemsSource="{Binding Recordings}"
              SelectedItems="{Binding SelectedRecordings}"
              SelectionMode="Multiple"
              Background="Transparent"
-             Padding="19,4,12,96"
              DoubleTapped="OnRecordingDoubleTapped">
       <ListBox.ContextMenu>
         <ContextMenu>
@@ -393,68 +695,8 @@
           <MenuItem Header="Delete" Command="{Binding DeleteCommand}" InputGesture="Delete" />
         </ContextMenu>
       </ListBox.ContextMenu>
-      <ListBox.ItemsPanel>
-        <ItemsPanelTemplate>
-          <!-- Left-aligned, so the first card stays in the same place when switching games; centring
-               moved it with every change of the number of cards per row. -->
-          <WrapPanel HorizontalAlignment="Left" />
-        </ItemsPanelTemplate>
-      </ListBox.ItemsPanel>
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:RecordingViewModel">
-          <StackPanel Width="256">
-            <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
-            <Border Height="144" CornerRadius="10,10,0,0" ClipToBounds="True" Background="{StaticResource WindowBackgroundBrush}">
-              <Panel>
-                <!-- Placeholder goblin until the thumbnail is ready. -->
-                <Image Source="avares://ClipGoblin/Assets/clipgoblin-256.png" Width="56" Opacity="0.2"
-                       IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
-                <Image Classes="thumbnail" Source="{Binding Thumbnail}" Stretch="UniformToFill"
-                       Classes.loaded="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-                <!-- Not focusable: the keyboard plays the selection with Enter instead of tabbing
-                     through a button on every card. -->
-                <Button Classes="playOverlay" Focusable="False" ToolTip.Tip="Play"
-                        AutomationProperties.Name="Play"
-                        Command="{Binding $parent[ListBox].((vm:LibraryViewModel)DataContext).PlayRecordingCommand}"
-                        CommandParameter="{Binding}">
-                  <ic:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="24" Margin="3,0,0,0" />
-                </Button>
-
-                <!-- The card's tags; "On YouTube" shows the video's title in its tooltip. -->
-                <ItemsControl ItemsSource="{Binding Tags}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                              Margin="8" IsHitTestVisible="True">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal" Spacing="4" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TagChip">
-                      <Border Classes="tag" Background="{Binding Color, Converter={x:Static views:TagBrushes.Background}}"
-                              ToolTip.Tip="{Binding ToolTip}">
-                        <TextBlock Text="{Binding Name}" Foreground="{Binding Color, Converter={x:Static views:TagBrushes.Foreground}}" />
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
-                        Padding="6,2" CornerRadius="6" Background="#d9000000"
-                        IsVisible="{Binding DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Text="{Binding DurationText}" FontSize="11" FontWeight="SemiBold" />
-                </Border>
-              </Panel>
-            </Border>
-            <StackPanel Margin="12,10,12,12" Spacing="3">
-              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                         ToolTip.Tip="{Binding FileName}" />
-              <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
-          </StackPanel>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
     </ListBox>
+    </DockPanel>
 
     <!-- Empty states take the grid's place: say why nothing is shown and offer the next step. -->
     <StackPanel Classes="emptyState" IsVisible="{Binding IsLibraryEmpty}">

@@ -34,8 +34,11 @@ public sealed partial class RecordingViewModel(Recording model) : ObservableObje
 
     /// <summary>The tags shown on the card, automatic and user-made, in display order.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOnYouTube))]
+    [NotifyPropertyChangedFor(nameof(IsOnYouTube), nameof(HasTags))]
     public partial IReadOnlyList<TagChip> Tags { get; set; } = [];
+
+    /// <summary>The details list only makes room for the tag line when there is something to show.</summary>
+    public bool HasTags => Tags.Count > 0;
 
     public bool HasTag(string tagId)
     {
