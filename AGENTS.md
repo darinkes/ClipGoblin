@@ -94,7 +94,8 @@ src/
 tests/ClipGoblin.Tests/  xUnit v3 tests for Core and Media
 tools/                   fetch-deps.ps1 (libmpv), publish.ps1 (AOT)
 assets/icon/             App icon: SVG masters (full, small, 16 px); render.ps1
-                         regenerates the PNG, ICO and website copies
+                         regenerates the PNG, ICO and favicon copies
+assets/mascot/           Goofy mascot for README, website and social preview
 ```
 
 Dependencies point inwards: App → Media → Core. Core and Media never

@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon/clipgoblin-256.png" width="128" alt="ClipGoblin"></p>
+<p align="center"><img src="assets/mascot/clipgoblin-mascot-256.png" width="128" alt="ClipGoblin"></p>
 
 # ClipGoblin
 

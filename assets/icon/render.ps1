@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Renders the ClipGoblin icon from its SVG sources: PNGs, the multi-size Windows .ico, the website
-    copies in docs/ and the social preview image.
+    Renders the ClipGoblin app icon from its SVG sources: PNGs, the multi-size Windows .ico and the
+    website's favicon copies in docs/. The README, the website's logo and the social preview show the
+    mascot from assets/mascot/ instead, which this script leaves alone.
 .DESCRIPTION
     Uses headless Microsoft Edge as the SVG renderer, so nothing extra has to be installed on Windows.
     Each size comes from the SVG drawn for it:
@@ -152,17 +153,11 @@ try {
         $bitmap.Dispose()
     }
 
-    # The website uses the master SVG plus a PNG fallback.
+    # The website's favicon uses the master SVG plus a PNG fallback.
     Copy-Item (Join-Path $iconDir 'clipgoblin.svg') $docsDir
     Copy-Item (Join-Path $iconDir 'clipgoblin-256.png') $docsDir
 
-    # The social preview page shows the icon, so it is rendered again too.
-    $socialPreview = Join-Path $assetsDir 'social-preview.png'
-    Remove-Item $socialPreview -ErrorAction SilentlyContinue
-    Invoke-EdgeScreenshot -Page (Join-Path $assetsDir 'social-preview.html') -Output $socialPreview -Width 1280 -Height 640
-    Copy-Item $socialPreview $docsDir
-
-    Write-Host "Rendered the icon into $iconDir, $docsDir and the social preview."
+    Write-Host "Rendered the icon into $iconDir and the favicon copies into $docsDir."
 }
 finally {
     Remove-Item $workDir -Recurse -Force -ErrorAction SilentlyContinue
