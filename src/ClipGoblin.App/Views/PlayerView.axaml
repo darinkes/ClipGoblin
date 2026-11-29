@@ -61,10 +61,16 @@
     <Style Selector=":is(Button).icon.wide">
       <Setter Property="Width" Value="48" />
     </Style>
-    <!-- The narrow-window fallbacks: the less important parts give way first. -->
+    <!-- Narrow windows: first the clip range text gives way, then the clip tools move to a second row,
+         so the export button is never cut off. -->
     <Style Selector="Grid#ControlRow">
       <Setter Property="Container.Name" Value="controls" />
       <Setter Property="Container.Sizing" Value="Width" />
+    </Style>
+    <Style Selector="StackPanel.clipTools">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="24,0" />
+      <Setter Property="ClipToBounds" Value="True" />
     </Style>
     <ContainerQuery Name="controls" Query="max-width:1100">
       <!-- On the wrapper: the texts inside have their own IsVisible bindings, which a style can't override. -->
@@ -72,9 +78,16 @@
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </ContainerQuery>
-    <ContainerQuery Name="controls" Query="max-width:900">
-      <Style Selector="Slider.volume">
-        <Setter Property="IsVisible" Value="False" />
+    <ContainerQuery Name="controls" Query="max-width:1050">
+      <Style Selector="StackPanel.clipTools">
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Grid.ColumnSpan" Value="3" />
+        <Setter Property="Margin" Value="0,8,0,0" />
+      </Style>
+      <!-- The second row has room for the range text again. -->
+      <Style Selector="Panel.clipInfo">
+        <Setter Property="IsVisible" Value="True" />
       </Style>
     </ContainerQuery>
     <Style Selector="ic|SymbolIcon">
@@ -142,7 +155,7 @@
                                  IsActive="{Binding Marks.HasMarks}" Fill="{StaticResource ClipBlueBrush}" />
         </Panel>
 
-        <Grid x:Name="ControlRow" ColumnDefinitions="Auto,*,Auto">
+        <Grid x:Name="ControlRow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
             <Button Classes="icon subtle" Command="{Binding FrameBackStepCommand}" ToolTip.Tip="Previous frame (,)"
                     AutomationProperties.Name="Previous frame">
@@ -164,7 +177,7 @@
           </StackPanel>
 
           <!-- Cutting: mark start and end, then export. The marked range also shows on the timeline. -->
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="24,0" ClipToBounds="True">
+          <StackPanel Classes="clipTools" Orientation="Horizontal" Spacing="4">
             <Button Command="{Binding Marks.SetInCommand}" ToolTip.Tip="Set clip start at the current position (I)">
               <StackPanel Classes="iconText">
                 <ic:SymbolIcon Symbol="ArrowStepInRight" />
