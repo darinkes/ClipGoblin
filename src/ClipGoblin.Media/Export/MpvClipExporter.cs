@@ -114,7 +114,8 @@ public sealed class MpvClipExporter : IClipExporter
         }
         catch (MpvException exception)
         {
-            throw new ClipExportException($"Exporting the clip failed: {exception.Message}", exception);
+            // Only mpv's reason: the export dialog says that saving failed, in the user's language.
+            throw new ClipExportException(exception.Message, exception);
         }
         finally
         {
