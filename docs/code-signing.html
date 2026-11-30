@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Code signing policy – ClipGoblin</title>
-  <meta name="description" content="Which ClipGoblin files are signed, who approves signing, and how the builds are made.">
+  <title>Code signing – ClipGoblin</title>
+  <meta name="description" content="Why ClipGoblin's downloads are not code signed yet, what to do about the SmartScreen warning, and how the builds are made.">
   <meta name="theme-color" content="#2a1745">
   <link rel="icon" href="clipgoblin.svg?v=2" type="image/svg+xml">
   <link rel="icon" href="clipgoblin-256.png?v=2" type="image/png">
@@ -24,59 +24,35 @@
   </header>
 
   <main class="container document">
-    <h1>Code signing policy</h1>
-    <p class="updated">Effective 29 November 2026</p>
+    <h1>Code signing</h1>
+    <p class="updated">Updated 30 November 2026</p>
 
     <div class="summary">
-      <strong>Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a></strong>
+      <strong>ClipGoblin's downloads are not code signed at the moment.</strong>
       <ul>
-        <li>The Windows downloads of ClipGoblin are signed, so Windows can show who published them and that nobody changed them on the way.</li>
-        <li>Only files built by GitHub Actions from the public source code are signed, and every release is approved by hand.</li>
-        <li>Signing starts with the first release after the project is accepted by the SignPath Foundation. Releases before that, such as 0.1.0, are not signed.</li>
+        <li>The SignPath Foundation, which gives open-source projects free certificates, has not accepted ClipGoblin for now. The project may apply again later.</li>
+        <li>Without a signature, Windows can't show who published a file, so SmartScreen may warn when you first start the installer or the program.</li>
+        <li>Download ClipGoblin only from the <a href="https://github.com/darinkes/ClipGoblin/releases">GitHub releases page</a>. Every release there is built from the public source code by GitHub Actions.</li>
       </ul>
     </div>
 
-    <h2>What is signed</h2>
-    <p>Each release on the <a href="https://github.com/darinkes/ClipGoblin/releases">GitHub releases page</a> is built from its tagged source code by the workflow <a href="https://github.com/darinkes/ClipGoblin/blob/main/.github/workflows/release.yml">.github/workflows/release.yml</a>, on GitHub-hosted runners. Nothing built on a developer's PC is signed. These files of a release are signed:</p>
-    <ul>
-      <li><strong>ClipGoblin.exe</strong>, the program (in the <code>current</code> folder of an installation), and its translations (<code>current\de\ClipGoblin.resources.dll</code>).</li>
-      <li><strong>ClipGoblin.App-win-Setup.exe</strong>, the installer made with <a href="https://velopack.io">Velopack</a>.</li>
-    </ul>
-    <p>The portable zip and the update packages contain the same signed program.</p>
+    <h2>The SmartScreen warning</h2>
+    <p>When you start <code>ClipGoblin.App-win-Setup.exe</code>, or <code>ClipGoblin.exe</code> from the portable zip, Windows may show <strong>"Windows protected your PC"</strong> with <strong>Publisher: Unknown publisher</strong>. To start it anyway:</p>
+    <ol>
+      <li>Click <strong>More info</strong>.</li>
+      <li>Check that the app's name is the file you downloaded from the releases page.</li>
+      <li>Click <strong>Run anyway</strong>.</li>
+    </ol>
+    <p>Only do this for files from the ClipGoblin releases page. If you got the file anywhere else, delete it and download it again from there.</p>
 
-    <h3>Third-party files</h3>
-    <p>ClipGoblin ships some open-source components that other projects build. They are included unchanged, as their projects publish them, with that project's own signature or none, and are not signed by ClipGoblin:</p>
-    <ul>
-      <li><code>libmpv-2.dll</code>: <a href="https://mpv.io">mpv</a> with <a href="https://ffmpeg.org">FFmpeg</a>, an LGPL build from <a href="https://github.com/zhongfly/mpv-winbuild">mpv-winbuild</a>;</li>
-      <li><code>Update.exe</code> and the small <code>ClipGoblin.exe</code> launcher next to it: the updater and start program of <a href="https://velopack.io">Velopack</a> (MIT), which start the program in <code>current</code>;</li>
-      <li><code>e_sqlite3.dll</code>: <a href="https://sqlite.org">SQLite</a> (public domain), through SQLitePCLRaw (Apache 2.0);</li>
-      <li><code>libSkiaSharp.dll</code>, <code>libHarfBuzzSharp.dll</code> and <code>av_libglesv2.dll</code>: graphics libraries of <a href="https://avaloniaui.net">Avalonia</a> (MIT and BSD licenses).</li>
-    </ul>
+    <h2>How releases are built</h2>
+    <p>Each release on the <a href="https://github.com/darinkes/ClipGoblin/releases">GitHub releases page</a> is built from its tagged source code by the workflow <a href="https://github.com/darinkes/ClipGoblin/blob/main/.github/workflows/release.yml">.github/workflows/release.yml</a>, on GitHub-hosted runners. Nothing built on a developer's PC is uploaded. The workflow creates a draft, which the maintainer checks and publishes by hand.</p>
 
-    <h2>Team and roles</h2>
-    <p>ClipGoblin is maintained by one person, who holds every role:</p>
-    <ul>
-      <li><strong>Committers and reviewers:</strong> <a href="https://github.com/darinkes">Stefan Rinkes (darinkes)</a>. Changes from anyone else, for example pull requests, are reviewed before they are merged.</li>
-      <li><strong>Approvers:</strong> <a href="https://github.com/darinkes">Stefan Rinkes (darinkes)</a>, owner of the <a href="https://github.com/darinkes/ClipGoblin">ClipGoblin repository</a>.</li>
-    </ul>
-    <p>Everyone on the team uses multi-factor authentication for GitHub and for SignPath.</p>
-
-    <h2>Approval</h2>
-    <p>Every signing request is approved by hand. Before approving, the approver checks that the request comes from the release workflow for the expected version tag. Builds of other branches, pull requests or forks are never signed.</p>
-
-    <h2>Privacy</h2>
-    <p>The <a href="privacy.html">privacy policy</a> describes all data ClipGoblin handles. In short, this is what leaves your PC:</p>
-    <ul>
-      <li><strong>Update check:</strong> an installed ClipGoblin asks GitHub at startup whether a newer version exists. GitHub only sees what any download involves, such as your IP address. On the first start, ClipGoblin tells you about this before it checks, with buttons to allow or turn off the check; you can change it in Settings at any time. The portable version never checks.</li>
-      <li><strong>YouTube:</strong> only after you sign in yourself. Clips you upload and your sign-in go only to Google.</li>
-    </ul>
-    <p>There is no telemetry, no analytics and no ClipGoblin server.</p>
-
-    <h2>Checking a signature</h2>
-    <p>Right-click a downloaded file, choose <strong>Properties</strong> and open the <strong>Digital Signatures</strong> tab. A signed ClipGoblin file names the SignPath Foundation as the signer.</p>
+    <h2>Later</h2>
+    <p>Once ClipGoblin gets a certificate, releases from then on will be signed and this page will say who signs them and which files. Releases before that stay unsigned.</p>
 
     <h2>Reporting a problem</h2>
-    <p>If you think a signed ClipGoblin file does something it shouldn't, please open an issue at <a href="https://github.com/darinkes/ClipGoblin/issues">github.com/darinkes/ClipGoblin/issues</a>. You can also report misuse of the certificate to the SignPath Foundation at <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>
+    <p>If you think a ClipGoblin download does something it shouldn't, please open an issue at <a href="https://github.com/darinkes/ClipGoblin/issues">github.com/darinkes/ClipGoblin/issues</a>.</p>
   </main>
 
   <footer class="site-footer">
@@ -85,7 +61,7 @@
       <nav aria-label="Footer">
         <a href="privacy.html">Privacy policy</a>
         <a href="terms.html">Terms of use</a>
-        <a href="code-signing.html" aria-current="page">Code signing policy</a>
+        <a href="code-signing.html" aria-current="page">Code signing</a>
         <a href="https://github.com/darinkes/ClipGoblin/issues">Contact &amp; support</a>
         <a href="https://github.com/darinkes/ClipGoblin">GitHub</a>
       </nav>

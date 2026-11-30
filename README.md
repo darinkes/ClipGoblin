@@ -14,9 +14,10 @@ Get the Windows installer or the portable zip from the
 installer is per-user (no admin rights) and updates itself. More on the
 [website](https://darinkes.github.io/ClipGoblin/).
 
-[Code signing policy](https://darinkes.github.io/ClipGoblin/code-signing.html):
-free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).
+The downloads are not code signed yet, so Windows SmartScreen may say
+"Windows protected your PC" when you first start them: choose *More info*,
+then *Run anyway*. More on
+[code signing](https://darinkes.github.io/ClipGoblin/code-signing.html).
 
 ## Build
 

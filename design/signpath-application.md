@@ -1,5 +1,13 @@
 # SignPath Foundation application (phase 6)
 
+> **Status (30 November 2026):** the SignPath Foundation did not approve
+> the application for now. Releases ship unsigned, and
+> `docs/code-signing.html` was rewritten from the signing policy into a
+> page that says so and explains the SmartScreen warning. For a new
+> attempt, restore the policy (with the SignPath statement, roles and
+> privacy section) from commit 9b024f6 and its follow-ups, update it, and
+> link it from the README and the website again.
+
 Free code signing for ClipGoblin's Windows downloads from the SignPath
 Foundation: what the application should say, which of the Foundation's
 conditions ClipGoblin meets, what the maintainer has to do, and how

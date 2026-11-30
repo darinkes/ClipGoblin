@@ -73,7 +73,8 @@ jobs:
           CLIPGOBLIN_YOUTUBE_CLIENT_SECRET: ${{ secrets.CLIPGOBLIN_YOUTUBE_CLIENT_SECRET }}
         run: ./tools/publish.ps1 -Version ${{ steps.version.outputs.value }}
 
-      # Code signing (SignPath) goes here once the project is accepted.
+      # Code signing goes here once there is a certificate; SignPath did not accept the project
+      # for now (see design/signpath-application.md).
 
       - name: Install vpk
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}

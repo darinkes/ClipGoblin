@@ -23,7 +23,7 @@ single executable.
 | 3 | Clip editor: in/out marks, lossless and NVENC export, presets | done |
 | 4 | YouTube upload: OAuth (loopback), resumable upload, queue | done |
 | 5 | UI/UX round: review the whole app from the target group's view | done, user tests open |
-| 6 | Polish and release: installer, SignPath signing, folder watcher | in progress |
+| 6 | Polish and release: installer, code signing, folder watcher | in progress |
 
 Open points from finished phases:
 
@@ -69,8 +69,12 @@ Release details for phase 6:
   built by `release.yml` from a version tag with the YouTube client from
   the repository secrets; the replay folder watcher
 - **Open:** the first release (tag only with the maintainer's go), the
-  Google API audit (see phase 4), code signing via the SignPath Foundation
-  (free for open source; apply once a release exists)
+  Google API audit (see phase 4), code signing: the SignPath Foundation
+  did not approve the application for now (November 2026), so releases
+  ship unsigned and SmartScreen warns on first start. The application
+  material stays in
+  [design/signpath-application.md](design/signpath-application.md) for
+  a later attempt
 - Optionally Microsoft Store (MSIX) and winget
 
 ## Tech Stack
