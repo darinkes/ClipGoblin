@@ -118,6 +118,56 @@ public sealed class ReplayFolderWatcherTests : IDisposable
         Assert.Equal(0, Events);
     }
 
+    /// <summary>
+    /// Adding files changes the folder's write time, and Windows may report that after the quiet period
+    /// (seen on CI runners). The files report themselves, so the folder change must not count again.
+    /// </summary>
+    [Fact]
+    public async Task Late_change_of_a_folder_is_not_a_new_event()
+    {
+        string game = Directory.CreateDirectory(Path.Combine(_root, "Fortnite")).FullName;
+        await File.WriteAllBytesAsync(Path.Combine(game, "replay.mp4"), new byte[1000]);
+        await Task.Delay(s_settleTime);
+        Assert.Equal(1, Events);
+
+        Directory.SetLastWriteTimeUtc(game, DateTime.UtcNow.AddMinutes(1));
+        await Task.Delay(s_settleTime);
+
+        Assert.Equal(1, Events);
+    }
+
+    /// <summary>
+    /// The quiet period can find a recording closed before Windows reports the close (seen on CI runners).
+    /// The late report then finds nothing new about the file and must not count again.
+    /// </summary>
+    [Fact]
+    public async Task Late_report_of_an_unchanged_recording_is_not_a_new_event()
+    {
+        string path = Path.Combine(_root, "replay.mp4");
+        await File.WriteAllBytesAsync(path, new byte[1000]);
+        await Task.Delay(s_settleTime);
+        Assert.Equal(1, Events);
+
+        // Rewriting the same write time makes Windows report a change that changed nothing.
+        File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path));
+        await Task.Delay(s_settleTime);
+
+        Assert.Equal(1, Events);
+    }
+
+    [Fact]
+    public async Task Rewritten_recording_is_reported_again()
+    {
+        string path = Path.Combine(_root, "replay.mp4");
+        await File.WriteAllBytesAsync(path, new byte[1000]);
+        await Task.Delay(s_settleTime);
+
+        await File.WriteAllBytesAsync(path, new byte[2000]);
+        await Task.Delay(s_settleTime);
+
+        Assert.Equal(2, Events);
+    }
+
     [Fact]
     public async Task Amd_working_folder_is_ignored()
     {
