@@ -30,11 +30,16 @@ public static class LibraryScanner
     /// <summary>Folder ClipGoblin exports clips to, next to the source recording.</summary>
     public const string ClipsFolderName = "Clips";
 
-    /// <summary>Folders that don't name a game. Xbox Game Bar saves to "Captures", ClipGoblin to "Clips".</summary>
+    /// <summary>
+    /// Folders that don't name a game. Xbox Game Bar saves to "Captures", ClipGoblin to "Clips";
+    /// AMD and the NVIDIA App put their game folders into "Radeon ReLive" and "NVIDIA" below Videos.
+    /// </summary>
     private static readonly HashSet<string> s_genericFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         "Captures",
         ClipsFolderName,
+        "Radeon ReLive",
+        "NVIDIA",
     };
 
     public static List<Recording> Scan(string root, CancellationToken cancellationToken = default)
@@ -86,7 +91,11 @@ public static class LibraryScanner
         return string.Equals(file.Directory?.Name, ClipsFolderName, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>NVIDIA saves into "&lt;root&gt;\&lt;Game&gt;\", so the first folder below the root names the game.</summary>
+    /// <summary>
+    /// NVIDIA and AMD save into "&lt;root&gt;\&lt;Game&gt;\", so the first folder below the root that isn't
+    /// generic names the game. Skipping generic folders keeps "Videos\Radeon ReLive\&lt;Game&gt;" working
+    /// when the root is the Videos folder.
+    /// </summary>
     private static string? GameFromFolder(string root, string? directory)
     {
         if (directory is null)
@@ -101,12 +110,15 @@ public static class LibraryScanner
             return null;
         }
 
-        string firstFolder = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
-        if (s_genericFolders.Contains(firstFolder))
+        string[] folders = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        foreach (string folder in folders)
         {
-            return null;
+            if (!s_genericFolders.Contains(folder))
+            {
+                return RecordingNameParser.NormalizeGame(folder);
+            }
         }
 
-        return RecordingNameParser.NormalizeGame(firstFolder);
+        return null;
     }
 }
