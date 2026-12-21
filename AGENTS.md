@@ -217,6 +217,10 @@ Match the maintainer's style:
 - **NVIDIA replay folder:** read from
   `HKCU\Software\NVIDIA Corporation\Global\ShadowPlay\NVSPCAPS\DefaultPathW`
   (REG_BINARY, UTF-16, null-terminated); undocumented, so the user setting wins.
+- **AMD ReLive folder:** read from `HKCU\Software\AMD\DVR\CaptureFileOutput`
+  (REG_SZ, e.g. `…\Videos\Radeon ReLive`), checked after NVIDIA. AMD saves
+  into `<folder>\<Game>\<Game>_replay_YYYY.MM.DD-HH.MM.mp4`; "Radeon
+  ReLive" and "NVIDIA" are skipped as game folders when the root is higher up.
 - **Avalonia 12:** `TextBox.PlaceholderText` (not `Watermark`),
   `TopLevel.GetTopLevel(control)` for platform services.
 - **Slow lists from styles:** no `ContainerQuery` and no `:is(Control).x`

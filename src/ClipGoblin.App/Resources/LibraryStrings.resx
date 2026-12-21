@@ -228,6 +228,9 @@
   <data name="FolderFromNvidia" xml:space="preserve">
     <value>Detected from the NVIDIA App</value>
   </data>
+  <data name="FolderFromAmd" xml:space="preserve">
+    <value>Detected from AMD Software</value>
+  </data>
   <data name="FolderChosen" xml:space="preserve">
     <value>Chosen by you</value>
   </data>

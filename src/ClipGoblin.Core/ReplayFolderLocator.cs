@@ -10,19 +10,22 @@ public enum ReplayFolderSource
 {
     UserSetting,
     NvidiaRegistry,
+    AmdRegistry,
     Default,
 }
 
 public sealed record ReplayFolder(string Path, ReplayFolderSource Source);
 
 /// <summary>
-/// Finds the folder NVIDIA Instant Replay / ShadowPlay saves recordings to.
-/// Order: user override, then the NVIDIA registry value (Windows), then the user's Videos folder.
+/// Finds the folder Instant Replay saves recordings to (NVIDIA ShadowPlay or AMD ReLive).
+/// Order: user override, then the NVIDIA and AMD registry values (Windows), then the user's Videos folder.
 /// </summary>
 public static class ReplayFolderLocator
 {
     internal const string NvidiaCaptureKey = @"Software\NVIDIA Corporation\Global\ShadowPlay\NVSPCAPS";
     internal const string NvidiaPathValue = "DefaultPathW";
+    internal const string AmdCaptureKey = @"Software\AMD\DVR";
+    internal const string AmdPathValue = "CaptureFileOutput";
 
     public static ReplayFolder Resolve(string? userOverride = null)
     {
@@ -37,6 +40,12 @@ public static class ReplayFolderLocator
             if (nvidiaPath is not null && Directory.Exists(nvidiaPath))
             {
                 return new ReplayFolder(nvidiaPath, ReplayFolderSource.NvidiaRegistry);
+            }
+
+            string? amdPath = TryGetAmdCapturePath();
+            if (amdPath is not null && Directory.Exists(amdPath))
+            {
+                return new ReplayFolder(amdPath, ReplayFolderSource.AmdRegistry);
             }
         }
 
@@ -60,6 +69,24 @@ public static class ReplayFolderLocator
                 string text => NullIfBlank(text),
                 _ => null,
             };
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Reads the recordings folder configured in AMD Software (Radeon ReLive), if any.</summary>
+    [SupportedOSPlatform("windows")]
+    public static string? TryGetAmdCapturePath()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(AmdCaptureKey);
+            object? value = key?.GetValue(AmdPathValue);
+
+            // AMD stores REG_SZ; anything else is not a path we understand.
+            return value is string text ? NullIfBlank(text) : null;
         }
         catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
         {

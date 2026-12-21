@@ -169,6 +169,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             return Folder?.Source switch
             {
                 ReplayFolderSource.NvidiaRegistry => LibraryStrings.FolderFromNvidia,
+                ReplayFolderSource.AmdRegistry => LibraryStrings.FolderFromAmd,
                 ReplayFolderSource.UserSetting => LibraryStrings.FolderChosen,
                 _ => LibraryStrings.FolderDefault,
             };

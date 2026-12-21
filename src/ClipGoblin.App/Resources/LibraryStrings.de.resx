@@ -222,6 +222,9 @@
   <data name="FolderFromNvidia" xml:space="preserve">
     <value>Aus der NVIDIA App übernommen</value>
   </data>
+  <data name="FolderFromAmd" xml:space="preserve">
+    <value>Aus der AMD Software übernommen</value>
+  </data>
   <data name="FolderChosen" xml:space="preserve">
     <value>Von dir gewählt</value>
   </data>
