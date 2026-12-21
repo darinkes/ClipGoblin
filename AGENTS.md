@@ -4,12 +4,12 @@ Guidance for coding agents (and humans) working on this repository.
 
 ## Project Context
 
-ClipGoblin is a small, fast desktop app to manage NVIDIA Instant Replays:
+ClipGoblin is a small, fast desktop app to manage NVIDIA and AMD Instant Replays:
 browse and clean up recordings, cut clips from them and upload clips to
 YouTube. It is a .NET 10 Avalonia app using MVVM, published as a Native AOT
 single executable.
 
-- **Platforms:** Windows first (NVIDIA Instant Replay is Windows-only);
+- **Platforms:** Windows first (NVIDIA and AMD Instant Replay are Windows-only);
   keep code cross-platform-capable via Avalonia and `OperatingSystem` guards.
 - **Goal:** ship ready to use for end users (installer, auto-update, signed).
 
@@ -46,7 +46,7 @@ Open points from finished phases:
 
 UI/UX round (phase 5), once all main features exist:
 
-- **Target group:** PC gamers with an NVIDIA card who record with Instant
+- **Target group:** PC gamers with an NVIDIA or AMD card who record with Instant
   Replay. They are not video editors and want to get from "that was a
   great moment" to a shared clip in under a minute; many recordings pile
   up and eat disk space.

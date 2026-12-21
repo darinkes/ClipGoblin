@@ -2,7 +2,7 @@
 
 # ClipGoblin
 
-A small, fast desktop app that hoards your NVIDIA Instant Replays: browse and clean up recordings, cut clips, upload to YouTube.
+A small, fast desktop app that hoards your Instant Replays from NVIDIA or AMD: browse and clean up recordings, cut clips, upload to YouTube.
 
 > Status: **early releases**. Library, player, clip export and YouTube
 > upload work; feedback is welcome in the issues.
