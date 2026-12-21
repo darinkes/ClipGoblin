@@ -5,7 +5,7 @@ namespace ClipGoblin.Core.Library;
 
 public enum RecordingKind
 {
-    /// <summary>Saved from the NVIDIA Instant Replay buffer (file name contains ".DVR").</summary>
+    /// <summary>Saved from the Instant Replay buffer (NVIDIA: ".DVR" in the name, AMD: "_replay_").</summary>
     InstantReplay,
 
     /// <summary>NVIDIA Highlight: an automatic replay with a label from the game, e.g. "Headshot".</summary>
@@ -22,7 +22,8 @@ public enum RecordingKind
 public sealed record ParsedRecordingName(string? Game, DateTime? RecordedAt, RecordingKind Kind, string? Label);
 
 /// <summary>
-/// Understands the file names written by NVIDIA (GeForce Experience / NVIDIA App), Xbox Game Bar and OBS.
+/// Understands the file names written by NVIDIA (GeForce Experience / NVIDIA App), AMD Software
+/// (Radeon ReLive), Xbox Game Bar and OBS.
 /// </summary>
 public static partial class RecordingNameParser
 {
@@ -45,6 +46,25 @@ public static partial class RecordingNameParser
         (?:\.\d+)?$
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex NvidiaPattern();
+
+    /// <summary>
+    /// AMD Software (Radeon ReLive) style, for example:
+    /// <list type="bullet">
+    /// <item>"Path of Exile 2_replay_2026.12.21-00.37" (Instant Replay, minutes only)</item>
+    /// <item>"Path of Exile 2_2026.12.21-00.37.12" (manual recording, with seconds)</item>
+    /// <item>"Desktop_replay_2026.12.21-00.37_1" (counter added when the name already exists)</item>
+    /// </list>
+    /// The game is taken lazily, so a game name with "_" in it stays whole.
+    /// </summary>
+    [GeneratedRegex("""
+        ^(?<game>.+?)_
+        (?:(?<kind>replay|record)_)?
+        (?<year>\d{4})\.(?<month>\d{2})\.(?<day>\d{2})
+        -
+        (?<hour>\d{2})\.(?<minute>\d{2})(?:\.(?<second>\d{2}))?
+        (?:_\d+)?$
+        """, RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex AmdPattern();
 
     /// <summary>
     /// Dashed date style, for example:
@@ -78,6 +98,14 @@ public static partial class RecordingNameParser
             RecordingKind kind = GetNvidiaKind(isReplay, label);
             string? game = NormalizeGame(nvidia.Groups["game"].Value);
             return new ParsedRecordingName(game, ReadDate(nvidia), kind, label);
+        }
+
+        Match amd = AmdPattern().Match(name);
+        if (amd.Success)
+        {
+            RecordingKind kind = GetAmdKind(amd.Groups["kind"]);
+            string? game = NormalizeGame(amd.Groups["game"].Value);
+            return new ParsedRecordingName(game, ReadDate(amd), kind, null);
         }
 
         Match dashed = DashedPattern().Match(name);
@@ -114,6 +142,12 @@ public static partial class RecordingNameParser
         return label is null ? RecordingKind.InstantReplay : RecordingKind.Highlight;
     }
 
+    private static RecordingKind GetAmdKind(Group kind)
+    {
+        bool isReplay = kind.Success && kind.Value.Equals("replay", StringComparison.OrdinalIgnoreCase);
+        return isReplay ? RecordingKind.InstantReplay : RecordingKind.Recording;
+    }
+
     private static DateTime? ReadDate(Match match)
     {
         int year = ReadInt(match, "year");
@@ -121,7 +155,9 @@ public static partial class RecordingNameParser
         int day = ReadInt(match, "day");
         int hour = ReadInt(match, "hour");
         int minute = ReadInt(match, "minute");
-        int second = ReadInt(match, "second");
+
+        // AMD Instant Replays name only the minute.
+        int second = match.Groups["second"].Success ? ReadInt(match, "second") : 0;
 
         Group amPm = match.Groups["ampm"];
         if (amPm.Success)

@@ -53,6 +53,45 @@ public class RecordingNameParserTests
     }
 
     [Fact]
+    public void Amd_instant_replay()
+    {
+        ParsedRecordingName parsed = RecordingNameParser.Parse("Path of Exile 2_replay_2026.12.21-00.37");
+
+        var expected = new ParsedRecordingName("Path of Exile 2", Local(2026, 12, 21, 0, 37, 0), RecordingKind.InstantReplay, null);
+        Assert.Equal(expected, parsed);
+    }
+
+    [Fact]
+    public void Amd_recording_with_seconds()
+    {
+        ParsedRecordingName parsed = RecordingNameParser.Parse("Path of Exile 2_2026.12.21-00.37.12");
+
+        var expected = new ParsedRecordingName("Path of Exile 2", Local(2026, 12, 21, 0, 37, 12), RecordingKind.Recording, null);
+        Assert.Equal(expected, parsed);
+    }
+
+    [Fact]
+    public void Amd_record_marker_is_a_recording()
+    {
+        ParsedRecordingName parsed = RecordingNameParser.Parse("Desktop_record_2026.12.21-00.37");
+
+        Assert.Equal("Desktop", parsed.Game);
+        Assert.Equal(RecordingKind.Recording, parsed.Kind);
+    }
+
+    [Theory]
+    [InlineData("Half_Life_replay_2026.12.21-00.37", "Half_Life")]
+    [InlineData("Half_Life_replay_2026.12.21-00.37_2", "Half_Life")]
+    public void Amd_game_with_underscore_and_counter(string name, string game)
+    {
+        ParsedRecordingName parsed = RecordingNameParser.Parse(name);
+
+        Assert.Equal(game, parsed.Game);
+        Assert.Equal(RecordingKind.InstantReplay, parsed.Kind);
+        Assert.Equal(Local(2026, 12, 21, 0, 37, 0), parsed.RecordedAt);
+    }
+
+    [Fact]
     public void Game_bar_recording()
     {
         ParsedRecordingName parsed = RecordingNameParser.Parse("STAR WARS Battlefront II 2022-09-09 13-52-44");
