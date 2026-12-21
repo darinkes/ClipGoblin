@@ -119,6 +119,35 @@ public sealed class ReplayFolderWatcherTests : IDisposable
     }
 
     [Fact]
+    public async Task Amd_working_folder_is_ignored()
+    {
+        string cache = Directory.CreateDirectory(Path.Combine(_root, "replay_cache")).FullName;
+        string segment = Path.Combine(cache, "segment.mp4");
+        await File.WriteAllBytesAsync(segment, new byte[1000]);
+        File.Move(segment, Path.Combine(cache, "segment 2.mp4"));
+        File.Delete(Path.Combine(cache, "segment 2.mp4"));
+        await Task.Delay(s_settleTime);
+
+        Assert.Equal(0, Events);
+    }
+
+    [Fact]
+    public async Task Recording_moved_out_of_the_working_folder_is_reported()
+    {
+        string cache = Directory.CreateDirectory(Path.Combine(_root, "replay_cache")).FullName;
+        string game = Directory.CreateDirectory(Path.Combine(_root, "Some Game")).FullName;
+        await Task.Delay(s_settleTime);
+        int before = Events;
+
+        string segment = Path.Combine(cache, "replay.mp4");
+        await File.WriteAllBytesAsync(segment, new byte[1000]);
+        File.Move(segment, Path.Combine(game, "replay.mp4"));
+        await Task.Delay(s_settleTime);
+
+        Assert.Equal(before + 1, Events);
+    }
+
+    [Fact]
     public async Task No_events_after_dispose()
     {
         _watcher.Dispose();

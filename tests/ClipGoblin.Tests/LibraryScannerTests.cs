@@ -63,6 +63,27 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public void Amd_working_folder_is_skipped()
+    {
+        CreateFile(@"replay_cache\buffer.mp4");
+        CreateFile(@"Radeon ReLive\Replay_Cache\segment.mp4");
+        CreateFile(@"Some Game\kept.mp4");
+
+        List<string> names = [.. LibraryScanner.Scan(_root).Select(recording => recording.FileName)];
+
+        Assert.Equal(["kept.mp4"], names);
+    }
+
+    [Fact]
+    public void Working_folder_above_the_root_does_not_count()
+    {
+        string root = Directory.CreateDirectory(Path.Combine(_root, "replay_cache", "library")).FullName;
+        File.WriteAllBytes(Path.Combine(root, "clip.mp4"), new byte[10]);
+
+        Assert.Single(LibraryScanner.Scan(root));
+    }
+
+    [Fact]
     public void Generic_folders_and_root_files_are_unsorted()
     {
         CreateFile(@"Captures\clip1.mp4");

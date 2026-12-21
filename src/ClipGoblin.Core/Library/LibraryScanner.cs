@@ -31,6 +31,12 @@ public static class LibraryScanner
     public const string ClipsFolderName = "Clips";
 
     /// <summary>
+    /// AMD's working folder for the Instant Replay buffer. What is in it is not a finished recording,
+    /// so the library and the folder watcher leave it alone.
+    /// </summary>
+    public const string AmdWorkingFolderName = "replay_cache";
+
+    /// <summary>
     /// Folders that don't name a game. Xbox Game Bar saves to "Captures", ClipGoblin to "Clips";
     /// AMD and the NVIDIA App put their game folders into "Radeon ReLive" and "NVIDIA" below Videos.
     /// </summary>
@@ -60,7 +66,7 @@ public static class LibraryScanner
         foreach (FileInfo file in new DirectoryInfo(root).EnumerateFiles("*", options))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (VideoExtensions.Contains(file.Extension))
+            if (VideoExtensions.Contains(file.Extension) && !IsInWorkingFolder(root, file.FullName))
             {
                 recordings.Add(FromFile(root, file));
             }
@@ -84,6 +90,22 @@ public static class LibraryScanner
             ModifiedUtc: file.LastWriteTimeUtc,
             Kind: kind,
             Label: parsed.Label);
+    }
+
+    /// <summary>
+    /// Whether a path below the root is AMD's working folder or lies inside it. Only folders below the
+    /// root count, so a replay folder that happens to sit inside such a folder still works.
+    /// </summary>
+    public static bool IsInWorkingFolder(string root, string path)
+    {
+        string relative = Path.GetRelativePath(root, path);
+        if (relative == "." || relative.StartsWith("..", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        string[] parts = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return parts.Contains(AmdWorkingFolderName, StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool IsInClipsFolder(FileInfo file)

@@ -11,6 +11,7 @@ public sealed class ReplayFolderWatcher : IDisposable
     public static readonly TimeSpan DefaultQuietPeriod = TimeSpan.FromSeconds(2);
 
     private readonly FileSystemWatcher? _watcher;
+    private readonly string _root;
     private readonly TimeSpan _quietPeriod;
     private readonly Lock _lock = new();
     private readonly HashSet<string> _pendingVideos = new(StringComparer.OrdinalIgnoreCase);
@@ -22,6 +23,7 @@ public sealed class ReplayFolderWatcher : IDisposable
     /// <param name="root">The replay folder. If it does not exist, the watcher stays silent.</param>
     public ReplayFolderWatcher(string root, TimeProvider timeProvider, TimeSpan? quietPeriod = null)
     {
+        _root = root;
         _quietPeriod = quietPeriod ?? DefaultQuietPeriod;
         _timer = timeProvider.CreateTimer(_ => OnQuiet(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         if (!Directory.Exists(root))
@@ -61,6 +63,11 @@ public sealed class ReplayFolderWatcher : IDisposable
 
     private void OnPathChanged(string path)
     {
+        if (IsIgnored(path))
+        {
+            return;
+        }
+
         if (!IsVideo(path))
         {
             // A new or changed folder may hold recordings (e.g. a game folder copied in at once).
@@ -82,6 +89,11 @@ public sealed class ReplayFolderWatcher : IDisposable
 
     private void OnPathRemoved(string path)
     {
+        if (IsIgnored(path))
+        {
+            return;
+        }
+
         // A deleted folder only reports itself, not the recordings inside, so any removal counts.
         lock (_lock)
         {
@@ -105,7 +117,10 @@ public sealed class ReplayFolderWatcher : IDisposable
             OnPathChanged(newPath);
         }
 
-        if (IsVideo(oldPath) || Directory.Exists(newPath))
+        // Leaving AMD's working folder is a new recording (handled above), not a lost one.
+        bool recordingLeft = IsVideo(oldPath) && !IsIgnored(oldPath);
+        bool folderRenamed = Directory.Exists(newPath) && !IsIgnored(newPath);
+        if (recordingLeft || folderRenamed)
         {
             // A recording left under its old name, or a folder of recordings was renamed.
             MarkChanged();
@@ -187,6 +202,12 @@ public sealed class ReplayFolderWatcher : IDisposable
         {
             return false;
         }
+    }
+
+    /// <summary>AMD keeps its replay buffer in a working folder that changes all the time.</summary>
+    private bool IsIgnored(string path)
+    {
+        return LibraryScanner.IsInWorkingFolder(_root, path);
     }
 
     private static bool IsVideo(string path)
