@@ -74,9 +74,10 @@ public class RecordingNameParserTests
     [Fact]
     public void Amd_manual_game_recording()
     {
-        ParsedRecordingName parsed = RecordingNameParser.Parse("Path of Exile 2_2026.12.21-11.36");
+        // A real name from AMD Software 26.20: a manual recording of a game.
+        ParsedRecordingName parsed = RecordingNameParser.Parse("Brotato_2026.12.21-12.30");
 
-        var expected = new ParsedRecordingName("Path of Exile 2", Local(2026, 12, 21, 11, 36, 0), RecordingKind.Recording, null);
+        var expected = new ParsedRecordingName("Brotato", Local(2026, 12, 21, 12, 30, 0), RecordingKind.Recording, null);
         Assert.Equal(expected, parsed);
     }
 

@@ -54,6 +54,7 @@ public static partial class RecordingNameParser
     /// AMD Software (Radeon ReLive) style, for example:
     /// <list type="bullet">
     /// <item>"Path of Exile 2_replay_2026.12.21-00.37" (Instant Replay, minutes only)</item>
+    /// <item>"Brotato_2026.12.21-12.30" (manual recording)</item>
     /// <item>"unknown_2026.12.21-11.36" (manual desktop recording: AMD writes "unknown" for no game)</item>
     /// <item>"Path of Exile 2_2026.12.21-00.37.12" (with seconds, in case AMD ever adds them)</item>
     /// <item>"Desktop_replay_2026.12.21-00.37_1" (counter added when the name already exists)</item>
