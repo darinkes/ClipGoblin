@@ -190,7 +190,7 @@
     <value>ClipGoblin sucht in</value>
   </data>
   <data name="EmptyExplanation" xml:space="preserve">
-    <value>Wohin Instant Replay speichert, legst du in den Einstellungen der NVIDIA App fest. Drück im Spiel Alt+F10, um ein Replay zu speichern.</value>
+    <value>Wohin Instant Replay speichert, legst du in der NVIDIA App oder in der AMD Software fest. Drück im Spiel Alt+F10 (NVIDIA) oder Strg+Shift+S (AMD), um ein Replay zu speichern.</value>
   </data>
   <data name="ChooseFolder" xml:space="preserve">
     <value>Ordner wählen…</value>

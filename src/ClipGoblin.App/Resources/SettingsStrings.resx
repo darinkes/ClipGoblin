@@ -50,7 +50,7 @@
     <value>Auto-detect</value>
   </data>
   <data name="AutoDetectTooltip" xml:space="preserve">
-    <value>Use the folder configured in the NVIDIA App</value>
+    <value>Use the folder configured in the NVIDIA App or AMD Software</value>
   </data>
   <data name="UpdatesHeading" xml:space="preserve">
     <value>UPDATES</value>

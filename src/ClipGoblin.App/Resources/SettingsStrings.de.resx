@@ -49,7 +49,7 @@
     <value>Automatisch erkennen</value>
   </data>
   <data name="AutoDetectTooltip" xml:space="preserve">
-    <value>Den Ordner aus der NVIDIA App verwenden</value>
+    <value>Den Ordner aus der NVIDIA App oder der AMD Software verwenden</value>
   </data>
   <data name="UpdatesHeading" xml:space="preserve">
     <value>UPDATES</value>

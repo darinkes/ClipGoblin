@@ -196,7 +196,7 @@
     <comment>Followed by the folder path and a full stop.</comment>
   </data>
   <data name="EmptyExplanation" xml:space="preserve">
-    <value>NVIDIA Instant Replay saves to the folder set in the NVIDIA App under Settings → Recordings. Press Alt+F10 in a game to save a replay.</value>
+    <value>Instant Replay saves to the folder set in the NVIDIA App (Settings → Recordings) or in AMD Software (Record &amp; Stream → Settings). Press Alt+F10 (NVIDIA) or Ctrl+Shift+S (AMD) in a game to save a replay.</value>
   </data>
   <data name="ChooseFolder" xml:space="preserve">
     <value>Choose folder…</value>
