@@ -38,7 +38,8 @@ public static class LibraryScanner
 
     /// <summary>
     /// Folders that don't name a game. Xbox Game Bar saves to "Captures", ClipGoblin to "Clips";
-    /// AMD and the NVIDIA App put their game folders into "Radeon ReLive" and "NVIDIA" below Videos.
+    /// AMD and the NVIDIA App put their game folders into "Radeon ReLive" and "NVIDIA" below Videos, and
+    /// AMD saves desktop recordings into "unknown".
     /// </summary>
     private static readonly HashSet<string> s_genericFolders = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -46,6 +47,7 @@ public static class LibraryScanner
         ClipsFolderName,
         "Radeon ReLive",
         "NVIDIA",
+        RecordingNameParser.AmdUnknownGame,
     };
 
     public static List<Recording> Scan(string root, CancellationToken cancellationToken = default)

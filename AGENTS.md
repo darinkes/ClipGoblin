@@ -221,9 +221,10 @@ Match the maintainer's style:
   (REG_SZ, e.g. `…\Videos\Radeon ReLive`), checked after NVIDIA. AMD saves
   into `<folder>\<Game>\<Game>_replay_YYYY.MM.DD-HH.MM.mp4`; "Radeon
   ReLive" and "NVIDIA" are skipped as game folders when the root is higher up.
-  AMD's `replay_cache` working folder is ignored by the scanner and the
-  watcher. Real names are confirmed only for replays; the manual recording
-  format is a guess (no public sample), so the folder fallback matters.
+  Manual recordings drop `_replay_` (`<Game>_YYYY.MM.DD-HH.MM.mp4`); desktop
+  recordings use the game name `unknown`, in the file and the folder, and
+  land in "Other recordings". AMD's `replay_cache` working folder (buffer
+  pieces written every second) is ignored by the scanner and the watcher.
 - **Avalonia 12:** `TextBox.PlaceholderText` (not `Watermark`),
   `TopLevel.GetTopLevel(control)` for platform services.
 - **Slow lists from styles:** no `ContainerQuery` and no `:is(Control).x`

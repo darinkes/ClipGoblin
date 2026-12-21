@@ -27,6 +27,9 @@ public sealed record ParsedRecordingName(string? Game, DateTime? RecordedAt, Rec
 /// </summary>
 public static partial class RecordingNameParser
 {
+    /// <summary>The game name AMD writes (in the file and folder name) when it recorded the desktop.</summary>
+    public const string AmdUnknownGame = "unknown";
+
     /// <summary>
     /// NVIDIA style, for example:
     /// <list type="bullet">
@@ -51,7 +54,8 @@ public static partial class RecordingNameParser
     /// AMD Software (Radeon ReLive) style, for example:
     /// <list type="bullet">
     /// <item>"Path of Exile 2_replay_2026.12.21-00.37" (Instant Replay, minutes only)</item>
-    /// <item>"Path of Exile 2_2026.12.21-00.37.12" (manual recording, with seconds)</item>
+    /// <item>"unknown_2026.12.21-11.36" (manual desktop recording: AMD writes "unknown" for no game)</item>
+    /// <item>"Path of Exile 2_2026.12.21-00.37.12" (with seconds, in case AMD ever adds them)</item>
     /// <item>"Desktop_replay_2026.12.21-00.37_1" (counter added when the name already exists)</item>
     /// </list>
     /// The game is taken lazily, so a game name with "_" in it stays whole.
@@ -105,6 +109,11 @@ public static partial class RecordingNameParser
         {
             RecordingKind kind = GetAmdKind(amd.Groups["kind"]);
             string? game = NormalizeGame(amd.Groups["game"].Value);
+            if (string.Equals(game, AmdUnknownGame, StringComparison.OrdinalIgnoreCase))
+            {
+                game = null;
+            }
+
             return new ParsedRecordingName(game, ReadDate(amd), kind, null);
         }
 

@@ -62,6 +62,25 @@ public class RecordingNameParserTests
     }
 
     [Fact]
+    public void Amd_manual_desktop_recording_has_no_game()
+    {
+        // A real name from AMD Software 26.20: a manual recording of the desktop.
+        ParsedRecordingName parsed = RecordingNameParser.Parse("unknown_2026.12.21-11.36");
+
+        var expected = new ParsedRecordingName(null, Local(2026, 12, 21, 11, 36, 0), RecordingKind.Recording, null);
+        Assert.Equal(expected, parsed);
+    }
+
+    [Fact]
+    public void Amd_manual_game_recording()
+    {
+        ParsedRecordingName parsed = RecordingNameParser.Parse("Path of Exile 2_2026.12.21-11.36");
+
+        var expected = new ParsedRecordingName("Path of Exile 2", Local(2026, 12, 21, 11, 36, 0), RecordingKind.Recording, null);
+        Assert.Equal(expected, parsed);
+    }
+
+    [Fact]
     public void Amd_recording_with_seconds()
     {
         ParsedRecordingName parsed = RecordingNameParser.Parse("Path of Exile 2_2026.12.21-00.37.12");

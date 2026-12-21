@@ -63,6 +63,17 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public void Amd_desktop_recording_is_unsorted()
+    {
+        CreateFile(@"Radeon ReLive\unknown\unknown_2026.12.21-11.36.mp4");
+
+        Recording recording = ScanSingle("unknown_2026.12.21-11.36.mp4");
+
+        Assert.Equal(LibraryScanner.UnknownGame, recording.Game);
+        Assert.Equal(RecordingKind.Recording, recording.Kind);
+    }
+
+    [Fact]
     public void Amd_working_folder_is_skipped()
     {
         CreateFile(@"replay_cache\buffer.mp4");
